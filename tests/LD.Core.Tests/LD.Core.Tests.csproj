@@ -16,5 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/LD.Core/LD.Core.csproj" />
     <ProjectReference Include="../../src/LD.Species/LD.Species.csproj" />
+    <ProjectReference Include="../../src/LD.Persistence/LD.Persistence.csproj" />
+    <None Include="../../database/migrations/0001_core_schema.sql" Link="0001_core_schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
