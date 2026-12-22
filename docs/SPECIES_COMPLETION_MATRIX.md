@@ -25,7 +25,7 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 ## Current status
 
-A sourced starter breed catalogue now covers all seven species (42 initial breed/line entries). It records production-purpose tags and provenance; unsupported origin regions are left unknown rather than guessed. The starter catalogue includes sourced Indonesian local lines such as Bali cattle, KUB chicken, Peranakan Etawah goats, Garut sheep, and local duck types. New-animal registration validates species/breed against this catalogue before assigning a permanent ID. This is a catalogue foundation, not a complete breed-specific genetic/phenotype database.
+A sourced starter breed catalogue now covers all seven species (48 initial breed/line entries). It records production-purpose tags and provenance; unsupported origin regions are left unknown rather than guessed. The starter catalogue includes sourced Indonesian local lines such as Bali cattle, KUB chicken, Peranakan Etawah goats, Garut sheep, local duck types, local pigs, and Sumbawa horses. New-animal registration validates species/breed against this catalogue before assigning a permanent ID. This is a catalogue foundation, not a complete breed-specific genetic/phenotype database.
 
 | Species | Current implemented foundations | Status |
 |---|---|---|
