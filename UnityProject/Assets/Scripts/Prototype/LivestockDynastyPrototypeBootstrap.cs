@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using LivestockDynasty.Core;
+using UnityEngine;
+
+namespace LivestockDynasty.UnityPrototype
+{
+    /// <summary>
+    /// First Unity 6 vertical-slice bootstrap. It proves the 3D farm camera, seven
+    /// species blockouts, world clock and a temporary economy HUD; production gameplay
+    /// and persistent save integration are separate milestones.
+    /// </summary>
+    public sealed class LivestockDynastyPrototypeBootstrap : MonoBehaviour
+    {
+        private WorldClock _clock;
+        private long _cash = 25000;
+        private bool _paused;
+        private int _barnCount = 1;
+        private string _lastAction = "Welcome to the farm.";
+        private readonly List<GameObject> _barns = new List<GameObject>();
+
+        private void Start()
+        {
+            _clock = new WorldClock(new SimulationTime(0), 30.0, 1.0);
+            BuildFarm();
+            SpawnSpecies();
+            if (Camera.main == null)
+            {
+                var cameraObject = new GameObject("Main Camera");
+                cameraObject.tag = "MainCamera";
+                cameraObject.AddComponent<Camera>();
+                cameraObject.transform.position = new Vector3(0, 18, -27);
+                cameraObject.transform.rotation = Quaternion.Euler(28, 0, 0);
+                cameraObject.AddComponent<PrototypeCameraController>();
+            }
+        }
+
+        private void Update()
+        {
+            if (!_paused && _clock != null)
+                _clock.AdvanceRealSeconds(Time.deltaTime);
+        }
+
+        private void BuildFarm()
+        {
+            RenderSettings.ambientLight = new Color(0.58f, 0.62f, 0.68f);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Farm ground";
+            ground.transform.localScale = new Vector3(12, 1, 12);
+            ground.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.28f, 0.42f, 0.22f));
+
+            CreateBarn(new Vector3(-12, 0, 8));
+            CreatePaddock(new Vector3(-2, 0, 6), new Vector3(13, 0, 12));
+            CreatePaddock(new Vector3(13, 0, 6), new Vector3(10, 0, 12));
+            CreateSilo(new Vector3(-17, 0, -8));
+            CreateWaterTrough(new Vector3(0, 0, 4));
+            CreateWaterTrough(new Vector3(15, 0, 4));
+            CreateTree(new Vector3(-23, 0, 15));
+            CreateTree(new Vector3(22, 0, 18));
+            CreateTree(new Vector3(23, 0, -15));
+        }
+
+        private void SpawnSpecies()
+        {
+            AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6));
+            AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3));
+            AnimalPlaceholderFactory.Create("goat", new Vector3(-1, 0, 9));
+            AnimalPlaceholderFactory.Create("sheep", new Vector3(4, 0, 10));
+            AnimalPlaceholderFactory.Create("pig", new Vector3(15, 0, 9));
+            AnimalPlaceholderFactory.Create("duck", new Vector3(17, 0, 3));
+            AnimalPlaceholderFactory.Create("horse", new Vector3(-4, 0, 13));
+        }
+
+        private void CreateBarn(Vector3 position)
+        {
+            var barn = new GameObject("Farm barn " + (_barns.Count + 1));
+            Cube(barn.transform, "Barn walls", new Vector3(0, 2, 0),
+                new Vector3(10, 4, 8), new Color(0.48f, 0.25f, 0.16f));
+            Cube(barn.transform, "Barn roof", new Vector3(0, 4.35f, 0),
+                new Vector3(10.8f, 0.6f, 8.8f), new Color(0.22f, 0.18f, 0.16f));
+            Cube(barn.transform, "Barn door", new Vector3(0, 1.25f, -4.05f),
+                new Vector3(2.8f, 2.5f, 0.12f), new Color(0.2f, 0.12f, 0.08f));
+            barn.transform.position = position;
+            _barns.Add(barn);
+            _barnCount = _barns.Count;
+        }
+
+        private static void CreatePaddock(Vector3 center, Vector3 size)
+        {
+            float halfX = size.x * 0.5f;
+            float halfZ = size.z * 0.5f;
+            float y = 0.8f;
+            Color fence = new Color(0.34f, 0.22f, 0.12f);
+            for (int i = 0; i <= 8; i++)
+            {
+                float x = Mathf.Lerp(-halfX, halfX, i / 8f);
+                Cube(null, "Fence post", center + new Vector3(x, y, -halfZ),
+                    new Vector3(0.22f, 1.6f, 0.22f), fence);
+                Cube(null, "Fence post", center + new Vector3(x, y, halfZ),
+                    new Vector3(0.22f, 1.6f, 0.22f), fence);
+                float z = Mathf.Lerp(-halfZ, halfZ, i / 8f);
+                Cube(null, "Fence post", center + new Vector3(-halfX, y, z),
+                    new Vector3(0.22f, 1.6f, 0.22f), fence);
+                Cube(null, "Fence post", center + new Vector3(halfX, y, z),
+                    new Vector3(0.22f, 1.6f, 0.22f), fence);
+            }
+            Cube(null, "Fence rail", center + new Vector3(0, 0.55f, -halfZ),
+                new Vector3(size.x, 0.14f, 0.14f), fence);
+            Cube(null, "Fence rail", center + new Vector3(0, 0.55f, halfZ),
+                new Vector3(size.x, 0.14f, 0.14f), fence);
+            Cube(null, "Fence rail", center + new Vector3(-halfX, 0.55f, 0),
+                new Vector3(0.14f, 0.14f, size.z), fence);
+            Cube(null, "Fence rail", center + new Vector3(halfX, 0.55f, 0),
+                new Vector3(0.14f, 0.14f, size.z), fence);
+        }
+
+        private static void CreateSilo(Vector3 position)
+        {
+            var silo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            silo.name = "Feed silo";
+            silo.transform.position = position + new Vector3(0, 3, 0);
+            silo.transform.localScale = new Vector3(3, 3, 3);
+            silo.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.65f, 0.67f, 0.68f));
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            roof.name = "Silo cap";
+            roof.transform.position = position + new Vector3(0, 6.2f, 0);
+            roof.transform.localScale = new Vector3(3.3f, 0.2f, 3.3f);
+            roof.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.3f, 0.32f, 0.34f));
+        }
+
+        private static void CreateWaterTrough(Vector3 position)
+        {
+            Cube(null, "Water trough", position + new Vector3(0, 0.35f, 0),
+                new Vector3(2.5f, 0.7f, 1.0f), new Color(0.25f, 0.42f, 0.58f));
+        }
+
+        private static void CreateTree(Vector3 position)
+        {
+            var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Tree trunk";
+            trunk.transform.position = position + new Vector3(0, 1.5f, 0);
+            trunk.transform.localScale = new Vector3(0.55f, 1.5f, 0.55f);
+            trunk.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.28f, 0.17f, 0.1f));
+            var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "Tree crown";
+            crown.transform.position = position + new Vector3(0, 4, 0);
+            crown.transform.localScale = new Vector3(4, 4, 4);
+            crown.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.18f, 0.35f, 0.17f));
+        }
+
+        private static GameObject Cube(Transform parent, string name, Vector3 position,
+            Vector3 scale, Color color)
+        {
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = name;
+            if (parent != null)
+            {
+                cube.transform.SetParent(parent, false);
+                cube.transform.localPosition = position;
+            }
+            else cube.transform.position = position;
+            cube.transform.localScale = scale;
+            cube.GetComponent<Renderer>().sharedMaterial = MaterialFor(color);
+            return cube;
+        }
+
+        private static Material MaterialFor(Color color)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
+                         Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
+            var material = new Material(shader);
+            material.color = color;
+            return material;
+        }
+
+        private void OnGUI()
+        {
+            GUILayout.BeginArea(new Rect(16, 16, 370, 310), GUI.skin.box);
+            GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
+            GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
+                "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
+            GUILayout.Label("Cash: Rp " + _cash.ToString("N0"));
+            GUILayout.Label("Animals: 7 species / 7 visual placeholders");
+            GUILayout.Label("Buildings: " + _barns.Count + " barn");
+            GUILayout.Space(8);
+            if (GUILayout.Button(_paused ? "Resume simulation" : "Pause simulation"))
+                _paused = !_paused;
+            if (GUILayout.Button("Advance 24 in-game hours"))
+                _clock.AdvanceHours(24);
+            if (GUILayout.Button("Feed all animals  (-Rp 250)"))
+            {
+                if (_cash >= 250)
+                {
+                    _cash -= 250;
+                    _lastAction = "Feed purchased. Production simulation is not connected yet.";
+                }
+                else _lastAction = "Not enough cash.";
+            }
+            if (GUILayout.Button("Sell one milk lot  (+Rp 500)"))
+            {
+                _cash += 500;
+                _lastAction = "Prototype sale completed. Real lot inventory is in the domain layer.";
+            }
+            if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
+            {
+                if (_cash >= 5000)
+                {
+                    _cash -= 5000;
+                    CreateBarn(new Vector3(-12 + _barns.Count * 3, 0, -4));
+                    _lastAction = "Prototype barn placed.";
+                }
+                else _lastAction = "Not enough cash.";
+            }
+            GUILayout.Space(6);
+            GUILayout.Label(_lastAction, GUI.skin.textArea);
+            GUILayout.Label("WASD + right mouse: move / look");
+            GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
+            GUILayout.EndArea();
+        }
+    }
+}
