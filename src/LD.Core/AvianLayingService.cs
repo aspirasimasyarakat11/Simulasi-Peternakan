@@ -28,8 +28,8 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Only female birds can lay eggs.");
             if (lifecycleStatus != AnimalLifecycleStatus.Alive)
                 throw new InvalidOperationException("Only living birds can lay eggs.");
-            if (condition.ObservedAt > now || now.TotalHours - condition.ObservedAt.TotalHours > profile.MaximumConditionAgeHours)
-                throw new InvalidOperationException("A current condition observation is required.");
+            if (condition.ObservedAt > now)
+                throw new InvalidOperationException("Condition observation cannot be from the future.");
             if (now < bird.BirthTime) throw new ArgumentOutOfRangeException(nameof(now));
 
             var eggs = new List<AvianEgg>();
@@ -38,6 +38,10 @@ namespace LivestockDynasty.Core
             while (schedule.NextLayAt <= now && attempts < maximumAttempts)
             {
                 SimulationTime scheduledAt = schedule.NextLayAt;
+                if (scheduledAt < condition.ObservedAt ||
+                    scheduledAt.TotalHours - condition.ObservedAt.TotalHours > profile.MaximumConditionAgeHours)
+                    break;
+
                 bool eligible = IsEligible(bird, condition, profile, scheduledAt);
                 if (eligible)
                 {
