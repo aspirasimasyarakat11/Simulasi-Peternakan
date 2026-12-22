@@ -32,7 +32,11 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Condition observation cannot be from the future.");
             if (now < bird.BirthTime) throw new ArgumentOutOfRangeException(nameof(now));
 
+            if (schedule.NextLayAt < clutch.StartedAt)
+                throw new InvalidOperationException("Laying schedule cannot precede the clutch start time.");
+
             var eggs = new List<AvianEgg>();
+            var productionRecords = new List<AnimalProductionRecord>();
             int skipped = 0;
             int attempts = 0;
             while (schedule.NextLayAt <= now && attempts < maximumAttempts)
@@ -48,6 +52,8 @@ namespace LivestockDynasty.Core
                     var egg = new AvianEgg(Guid.NewGuid(), bird.Id, bird.SpeciesCode, scheduledAt);
                     clutch.AddEgg(egg);
                     eggs.Add(egg);
+                    productionRecords.Add(new AnimalProductionRecord(bird.Id, scheduledAt,
+                        ProductionOutputType.Egg, 1, "egg", 0, clutch.ClutchId.ToString("N"), "laying"));
                 }
                 else
                 {
@@ -57,7 +63,8 @@ namespace LivestockDynasty.Core
                 attempts++;
             }
 
-            return new AvianLayingResult(eggs.AsReadOnly(), skipped, schedule.NextLayAt <= now);
+            return new AvianLayingResult(eggs.AsReadOnly(), productionRecords.AsReadOnly(),
+                skipped, schedule.NextLayAt <= now);
         }
 
         private static bool IsEligible(AnimalIdentity bird, AnimalConditionSnapshot condition,
