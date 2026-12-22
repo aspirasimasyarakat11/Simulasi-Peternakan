@@ -73,6 +73,11 @@ BEGIN
         OR NEW.daily_wage_decimal <> OLD.daily_wage_decimal OR NEW.is_active <> OLD.is_active)
         AND NEW.last_updated_hour <= OLD.last_updated_hour
         THEN RAISE(ABORT, 'staff contract changes require a later effective hour') END;
+    SELECT CASE WHEN OLD.last_paid_hour IS NOT NULL
+        AND (NEW.role_code <> OLD.role_code OR NEW.skill_level <> OLD.skill_level
+             OR NEW.daily_wage_decimal <> OLD.daily_wage_decimal OR NEW.is_active <> OLD.is_active)
+        AND NEW.last_updated_hour <= OLD.last_paid_hour
+        THEN RAISE(ABORT, 'staff contract changes cannot be backdated before an issued payroll') END;
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_staff_change_history
