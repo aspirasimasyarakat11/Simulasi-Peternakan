@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
@@ -29,8 +30,10 @@ namespace LivestockDynasty.Tests
                 var productionMigration = new SqliteMigration("0004_animal_production_records", productionSchema);
                 var healthSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0005_animal_health_history.sql"));
                 var healthMigration = new SqliteMigration("0005_animal_health_history", healthSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration };
-                Assert.Equal(5, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var geneticsSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0006_animal_genetics.sql"));
+                var geneticsMigration = new SqliteMigration("0006_animal_genetics", geneticsSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration };
+                Assert.Equal(6, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -188,6 +191,37 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     healthStore.AppendObservationAsync("farm-other",
                         new HealthObservation(damId, new SimulationTime(1302), "cough", 1)));
+
+                var geneticsStore = new SqliteAnimalGeneticsStore(database);
+                var genotype = new GenotypeProfile(damId, "cattle", new[]
+                {
+                    new LocusGenotype("coat-colour", "black", "red"),
+                    new LocusGenotype("milk-protein", "A", "B")
+                });
+                await geneticsStore.SaveGenotypeAsync(genotype);
+                var restoredGenotype = await geneticsStore.LoadGenotypeAsync(damId);
+                Assert.NotNull(restoredGenotype);
+                Assert.Equal("cattle", restoredGenotype.SpeciesCode);
+                Assert.Equal("black", restoredGenotype.GetLocus("coat-colour").MaternalAllele);
+                Assert.Equal("red", restoredGenotype.GetLocus("coat-colour").PaternalAllele);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    geneticsStore.SaveGenotypeAsync(genotype));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    geneticsStore.SaveGenotypeAsync(new GenotypeProfile(damId, "chicken",
+                        new[] { new LocusGenotype("feather", "A", "B") })));
+
+                var evaluation = new GeneticEvaluation(damId, "cattle",
+                    new Dictionary<string, double>
+                    {
+                        ["milk-yield-index"] = 3.4,
+                        ["fertility-index"] = 1.2
+                    });
+                await geneticsStore.SaveEvaluationAsync(evaluation, new SimulationTime(1400));
+                var evaluations = await geneticsStore.ReadEvaluationsByAnimalAsync(damId);
+                Assert.Single(evaluations);
+                Assert.Equal(1400, evaluations[0].EvaluatedAt.TotalHours);
+                Assert.Equal(3.4, evaluations[0].Evaluation.TraitValues["milk-yield-index"], 6);
+                Assert.Equal(1.2, evaluations[0].Evaluation.TraitValues["fertility-index"], 6);
 
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
