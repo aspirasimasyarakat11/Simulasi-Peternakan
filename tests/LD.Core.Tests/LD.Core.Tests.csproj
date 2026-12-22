@@ -29,5 +29,6 @@
     <None Include="../../database/migrations/0010_production_lot_inventory.sql" Link="0010_production_lot_inventory.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0011_farm_building_instances.sql" Link="0011_farm_building_instances.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0012_farm_staff_payroll.sql" Link="0012_farm_staff_payroll.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0013_staff_assignments.sql" Link="0013_staff_assignments.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
