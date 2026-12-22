@@ -14,18 +14,25 @@ namespace LivestockDynasty.Core
 
         public void Receive(string ingredientId, double quantityKg)
         {
-            if (string.IsNullOrWhiteSpace(ingredientId)) throw new ArgumentException("Ingredient ID is required.", nameof(ingredientId));
-            if (!_stocks.TryGetValue(ingredientId, out var stock))
+            if (string.IsNullOrWhiteSpace(ingredientId))
+                throw new ArgumentException("Ingredient ID is required.", nameof(ingredientId));
+
+            string normalizedId = ingredientId.Trim();
+            if (!_stocks.TryGetValue(normalizedId, out var stock))
             {
-                stock = new FeedStock(ingredientId, 0);
-                _stocks.Add(ingredientId, stock);
+                // Validate before mutating the dictionary, so invalid receipts leave no empty stock entry.
+                stock = new FeedStock(normalizedId, quantityKg);
+                _stocks.Add(normalizedId, stock);
+                return;
             }
+
             stock.Add(quantityKg);
         }
 
         public double GetAvailable(string ingredientId)
         {
-            return _stocks.TryGetValue(ingredientId ?? string.Empty, out var stock) ? stock.QuantityKgAsFed : 0;
+            string normalizedId = ingredientId?.Trim() ?? string.Empty;
+            return _stocks.TryGetValue(normalizedId, out var stock) ? stock.QuantityKgAsFed : 0;
         }
 
         public void ConsumeRation(IEnumerable<RationLine> ration)
@@ -37,9 +44,13 @@ namespace LivestockDynasty.Core
                 if (line == null) throw new ArgumentException("Ration cannot contain null lines.", nameof(ration));
                 string id = line.Ingredient.IngredientId;
                 required.TryGetValue(id, out double current);
-                required[id] = current + line.QuantityKgAsFed;
+                double total = current + line.QuantityKgAsFed;
+                if (double.IsNaN(total) || double.IsInfinity(total))
+                    throw new ArgumentOutOfRangeException(nameof(ration), "Combined ingredient quantity must be finite.");
+                required[id] = total;
             }
 
+            // Preflight every ingredient before changing any stock.
             foreach (var pair in required)
                 if (GetAvailable(pair.Key) + 0.0000001 < pair.Value)
                     throw new InvalidOperationException("Insufficient feed stock: " + pair.Key);
