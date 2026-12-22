@@ -105,6 +105,22 @@ namespace LivestockDynasty.Species
     /// </summary>
     public sealed class HorseRaceSimulationService
     {
+        public IReadOnlyList<HorseRaceResult> RunAndSettle(HorseRaceDefinition race,
+            IEnumerable<HorseRaceEntrant> entrants, FarmFinanceLedger farmLedger,
+            SimulationTime settledAt)
+        {
+            if (farmLedger == null) throw new ArgumentNullException(nameof(farmLedger));
+            var results = Run(race, entrants);
+            foreach (var result in results)
+            {
+                if (result.PrizeMoney <= 0) continue;
+                farmLedger.Receive(settledAt, FinanceTransactionType.OtherIncome,
+                    result.PrizeMoney, "Horse race prize — placing " + result.Placing,
+                    "horse-race:" + result.RaceId.ToString("N") + ":" + result.HorseId.ToString());
+            }
+            return results;
+        }
+
         public IReadOnlyList<HorseRaceResult> Run(HorseRaceDefinition race,
             IEnumerable<HorseRaceEntrant> entrants)
         {
