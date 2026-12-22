@@ -4,7 +4,7 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 
 ## Verified repository snapshot
 
-- Latest verified GitHub Actions run: **#357** (22 December 2026).
+- Latest verified GitHub Actions run: **#388** (22 December 2026).
 - Release build: passed with 0 warnings and 0 errors.
 - Automated tests: **205 passed, 0 failed, 0 skipped**.
 - This repository currently contains the C# simulation/domain foundation and automated tests. It is **not yet a playable Unity game**.
