@@ -144,11 +144,16 @@ def main():
                 'IDR', 'lot-sale-1', 'finance-lot-sale', '2026-12-23T00:00:00Z')""")
     assert connection.execute("""SELECT quantity_available FROM farm_production_lots
         WHERE farm_id='farm-1' AND lot_id='milk-lot-1'""").fetchone()[0] == 10.5
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 4, 'finance-lot-sale-2', 31, 4, '10000', 'IDR',
+                'Production lot sale attempt', 'lot-sale-2', '98500')""")
     expect_integrity_error(connection, """INSERT INTO farm_production_lot_sales
         (sale_id, farm_id, lot_id, simulation_hour, quantity_sold, unit_price_decimal,
          total_price_decimal, currency_code, reference_code, finance_transaction_id, recorded_at_utc)
         VALUES ('lot-sale-too-much', 'farm-1', 'milk-lot-1', 31, 20, '500', '10000',
-                'IDR', 'lot-sale-2', 'finance-lot-sale', '2026-12-23T00:00:00Z')""")
+                'IDR', 'lot-sale-2', 'finance-lot-sale-2', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE farm_production_lot_sales
         SET quantity_sold=1 WHERE sale_id='lot-sale-1'""")
     expect_integrity_error(connection, """INSERT INTO animal_production_records
