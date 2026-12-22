@@ -39,12 +39,13 @@ namespace LivestockDynasty.Persistence
         public string FarmId { get; }
         public long PaidAtHour { get; }
         public decimal Amount { get; }
+        public int DaysPaid { get; }
         public string CurrencyCode { get; }
         public Guid FinanceTransactionId { get; }
         public string ReferenceCode { get; }
 
         public PersistedStaffPayrollEntry(Guid payrollId, Guid staffId, string farmId,
-            long paidAtHour, decimal amount, string currencyCode,
+            long paidAtHour, decimal amount, int daysPaid, string currencyCode,
             Guid financeTransactionId, string referenceCode)
         {
             PayrollId = payrollId;
@@ -52,9 +53,32 @@ namespace LivestockDynasty.Persistence
             FarmId = farmId;
             PaidAtHour = paidAtHour;
             Amount = amount;
+            DaysPaid = daysPaid;
             CurrencyCode = currencyCode;
             FinanceTransactionId = financeTransactionId;
             ReferenceCode = referenceCode;
+        }
+    }
+}
+
+    public sealed class PersistedStaffContractEvent
+    {
+        public long SimulationHour { get; }
+        public string RoleCode { get; }
+        public double SkillLevel { get; }
+        public decimal DailyWage { get; }
+        public bool IsActive { get; }
+        public string Notes { get; }
+
+        public PersistedStaffContractEvent(long simulationHour, string roleCode,
+            double skillLevel, decimal dailyWage, bool isActive, string notes)
+        {
+            SimulationHour = simulationHour;
+            RoleCode = roleCode;
+            SkillLevel = skillLevel;
+            DailyWage = dailyWage;
+            IsActive = isActive;
+            Notes = notes;
         }
     }
 }
