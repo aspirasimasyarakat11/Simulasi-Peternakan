@@ -428,7 +428,13 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, secondPayroll.Count);
                 Assert.Equal(750m, secondPayroll.Single(x => x.StaffId == caretakerId).Amount);
                 Assert.Equal(1000m, secondPayroll.Single(x => x.StaffId == managerId).Amount);
-                Assert.Equal(2, (await staffStore.ReadPayrollHistoryAsync(caretakerId)).Count);
+                var caretakerPayrollHistory = await staffStore.ReadPayrollHistoryAsync(caretakerId);
+                Assert.Equal(2, caretakerPayrollHistory.Count);
+                Assert.Equal(600m, caretakerPayrollHistory[0].Amount);
+                Assert.Equal(750m, caretakerPayrollHistory[1].Amount);
+                Assert.Equal(1, caretakerPayrollHistory[1].DaysPaid);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    staffStore.UpdateContractAsync(caretakerId, "backdated_role", 85, 800m, true, 30));
                 Assert.Equal(89150m, await financeStore.GetBalanceAsync("farm-test"));
 
                 var buyerLedger = new FarmFinanceLedger("IDR", 50000m, new SimulationTime(0));
