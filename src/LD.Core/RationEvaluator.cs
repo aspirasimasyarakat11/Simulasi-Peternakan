@@ -28,6 +28,7 @@ namespace LivestockDynasty.Core
             }
 
             var issues = new List<string>();
+            if (dm <= 0) issues.Add("ration_empty");
             if (dm < requirements.MinimumDryMatterKg) issues.Add("dry_matter_below_minimum");
             if (dm > requirements.MaximumDryMatterKg) issues.Add("dry_matter_above_maximum");
             if (energy < requirements.MinimumEnergyMj) issues.Add("energy_below_minimum");
