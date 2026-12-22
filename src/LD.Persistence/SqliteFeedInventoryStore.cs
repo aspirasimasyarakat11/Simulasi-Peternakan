@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
@@ -98,6 +99,55 @@ namespace LivestockDynasty.Persistence
             int changed = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             if (changed != 1)
                 throw new InvalidOperationException("Insufficient feed stock: " + ingredientId.Trim());
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Consumes a complete ration in one transaction. Duplicate ingredient lines are
+        /// aggregated first; if any ingredient is short, no stock is changed.
+        /// </summary>
+        public async Task ConsumeRationAsync(string farmId, IEnumerable<RationLine> ration,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateFarmId(farmId);
+            if (ration == null) throw new ArgumentNullException(nameof(ration));
+            var required = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (var line in ration)
+            {
+                if (line == null) throw new ArgumentException("Ration cannot contain null lines.", nameof(ration));
+                string ingredientId = line.Ingredient.IngredientId;
+                required.TryGetValue(ingredientId, out double current);
+                double total = current + line.QuantityKgAsFed;
+                if (double.IsNaN(total) || double.IsInfinity(total))
+                    throw new ArgumentOutOfRangeException(nameof(ration), "Aggregated ration quantity is not finite.");
+                required[ingredientId] = total;
+            }
+
+            var nonZero = required.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).ToArray();
+            if (nonZero.Length == 0) return;
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var item in nonZero)
+            {
+                await using var command = connection.CreateCommand();
+                command.Transaction = (SqliteTransaction)transaction;
+                command.CommandText = @"UPDATE farm_feed_stock
+                    SET quantity_kg_as_fed = CASE
+                        WHEN quantity_kg_as_fed - $quantity < $epsilon THEN 0
+                        ELSE quantity_kg_as_fed - $quantity END,
+                        updated_at_utc = $updated
+                    WHERE farm_id = $farm AND ingredient_id = $ingredient
+                        AND quantity_kg_as_fed + $epsilon >= $quantity";
+                command.Parameters.AddWithValue("$farm", farmId.Trim());
+                command.Parameters.AddWithValue("$ingredient", item.Key);
+                command.Parameters.AddWithValue("$quantity", item.Value);
+                command.Parameters.AddWithValue("$epsilon", Epsilon);
+                command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
+                int changed = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                if (changed != 1)
+                    throw new InvalidOperationException("Insufficient feed stock: " + item.Key);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
