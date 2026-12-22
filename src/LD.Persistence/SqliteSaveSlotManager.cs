@@ -53,7 +53,10 @@ namespace LivestockDynasty.Persistence
                     displayName.Trim(), cancellationToken).ConfigureAwait(false);
                 await new SqliteDatabaseBackupService(new SqliteDatabase("Data Source=" + temporary))
                     .ValidateIntegrityAsync(cancellationToken).ConfigureAwait(false);
-                File.Move(temporary, destination, true);
+                if (File.Exists(destination))
+                    File.Replace(temporary, destination, null);
+                else
+                    File.Move(temporary, destination);
                 return info;
             }
             finally
