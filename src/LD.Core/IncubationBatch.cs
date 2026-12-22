@@ -55,6 +55,7 @@ namespace LivestockDynasty.Core
 
             egg.BeginIncubation(StartedAt, checked((long)Profile.IncubationDays * 24L));
             _positions.Add(egg.EggId, position);
+            _eggReferences.Add(egg.EggId, egg);
         }
 
         public void Start()
