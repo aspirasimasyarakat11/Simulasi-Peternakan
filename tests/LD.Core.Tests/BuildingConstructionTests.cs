@@ -64,10 +64,13 @@ namespace LivestockDynasty.Tests
             var ledger = new FarmFinanceLedger("IDR", 10000m, default);
             var service = new BuildingConstructionService();
 
-            var estimate = service.Build(Blueprint(ConstructionMode.ModifiedTemplate),
+            var facility = service.Build(Blueprint(ConstructionMode.ModifiedTemplate),
                 Requirements(), ledger, new SimulationTime(24), "build-cattle-barn-001");
 
-            Assert.Equal(4100m, estimate.TotalCost);
+            Assert.Equal(4100m, facility.Cost.TotalCost);
+            Assert.Equal(10, facility.MaximumSafeCapacity);
+            Assert.Equal(ConstructionMode.ModifiedTemplate, facility.Blueprint.Mode);
+            Assert.Equal(new SimulationTime(24), facility.BuiltAt);
             Assert.Equal(5900m, ledger.Balance);
             Assert.Equal(FinanceTransactionType.Construction, ledger.Transactions[1].Type);
 
