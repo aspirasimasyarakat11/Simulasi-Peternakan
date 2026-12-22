@@ -10,6 +10,7 @@ namespace LivestockDynasty.Species
         {
             var profile = new SpeciesBiologyProfile("sheep", 1,
                 "reference-seeded-sheep-production-type-gestation-needs-breed-validation");
+            Add(profile, "gestation_duration_average_days", 150, "day", "Legacy general average alias; production-type-specific ranges are separately represented.");
             Add(profile, "meat_sheep_gestation_min_days", 144, "day",
                 "Meat sheep breeds; Penn State Extension range 144–147 days.");
             Add(profile, "meat_sheep_gestation_max_days", 147, "day",
