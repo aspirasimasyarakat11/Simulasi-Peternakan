@@ -301,6 +301,16 @@ namespace LivestockDynasty.Tests
                 Assert.Null(await blueprintStore.GetAsync("farm-other", blueprint.BlueprintId));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     blueprintStore.SaveAsync("farm-test", blueprint));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableMaterial = connection.CreateCommand();
+                    immutableMaterial.CommandText = @"UPDATE building_blueprint_materials
+                        SET quantity_decimal = '1' WHERE blueprint_id = $id";
+                    immutableMaterial.Parameters.AddWithValue("$id", blueprint.BlueprintId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                        immutableMaterial.ExecuteNonQueryAsync());
+                }
 
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
