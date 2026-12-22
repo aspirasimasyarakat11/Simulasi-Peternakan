@@ -20,6 +20,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Persistent official horse career results and derived career summaries
 - [x] Persistent farm-owned building blueprint library with material/labor cost breakdown
 - [x] Separate current animal ownership from original identity; transactional, chronological transfer history with seller/chronology enforcement
+- [x] Atomic animal sale settlement: buyer debit, seller credit, and ownership transfer commit or roll back together
 - [x] SQLite database backup/restore with integrity and foreign-key validation
 - [ ] Save slots and complete farm-state load orchestration (finance, production, constructed building instances, staff, equipment, inventory, clock)
 
@@ -61,6 +62,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Farm production summaries grouped by output type and unit, with quantity-weighted quality and lot/time coverage
 - [ ] Production processing, storage, contracts, and market pricing
 - [x] Single-currency farm cash ledger with income/expense categories, running balance, reference de-duplication, and overspend protection
+- [x] Persistent animal purchase/sale settlement with buyer affordability, seller proceeds, and ownership transfer in one transaction
 - [x] Persistent individual animal condition snapshots and explicit health observations (not diagnosis)
 - [x] Persistent inherited genotype loci and timestamped genetic evaluation history
 - [ ] Staff, research, machinery, maintenance, logistics, and operating costs
