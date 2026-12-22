@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Static validation for the Unity 6 project scaffold (does not replace Unity Editor compilation)."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UNITY = ROOT / "UnityProject"
+
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+manifest = read_json(UNITY / "Packages" / "manifest.json")
+dependencies = manifest.get("dependencies", {})
+expected = {
+    "com.livestockdynasty.core": ("../src/LD.Core", "LivestockDynasty.Core"),
+    "com.livestockdynasty.species": ("../src/LD.Species", "LivestockDynasty.Species"),
+}
+for package_name, (relative_path, assembly_name) in expected.items():
+    assert dependencies.get(package_name) == "file:" + relative_path, package_name
+    package_dir = (UNITY / relative_path).resolve()
+    package = read_json(package_dir / "package.json")
+    assembly = read_json(package_dir / (assembly_name.split(".")[-1] + ".asmdef")
+                         if assembly_name.endswith(".Core") else package_dir / "LD.Species.asmdef")
+    assert package["name"] == package_name
+    assert assembly["name"] == assembly_name
+
+species_package = read_json(ROOT / "src" / "LD.Species" / "package.json")
+assert species_package["dependencies"]["com.livestockdynasty.core"] == "0.1.0"
+
+version = (UNITY / "ProjectSettings" / "ProjectVersion.txt").read_text(encoding="utf-8")
+assert "m_EditorVersion: 6000.0.0f1" in version
+
+required_files = [
+    UNITY / "Assets" / "Editor" / "LivestockDynastySceneBuilder.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeCameraController.cs",
+]
+for path in required_files:
+    assert path.is_file(), f"Missing Unity prototype source: {path}"
+
+print("Unity scaffold validation passed: Unity 6 project metadata, local core/species packages, assembly definitions, and prototype scene scripts.")
+print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
