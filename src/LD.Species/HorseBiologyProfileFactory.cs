@@ -8,6 +8,14 @@ namespace LivestockDynasty.Species
             var profile = new SpeciesBiologyProfile("horse", 1,
                 "reference-seeded-equine-needs-breed-discipline-and-climate-validation");
             profile.AddParameter(new SpeciesBiologyParameter(
+                "gestation_duration_average_days", 340, "day",
+                "The Julian Date Calendar: A Helpful Tool for Livestock Management Decisions (Guide B-130)",
+                "https://pubs.nmsu.edu/_b/B130/",
+                "New Mexico State University Cooperative Extension",
+                BiologicalEvidenceGrade.GovernmentOrUniversity,
+                "Domestic horse; general reference average",
+                "Backward-compatible general gestation average alias."));
+            profile.AddParameter(new SpeciesBiologyParameter(
                 "gestation_average_days", 340, "day",
                 "The Julian Date Calendar: A Helpful Tool for Livestock Management Decisions (Guide B-130)",
                 "https://pubs.nmsu.edu/_b/B130/",
