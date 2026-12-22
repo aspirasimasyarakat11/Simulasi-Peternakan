@@ -39,8 +39,10 @@ namespace LivestockDynasty.Tests
                 var buildingMigration = new SqliteMigration("0008_building_blueprints", buildingSchema);
                 var ownershipSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0009_animal_ownership.sql"));
                 var ownershipMigration = new SqliteMigration("0009_animal_ownership", ownershipSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration };
-                Assert.Equal(9, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var lotSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0010_production_lot_inventory.sql"));
+                var lotMigration = new SqliteMigration("0010_production_lot_inventory", lotSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration };
+                Assert.Equal(10, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -157,6 +159,13 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1210, farmProduction[0].LastRecordedHour);
                 Assert.Equal((12.5 * 86.5 + 10 * 90) / 22.5,
                     farmProduction[0].QuantityWeightedQuality, 6);
+                var productionInventoryStore = new SqliteProductionInventoryStore(database);
+                var milkLotInventory = await productionInventoryStore.GetLotAsync("farm-test", "milk-2026-001");
+                Assert.NotNull(milkLotInventory);
+                Assert.Equal(12.5, milkLotInventory.QuantityProduced, 6);
+                Assert.Equal(12.5, milkLotInventory.QuantityAvailable, 6);
+                Assert.Equal(86.5, milkLotInventory.AverageQuality, 6);
+                Assert.Equal(2, (await productionInventoryStore.GetLotsByFarmAsync("farm-test")).Count);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     productionStore.AppendAsync("farm-other", new AnimalProductionRecord(damId,
                         new SimulationTime(1201), ProductionOutputType.Milk, 11, "L", 85,
@@ -390,6 +399,24 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(25000m, await financeStore.GetBalanceAsync("farm-other"));
                 Assert.Equal(117500m, await financeStore.GetBalanceAsync("farm-test"));
 
+                var milkSale = await productionInventoryStore.SellLotAsync("farm-test",
+                    "milk-2026-001", 5m, 10000m, "IDR", new SimulationTime(1900),
+                    "milk-sale-2026-001");
+                Assert.Equal(50000m, milkSale.TotalPrice);
+                var remainingMilk = await productionInventoryStore.GetLotAsync("farm-test", "milk-2026-001");
+                Assert.Equal(7.5, remainingMilk.QuantityAvailable, 6);
+                Assert.Single(await productionInventoryStore.ReadSalesByLotAsync("farm-test", "milk-2026-001"));
+                Assert.Equal(167500m, await financeStore.GetBalanceAsync("farm-test"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    productionInventoryStore.SellLotAsync("farm-test", "milk-2026-001",
+                        8m, 10000m, "IDR", new SimulationTime(1910), "milk-sale-too-much"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    productionInventoryStore.SellLotAsync("farm-test", "milk-2026-001",
+                        1m, 10000m, "IDR", new SimulationTime(1910), "milk-sale-2026-001"));
+                Assert.Equal(7.5, (await productionInventoryStore.GetLotAsync(
+                    "farm-test", "milk-2026-001")).QuantityAvailable, 6);
+                Assert.Equal(167500m, await financeStore.GetBalanceAsync("farm-test"));
+
                 var backupService = new SqliteDatabaseBackupService(database);
                 await backupService.BackupToAsync($"Data Source={backupPath}");
                 await backupService.ValidateIntegrityAsync();
@@ -398,7 +425,7 @@ namespace LivestockDynasty.Tests
                 var restoreService = new SqliteDatabaseBackupService(restoredDatabase);
                 await restoreService.RestoreFromAsync($"Data Source={backupPath}");
                 await restoreService.ValidateIntegrityAsync();
-                Assert.Equal(117500m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
+                Assert.Equal(167500m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
                 Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(damId)).Count);
@@ -416,6 +443,10 @@ namespace LivestockDynasty.Tests
                     .GetAsync("farm-test", blueprint.BlueprintId));
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                Assert.Equal(7.5, (await new SqliteProductionInventoryStore(restoredDatabase)
+                    .GetLotAsync("farm-test", "milk-2026-001")).QuantityAvailable, 6);
+                Assert.Single(await new SqliteProductionInventoryStore(restoredDatabase)
+                    .ReadSalesByLotAsync("farm-test", "milk-2026-001"));
             }
             finally
             {
