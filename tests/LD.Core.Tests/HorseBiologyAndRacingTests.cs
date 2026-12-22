@@ -115,10 +115,10 @@ namespace LivestockDynasty.Tests
             Assert.Equal(2, results.Count);
             Assert.Equal(fast.Id, results[0].HorseId);
             Assert.Equal(1, results[0].Placing);
-            Assert.Equal(80000m, results[0].PrizeMoney);
+            Assert.Equal(60000m, results[0].PrizeMoney);
             Assert.Equal(slow.Id, results[1].HorseId);
             Assert.Equal(2, results[1].Placing);
-            Assert.Equal(40000m, results[1].PrizeMoney);
+            Assert.Equal(30000m, results[1].PrizeMoney);
         }
 
         [Fact]
