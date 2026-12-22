@@ -15,6 +15,7 @@ BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprint
 OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.sql"
 PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_lot_inventory.sql"
 BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_building_instances.sql"
+STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -295,8 +296,52 @@ def main():
          unit_code, quality_score, recorded_at_utc)
         VALUES ('production-old-owner', 'farm-1', 'animal-2', 62, 3, 5, 'kg', 70,
                 '2026-12-23T00:00:00Z')""")
+    connection.executescript(STAFF_MIGRATION.read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO farm_staff_members
+        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+        VALUES ('staff-1', 'farm-1', 'Farm Manager', 'farm_manager', 90, '1000',
+                0, 1, NULL, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_staff_members
+        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+        VALUES ('staff-2', 'farm-1', 'Caretaker', 'animal_caretaker', 70, '600',
+                0, 1, NULL, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 5, 'staff-finance-1', 48, 7, '2000', 'IDR',
+                'Daily wages: Farm Manager', 'payroll-staff-1', '96500')""")
+    connection.execute("""INSERT INTO farm_staff_payroll
+        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal, days_paid,
+         currency_code, finance_transaction_id, reference_code, recorded_at_utc)
+        VALUES ('payroll-1', 'staff-1', 'farm-1', 48, '2000', 2, 'IDR',
+                'staff-finance-1', 'payroll-staff-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 6, 'staff-finance-2', 48, 7, '1200', 'IDR',
+                'Daily wages: Caretaker', 'payroll-staff-2', '95300')""")
+    connection.execute("""INSERT INTO farm_staff_payroll
+        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal, days_paid,
+         currency_code, finance_transaction_id, reference_code, recorded_at_utc)
+        VALUES ('payroll-2', 'staff-2', 'farm-1', 48, '1200', 2, 'IDR',
+                'staff-finance-2', 'payroll-staff-2', '2026-12-23T00:00:00Z')""")
+    assert connection.execute("SELECT last_paid_hour FROM farm_staff_members WHERE staff_id='staff-1'").fetchone()[0] == 48
+    connection.execute("""UPDATE farm_staff_members SET role_code='senior_caretaker',
+        skill_level=82, daily_wage_decimal='750', last_updated_hour=50
+        WHERE staff_id='staff-2'""")
+    assert connection.execute("SELECT COUNT(*) FROM farm_staff_history WHERE staff_id='staff-2'").fetchone()[0] == 2
+    expect_integrity_error(connection, """INSERT INTO farm_staff_payroll
+        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal, days_paid,
+         currency_code, finance_transaction_id, reference_code, recorded_at_utc)
+        VALUES ('payroll-duplicate', 'staff-1', 'farm-1', 48, '2000', 2, 'IDR',
+                'staff-finance-1', 'payroll-duplicate', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE farm_staff_payroll
+        SET amount_decimal='1' WHERE payroll_id='payroll-1'""")
+    expect_integrity_error(connection, """DELETE FROM farm_staff_members WHERE staff_id='staff-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, blueprints, building instances, and ownership history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, and staff payroll.")
     connection.close()
 
 if __name__ == "__main__":
