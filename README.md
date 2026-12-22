@@ -4,27 +4,43 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 
 ## Verified repository snapshot
 
-- Latest verified GitHub Actions run: **#388** (22 December 2026).
+- Latest verified GitHub Actions run: **#561** (23 December 2026).
 - Release build: passed with 0 warnings and 0 errors.
 - Automated tests: **212 passed, 0 failed, 0 skipped**.
-- This repository currently contains the C# simulation/domain foundation and automated tests. It is **not yet a playable Unity game**.
+- SQLite schema and Unity scaffold static validators passed.
+- Persistence builds for net8.0 and netstandard2.1.
+- The repository contains a substantial C# domain/persistence foundation and an initial Unity 6 blockout scaffold. It is **not yet a verified playable Unity game**; Unity Editor compilation and a PC player build remain open.
 
 ## Implemented foundations
 
-- Permanent individual animal identity, lifecycle, simulation clock, event journal coordination, and species registry.
-- SQLite persistence adapters for animal identity/lineage, append-only aggregate events, world-clock snapshots, atomic feed inventory, validated farm finance, traceable production, longitudinal health/condition observations, genotype/evaluation history, horse career results, customizable building blueprint libraries, placed building instances with maintenance history, current animal ownership/transfer history, atomic animal sale settlement, and staff contract/payroll persistence and task assignments that debits the buyer, credits the seller, and transfers ownership in one database transaction. SQLite online backup/restore validates integrity and foreign keys; named save slots support safe identifiers, metadata, atomic file replacement, listing, restoring, and deletion. Traceable production lots can be sold with stock and farm cash updated atomically. A transactional migration runner tracks SHA-256 checksums and rejects edits to applied migrations. The persistence project targets net8.0 and netstandard2.1; staff daily payroll is persisted as finance-linked, all-or-nothing transactions, and staff task assignments can be linked to playable species and operational buildings. Evidence-graded growth references now cover all seven playable species; see docs/biology/GROWTH_REFERENCE_COVERAGE.md for population scope and source provenance. A Unity 6 scaffold is available in the UnityProject folder with shared Core/Species local packages and a generated 3D farm blockout scene; Unity Editor compilation and a player build are still pending.
-- Genetics, deterministic inheritance foundation, pedigree analysis, and breeding eligibility.
-- Species-specific starter biology profiles and a sourced starter breed catalogue covering all seven species (48 initial breed/line entries).
+- Permanent individual animal identity, lifecycle, lineage, simulation clock, append-only event journal, and species/breed validation.
+- Deterministic inheritance foundation, pedigree analysis, inbreeding checks, and breeding eligibility.
+- Evidence-graded species biology profiles and a starter breed/line catalogue with 48 entries.
 - Breed visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
+- Population-level growth references for all seven playable species. The register preserves population scope, source provenance, and limitations in docs/biology/GROWTH_REFERENCE_COVERAGE.md.
+- Individual avian egg/clutch lifecycle, laying/fertilization, incubation profiles, hatchery batches, telemetry assessment, embryo inspection, and hatchling identity/genotype foundations.
 - Mammalian birth/offspring identity and genotype inheritance workflow.
-- Individual avian egg lifecycle, laying/fertilization, incubation profiles, hatchery batches, telemetry assessment, embryo inspection, and hatchling identity/genotype foundations.
-- Growth, feed/ration primitives, health observations/cases/interventions, and individual production traceability.
-- Cattle beef/dairy starter profiles, measured milk recording, poultry broiler readiness, pig litter management, and small-ruminant production records.
-- Farm cash ledger, animal valuation based on observed market quotes, animal sale/ownership transfer, and measured meat processing.
-- Flexible default-template, modified-template, and freeform housing construction with compliance checks and cost estimation.
-- Horse genetics/readiness foundations, race ranking and prize settlement, and append-only career statistics.
+- Growth/feed/ration primitives, farm-scoped feed stock, atomic multi-ingredient ration consumption, health observations/cases/interventions, and individual production traceability.
+- Traceable production lots and sales linked to farm cash atomically.
+- Decimal farm cash ledger, animal valuation based on time-bounded observed market quotes, animal sale/ownership transfer, and measured meat processing.
+- Flexible default-template, modified-template, and freeform building construction with compliance checks, capacity calculations, and cost estimation.
+- Placed building instances with construction progress, condition, operational state, and immutable maintenance history.
+- Staff contracts, role/skill/wage history, accrued daily payroll, all-or-nothing finance settlement, and one-active-task assignments linked optionally to playable species and operational buildings.
+- Horse genetics/readiness foundations, race ranking/prize settlement, Thoroughbred growth/conformation references, and append-only career statistics.
+- SQLite persistence for animal identity/lineage, events, world clock, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and assignments.
+- Transactional schema migrations 0001–0013 with SHA-256 checksums, SQLite backup/restore, and named save slots.
 
-These are bounded foundations, not proof that every species is complete. See the species matrix for the exact scope limits.
+These are bounded foundations, not proof that every species is complete. See the species matrix and project status for exact scope limits.
+
+## Unity 6 prototype scaffold
+
+The UnityProject folder contains:
+- Shared local Core and Species packages referencing the repository domain code.
+- An Editor command to generate the initial farm prototype scene.
+- A 3D farm blockout with barn, paddocks, feed silo, water troughs, trees, and a free-fly camera.
+- Seven primitive animal placeholders and a WorldClock/economy HUD.
+
+The animals are temporary low-poly primitives, not realistic breed-specific models or rigged animations. The prototype cash/feed/sales buttons are temporary in-memory demonstrations and are not connected to SQLite. Unity Editor compilation, playtesting, full persistence integration, and a distributable PC build remain open.
 
 ## Technology direction
 
@@ -32,17 +48,20 @@ These are bounded foundations, not proof that every species is complete. See the
 - Engine: Unity 6 LTS
 - Rendering: URP
 - Domain/application code: C#
-- Persistence direction: SQLite for single-player; PostgreSQL is a future server option
+- Persistence: SQLite for single-player; PostgreSQL is a future server option
 - 3D content: Blender
 
 ## Repository layout
 
-- `src/LD.Core/` — domain identity, simulation time, finance, health, reproduction, genetics, feed, and event foundations
-- `src/LD.Species/` — seven species profiles, breed/visual catalogues, construction, production, and horse racing
-- `src/LD.Persistence/` — SQLite database initialization and persistence adapters
-- `tests/LD.Core.Tests/` — automated domain tests
-- `database/migrations/` — initial SQLite schema validated against an in-memory database in CI
-- `docs/` — project status, roadmap, species completion matrix, and research notes
+- src/LD.Core/ — domain identity, simulation time, finance, health, reproduction, genetics, feed, and event foundations
+- src/LD.Species/ — seven species profiles, breed/visual catalogues, growth references, construction, production, and horse racing
+- src/LD.Persistence/ — SQLite database initialization and persistence adapters
+- UnityProject/ — Unity 6 scaffold and first 3D farm blockout
+- database/migrations/ — versioned SQLite schema migrations 0001–0013
+- tests/LD.Core.Tests/ — automated domain and persistence tests
+- tests/validate_sqlite_schema.py — relational schema and constraint validation
+- tests/validate_unity_scaffold.py — Unity project/package static validation
+- docs/ — project status, roadmap, species completion matrix, and research notes
 
 ## Non-negotiable simulation rules
 
@@ -58,14 +77,15 @@ These are bounded foundations, not proof that every species is complete. See the
 
 ## Remaining release gates
 
-1. Complete evidence-backed species biology, nutrition, welfare, veterinary, production, and economy independently for all seven species.
-2. Finish operational farm economy: recurring costs, staff, machinery, logistics, storage, contracts, debt, and meaningful late-game money sinks.
-3. Complete horse training progression, fatigue, injury/recovery, and breed-aware performance modelling.
-4. Expand persistence to complete farm-state snapshots, additional versioned schema upgrades, backup/restore, and end-to-end save/load.
-5. Bootstrap the Unity 6 project, scenes, UI, simulation loop, and PC input.
-6. Integrate realistic seven-species models, breed variation, rigs, animations, and materials.
-7. Run end-to-end gameplay, persistence, performance, and release tests.
+1. Complete evidence-backed individual-level growth, nutrition, welfare, veterinary, production, and reproduction simulation independently for all seven species.
+2. Connect staff task assignments and skill efficiency to production, feeding, cleaning, veterinary, and horse-training output.
+3. Finish the operational farm economy: machinery, logistics, processing, storage, contracts, debt, maintenance, and meaningful late-game money sinks.
+4. Complete horse training progression, fatigue, injury/recovery, race discipline rules, and breed-aware performance.
+5. Complete whole-farm save/load orchestration for all intended gameplay state.
+6. Open and compile the Unity project in Unity Editor; generate/playtest the scene and integrate persistence.
+7. Replace blockout animals with realistic breed-specific models, rigs, animations, and materials.
+8. Run end-to-end gameplay, persistence, performance, and release tests; produce a PC player build.
 
 A species is not marked DONE until its evidence, gameplay, tests, economy hooks, and Unity integration gates are satisfied.
 
-See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/SPECIES_COMPLETION_MATRIX.md](docs/SPECIES_COMPLETION_MATRIX.md), and [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+See docs/PROJECT_STATUS.md, docs/SPECIES_COMPLETION_MATRIX.md, docs/DEVELOPMENT_ROADMAP.md, and docs/biology/GROWTH_REFERENCE_COVERAGE.md.
