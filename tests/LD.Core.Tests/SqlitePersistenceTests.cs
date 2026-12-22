@@ -42,8 +42,10 @@ namespace LivestockDynasty.Tests
                 var ownershipMigration = new SqliteMigration("0009_animal_ownership", ownershipSchema);
                 var lotSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0010_production_lot_inventory.sql"));
                 var lotMigration = new SqliteMigration("0010_production_lot_inventory", lotSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration };
-                Assert.Equal(10, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var buildingInstanceSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0011_farm_building_instances.sql"));
+                var buildingInstanceMigration = new SqliteMigration("0011_farm_building_instances", buildingInstanceSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration };
+                Assert.Equal(11, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -311,6 +313,30 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, savedBlueprint.Blueprint.Labor.Count);
                 Assert.Equal("masonry", savedBlueprint.Blueprint.Labor[1].SkillCode);
                 Assert.Single(await blueprintStore.GetByFarmAsync("farm-test"));
+                var buildingStore = new SqliteFarmBuildingStore(database);
+                var buildingInstanceId = await buildingStore.PlaceAsync("farm-test", blueprint.BlueprintId,
+                    10, 20, 90, 100, 100, true, 1500);
+                var placedBuildings = await buildingStore.ReadByFarmAsync("farm-test");
+                Assert.Single(placedBuildings);
+                Assert.Equal(buildingInstanceId, placedBuildings[0].InstanceId);
+                Assert.Equal(10, placedBuildings[0].PositionX, 6);
+                Assert.Equal(20, placedBuildings[0].PositionZ, 6);
+                Assert.Equal(90, placedBuildings[0].RotationDegrees, 6);
+                Assert.True(placedBuildings[0].IsOperational);
+                Assert.Single(await buildingStore.ReadHistoryAsync(buildingInstanceId));
+                await buildingStore.UpdateStateAsync(buildingInstanceId, 2000, 100, 82, true);
+                var maintainedBuilding = Assert.Single(await buildingStore.ReadByFarmAsync("farm-test"));
+                Assert.Equal(82, maintainedBuilding.StructuralCondition, 6);
+                var buildingHistory = await buildingStore.ReadHistoryAsync(buildingInstanceId);
+                Assert.Equal(2, buildingHistory.Count);
+                Assert.Equal(82, buildingHistory[1].StructuralCondition, 6);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.UpdateStateAsync(buildingInstanceId, 2100, 90, 82, true));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.UpdateStateAsync(buildingInstanceId, 1999, 100, 80, true));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.PlaceAsync("farm-other", blueprint.BlueprintId,
+                        0, 0, 0, 100, 100, true, 1500));
                 Assert.Null(await blueprintStore.GetAsync("farm-other", blueprint.BlueprintId));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     blueprintStore.SaveAsync("farm-test", blueprint));
@@ -442,6 +468,12 @@ namespace LivestockDynasty.Tests
                     .GetCurrentOwnerAsync(horse2.Id));
                 Assert.NotNull(await new SqliteBuildingBlueprintStore(restoredDatabase)
                     .GetAsync("farm-test", blueprint.BlueprintId));
+                var restoredBuildings = await new SqliteFarmBuildingStore(restoredDatabase)
+                    .ReadByFarmAsync("farm-test");
+                Assert.Single(restoredBuildings);
+                Assert.Equal(82, restoredBuildings[0].StructuralCondition, 6);
+                Assert.Equal(2, (await new SqliteFarmBuildingStore(restoredDatabase)
+                    .ReadHistoryAsync(buildingInstanceId)).Count);
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 Assert.Equal(7.5, (await new SqliteProductionInventoryStore(restoredDatabase)
