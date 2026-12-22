@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "database" / "migrations" / "0001_core_schema.sql"
 FEED_MIGRATION = ROOT / "database" / "migrations" / "0002_farm_feed_stock.sql"
 FINANCE_MIGRATION = ROOT / "database" / "migrations" / "0003_farm_finance_ledger.sql"
+PRODUCTION_MIGRATION = ROOT / "database" / "migrations" / "0004_animal_production_records.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -21,6 +22,7 @@ def main():
     connection.executescript(MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FINANCE_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(PRODUCTION_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -99,8 +101,22 @@ def main():
          amount_decimal, currency_code, description, reference_code, balance_after_decimal)
         VALUES ('farm-1', 3, 'finance-4', 2, 3, '100', 'IDR',
                 'Negative balance', 'invoice-2', '-100')""")
+    connection.execute("""INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
+        VALUES ('production-1', 'farm-1', 'animal-1', 24, 0, 12.5, 'l', 86.5,
+                'milk-lot-1', 'mid-lactation', 'morning milking', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, recorded_at_utc)
+        VALUES ('production-wrong-farm', 'farm-1', 'animal-2', 25, 1, 4, 'kg', 80,
+                '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_production_records
+        SET quantity = 99 WHERE record_id = 'production-1'""")
+    expect_integrity_error(connection, """DELETE FROM animal_production_records
+        WHERE record_id = 'production-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, and finance ledger.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, finance ledger, and immutable animal production.")
     connection.close()
 
 if __name__ == "__main__":
