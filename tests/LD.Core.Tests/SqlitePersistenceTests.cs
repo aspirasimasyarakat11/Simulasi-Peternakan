@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using LivestockDynasty.Core;
+using LivestockDynasty.Persistence;
+using Xunit;
+
+namespace LivestockDynasty.Tests
+{
+    public sealed class SqlitePersistenceTests
+    {
+        [Fact]
+        public async Task PersistsAnimalLineageEventsAndWorldClockAcrossConnections()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                var database = new SqliteDatabase($"Data Source={path}");
+                var schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0001_core_schema.sql"));
+                await database.InitializeAsync(schema);
+
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var seed = connection.CreateCommand();
+                    seed.CommandText = @"INSERT INTO farms (farm_id, farm_name, created_at_utc)
+                        VALUES ('farm-test', 'Test Farm', '2026-12-23T00:00:00Z');
+                        INSERT INTO breeds (breed_id, species_code, display_name)
+                        VALUES ('bali-test', 'cattle', 'Bali Test');";
+                    await seed.ExecuteNonQueryAsync();
+                }
+
+                var animals = new SqliteAnimalRepository(database);
+                var damId = AnimalId.NewId();
+                var dam = new AnimalIdentity(damId, "cattle", "bali-test", "farm-test",
+                    AnimalSex.Female, new SimulationTime(100));
+                await animals.AddAsync(dam);
+                var calf = new AnimalIdentity(AnimalId.NewId(), "cattle", "bali-test", "farm-test",
+                    AnimalSex.Male, new SimulationTime(1000), damId: damId);
+                await animals.AddAsync(calf);
+
+                Assert.True(await animals.ExistsAsync(calf.Id));
+                var loaded = await animals.GetAsync(calf.Id);
+                Assert.NotNull(loaded);
+                Assert.Equal(damId, loaded.DamId.Value);
+                Assert.Equal(2, (await animals.GetByFarmAsync("farm-test")).Count);
+
+                var eventStore = new SqliteEventStore(database);
+                var first = new DomainEventEnvelope(Guid.NewGuid(), "AnimalRegistered", 1, "Animal",
+                    calf.Id.ToString(), 1, new SimulationTime(1000), DateTimeOffset.UtcNow, "{}");
+                await eventStore.AppendAsync(first, 0);
+                Assert.Equal(1, await eventStore.GetLatestSequenceAsync("Animal", calf.Id.ToString()));
+                Assert.Single(await eventStore.ReadAggregateAsync("Animal", calf.Id.ToString()));
+                var conflict = new DomainEventEnvelope(Guid.NewGuid(), "InvalidSequence", 1, "Animal",
+                    calf.Id.ToString(), 2, new SimulationTime(1001), DateTimeOffset.UtcNow, "{}");
+                await Assert.ThrowsAsync<InvalidOperationException>(() => eventStore.AppendAsync(conflict, 0));
+
+                var clockStore = new SqliteWorldClockStore(database);
+                var snapshot = new WorldClockSnapshot(new SimulationTime(9876), 17.25, 8.0, DateTimeOffset.UtcNow);
+                await clockStore.SaveAsync(snapshot);
+                var restored = await clockStore.LoadAsync();
+                Assert.NotNull(restored);
+                Assert.Equal(snapshot.CurrentTime, restored.CurrentTime);
+                Assert.Equal(snapshot.AccumulatorSeconds, restored.AccumulatorSeconds);
+                Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+    }
+}
