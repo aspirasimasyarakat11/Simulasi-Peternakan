@@ -43,8 +43,8 @@ namespace LivestockDynasty.Tests
             var wool = SmallRuminantReproductionProfileFactory.CreateSheepGestation(
                 SheepProductionType.Wool, 24L * 365L, 24L * 365L, 24L * 30L, 1, 2);
 
-            Assert.Equal(145L * 24L, meat.DurationHours);
-            Assert.Equal(150L * 24L, wool.DurationHours);
+            Assert.Equal(145.5d * 24d, meat.DurationHours);
+            Assert.Equal(149.5d * 24d, wool.DurationHours);
         }
 
         [Fact]
