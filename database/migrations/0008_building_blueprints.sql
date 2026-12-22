@@ -53,3 +53,25 @@ BEFORE DELETE ON building_blueprints
 BEGIN
     SELECT RAISE(ABORT, 'saved building blueprints are immutable');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_building_material_no_update
+BEFORE UPDATE ON building_blueprint_materials
+BEGIN
+    SELECT RAISE(ABORT, 'saved blueprint material lines are immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_building_material_no_delete
+BEFORE DELETE ON building_blueprint_materials
+BEGIN
+    SELECT RAISE(ABORT, 'saved blueprint material lines are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_building_labor_no_update
+BEFORE UPDATE ON building_blueprint_labor
+BEGIN
+    SELECT RAISE(ABORT, 'saved blueprint labor lines are immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_building_labor_no_delete
+BEFORE DELETE ON building_blueprint_labor
+BEGIN
+    SELECT RAISE(ABORT, 'saved blueprint labor lines are immutable');
+END;
