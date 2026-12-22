@@ -46,7 +46,10 @@ namespace LivestockDynasty.Core
         private static double Roll(Guid eggId, long worldSeed)
         {
             byte[] bytes = eggId.ToByteArray();
-            ulong state = BitConverter.ToUInt64(bytes, 0) ^ unchecked((ulong)worldSeed);
+            ulong eggBits = 0;
+            for (int i = 0; i < 8; i++)
+                eggBits |= (ulong)bytes[i] << (i * 8);
+            ulong state = eggBits ^ unchecked((ulong)worldSeed);
             state += 0x9E3779B97F4A7C15UL;
             state = (state ^ (state >> 30)) * 0xBF58476D1CE4E5B9UL;
             state = (state ^ (state >> 27)) * 0x94D049BB133111EBUL;
