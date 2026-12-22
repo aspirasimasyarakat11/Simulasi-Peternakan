@@ -25,5 +25,15 @@ namespace LivestockDynasty.Species
             return new AnimalIdentity(AnimalId.NewId(), breed.SpeciesCode, breed.BreedId,
                 farmId, sex, birthTime, damId, sireId);
         }
+
+        public AnimalIdentity Register(string speciesCode, string breedId, string farmId,
+            AnimalSex sex, SimulationTime birthTime, AnimalOwnershipLedger ownershipLedger,
+            SimulationTime registeredAt, AnimalId? damId = null, AnimalId? sireId = null)
+        {
+            if (ownershipLedger == null) throw new ArgumentNullException(nameof(ownershipLedger));
+            var animal = Register(speciesCode, breedId, farmId, sex, birthTime, damId, sireId);
+            ownershipLedger.RegisterInitialOwner(animal.Id, farmId, registeredAt);
+            return animal;
+        }
     }
 }
