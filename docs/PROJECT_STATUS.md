@@ -1,4 +1,4 @@
-# Project Status — Core Foundation 0.1
+# Project Status — Domain Foundation 0.2
 
 Last updated: 2026-12-22
 
@@ -15,25 +15,37 @@ Last updated: 2026-12-22
 - Construction modifications incur costs based on materials, labor, complexity, and site preparation.
 - Economy must provide meaningful long-term uses for money.
 
-## Repository contents in this increment
+## Implemented domain foundations
 
-- Core simulation-time value type.
-- Permanent animal identifier.
-- Species code enumeration.
-- Immutable animal identity model with parentage validation.
-- Versioned domain event envelope.
-- Species module interface.
-- Initial SQLite schema draft.
+- Core simulation time, permanent animal identity, lifecycle, event envelope, and species module registry.
+- Genetic evaluation, deterministic inheritance foundation, pedigree analysis, and breeding eligibility checks.
+- Configurable mammalian/avian reproductive-cycle aggregate and species reproductive profile infrastructure.
+- Individual avian egg lifecycle: parentage, fertility decision, incubation, candling/embryo viability, hatch/failure outcome.
+- Avian clutch aggregate that groups eggs without collapsing their individual outcomes.
+- Generic feed/ration and feed-inventory primitives.
+- Growth curve interpolation and individual condition snapshots.
+- Health observations, case lifecycle, and intervention records.
+- Individual production records and per-animal output ledger.
+- Sourced starter reproductive-duration references for all seven species.
+- Single-currency cash ledger with categorized income/expenses, duplicate-reference protection, and overspend rejection.
+
+## Latest verified CI
+
+- GitHub Actions run: 51101874698.
+- .NET build: passed.
+- Automated tests: 58 passed, 0 failed.
+- Test run is tied to the latest repository commit at the time of verification.
 
 ## Not implemented or verified yet
 
 - No Unity project or scenes have been committed.
-- No C# compilation has been run.
-- No SQLite migration has been executed against a database.
-- No automated test suite has been run in this repository.
+- No SQLite migration has been executed against a database; the adapter remains unimplemented.
 - No playable vertical slice exists yet.
 - Animal blockout assets exist in a separate earlier package; they are not yet integrated here.
 - Production-quality animal meshes, rigs, animations, and PBR materials are not complete.
+- Individual egg records exist, but automatic laying schedules, mating/fertilization simulation, incubation equipment/environment, embryo development progression, and automatic chick/duckling creation are not integrated.
+- Mammalian birth workflow and species-specific recovery/cooldown integration remain incomplete.
+- The cash ledger is not yet a full economy: debt schedules, asset valuation, market pricing, budgets, and long-term money sinks remain incomplete.
 
 ## Engineering rules
 
