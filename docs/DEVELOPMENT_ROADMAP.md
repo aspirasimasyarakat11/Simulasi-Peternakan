@@ -22,6 +22,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Individual avian egg and clutch lifecycle primitives (fertility, incubation, candling, hatch/failure)
 - [x] Configurable chicken/common-duck incubation profiles, environmental readings, and operating-envelope assessment
 - [x] Incubation batch aggregate with capacity, tray positions, egg traceability, sensor history, and embryo inspection records
+- [x] Hatchling creation service with permanent identity, dam/sire pedigree, source-egg traceability, and genotype inheritance
 - [x] Profile-driven chicken, duck, and Muscovy incubation duration resolver
 - [ ] Full conception-to-birth / automatic egg laying, fertilization, incubation batch orchestration, embryo progression, and offspring creation workflow
 - [ ] Genetic test observations that reveal but never mutate genotype
@@ -67,7 +68,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
-- Mammalian gestation is kept separate from avian egg records. Individual bird egg and clutch lifecycle primitives plus profile-driven incubation duration resolution are implemented and tested; automatic mating/fertilization, laying schedules, incubation environment, embryo progression, and offspring creation remain incomplete.
+- Mammalian gestation is kept separate from avian egg records. Individual bird egg and clutch lifecycle primitives plus profile-driven incubation duration resolution are implemented and tested; automatic mating/fertilization, laying schedules, incubation environment, embryo progression, and automatic batch-wide hatch scheduling remain incomplete.
 - Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
 
 ## Completion standard
