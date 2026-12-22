@@ -30,7 +30,7 @@ Last updated: 2026-12-22
 - Health observations, case lifecycle, and intervention records.
 - Individual production records and per-animal output ledger.
 - Sourced starter reproductive-duration references for all seven species.
-- Sourced starter breed/line catalogue covering all seven species (29 initial entries) with production-purpose tags and provenance; unsupported origin data is explicitly unknown.
+- Sourced starter breed/line catalogue covering all seven species (42 initial entries) with production-purpose tags and provenance; unsupported origin data is explicitly unknown.
 - Animal registration service validates species/breed against the sourced catalogue before creating a permanent individual identity.
 - Single-currency cash ledger with categorized income/expenses, duplicate-reference protection, and overspend rejection.
 
