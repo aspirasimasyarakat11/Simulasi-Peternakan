@@ -23,6 +23,7 @@ Last updated: 2026-12-22
 - Individual avian egg lifecycle: parentage, fertility decision, incubation, candling/embryo viability, hatch/failure outcome.
 - Evidence-backed, separately configurable chicken and common-duck incubation profiles; incubator telemetry records and environment-envelope assessment (temperature, relative humidity, ventilation presence, turning frequency).
 - Incubation batch orchestration primitives: configurable capacity, unique tray positions, egg-to-batch traceability, sensor-reading history, and timestamp-validated embryo inspection records.
+- Avian hatchling creation service: creates permanent chick/duckling identity, links dam/sire and source egg, and inherits the parent's diploid loci through the existing injectable inheritance engine. Sex remains Unknown until separately established.
 - Avian clutch aggregate that groups eggs without collapsing their individual outcomes.
 - Generic feed/ration and feed-inventory primitives.
 - Growth curve interpolation and individual condition snapshots.
@@ -34,7 +35,7 @@ Last updated: 2026-12-22
 ## Latest verified CI
 
 - Earlier verified GitHub Actions run: 51103722385 — .NET build passed; 71 tests passed, 0 failed.
-- Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch commits are newer and awaiting CI verification.
+- Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch and hatchling-creation commits are newer and awaiting CI verification.
 
 ## Not implemented or verified yet
 
