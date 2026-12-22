@@ -129,6 +129,21 @@ namespace LivestockDynasty.Species
                 new[] { "beef", "heat-adapted" }, "Beef cattle genetics",
                 "https://extension.umn.edu/agriculture/animals-and-livestock/beef/beef-cattle-genetics",
                 "University of Minnesota Extension", "Brahman-influenced cattle are noted for heat tolerance in crossbreeding examples.");
+            Add(catalog, "bali", "cattle", "Bali", "Indonesia",
+                new[] { "beef", "native-genetic-resource", "draught" }, "Sapi Bali",
+                "https://repository.pertanian.go.id/items/ecdd3a50-783b-4618-b3c3-43e43b668bd0",
+                "Loka Pengujian Standar Instrumen Ruminansia Besar, Kementerian Pertanian",
+                "Domesticated from Indonesian banteng; official native Indonesian cattle genetic resource.");
+            Add(catalog, "peranakan-ongole", "cattle", "Peranakan Ongole (PO)", "Indonesia",
+                new[] { "beef", "local-adapted" }, "Pusat Genom Pertanian Indonesia — Genome of Livestock",
+                "https://genom.brmp.pertanian.go.id/database/livestock",
+                "Badan Riset dan Modernisasi Pertanian, Kementerian Pertanian",
+                "Local beef cattle with documented coat and body phenotype; breed-specific quantitative data still needs validation.");
+            Add(catalog, "madura", "cattle", "Madura", "Indonesia",
+                new[] { "beef", "local-adapted" }, "Menyeleksi Bibit dan Bakalan Sapi Potong",
+                "https://bbppkupang.bppsdmp.pertanian.go.id/storage/app/media/uploaded-files/Menyeleksi%20Bibit%20Sapi%20Potong.pdf",
+                "Balai Besar Pelatihan Peternakan Kupang, Kementerian Pertanian",
+                "Local Indonesian beef type; source describes brick-red coat and compact build.");
 
             Add(catalog, "white-leghorn", "chicken", "White Leghorn", null,
                 new[] { "egg", "layer" }, ChickenLayerTitle, ChickenLayerUri,
@@ -145,6 +160,12 @@ namespace LivestockDynasty.Species
             Add(catalog, "plymouth-rock", "chicken", "Plymouth Rock", null,
                 new[] { "dual-purpose", "egg", "meat" }, PoultryGeneticsTitle, PoultryGeneticsUri,
                 "Penn State Extension", "Listed among dual-purpose and meat/egg breeds.");
+            Add(catalog, "kub-1", "chicken", "Ayam KUB-1", "Indonesia (West Java)",
+                new[] { "dual-purpose", "egg", "meat", "native-genetic-resource" },
+                "Perbibitan Ayam Kampung Unggul Balitbangtan (KUB) Terstandar",
+                "https://epublikasi.pertanian.go.id/index.php/pertanianpress/catalog/book/72",
+                "Pertanian Press, Kementerian Pertanian",
+                "Improved Indonesian village chicken line; reduced broodiness, useful for both egg and meat enterprises.");
 
             Add(catalog, "boer", "goat", "Boer", "South Africa",
                 new[] { "meat", "growth", "carcass" }, "Meat Goat Production", "https://extension.psu.edu/meat-goat-production",
@@ -158,6 +179,18 @@ namespace LivestockDynasty.Species
             Add(catalog, "angora", "goat", "Angora", "Türkiye",
                 new[] { "fiber", "mohair" }, "Meat Goat Production", "https://extension.psu.edu/meat-goat-production",
                 "Penn State Extension", "Primary purpose is mohair production.");
+            Add(catalog, "peranakan-etawah", "goat", "Peranakan Etawah (PE)", "Indonesia",
+                new[] { "dual-purpose", "dairy", "meat", "local-genetic-resource" },
+                "Mengenal Bibit Kambing Peranakan Etawah (PE) sesuai SNI 7352-1:2015",
+                "https://babel.brmp.pertanian.go.id/index.php/berita/mengenal-bibit-kambing-peranakan-etawah-pe-sesuai-sni-7352-1-2015",
+                "Balai Perakitan dan Pengujian Pertanian, Kementerian Pertanian",
+                "Indonesian composite of Kacang and Etawah; source documents long pendulous ears and convex facial profile.");
+            Add(catalog, "boerka", "goat", "Boerka", "Indonesia",
+                new[] { "meat", "growth", "tropical-adapted" },
+                "Kenali Ragam Kambing dan Domba",
+                "https://pustaka.bppsdmp.pertanian.go.id/info-literasi/info-literasi-kenali-ragam-kambing-dan-domba",
+                "Pusat Perpustakaan dan Literasi Pertanian, Kementerian Pertanian",
+                "Cross of Kacang and Boer developed for higher body weight and adaptation to humid tropical conditions.");
 
             Add(catalog, "suffolk", "sheep", "Suffolk", null,
                 new[] { "meat", "terminal", "growth" }, SheepTitle, SheepUri,
@@ -172,6 +205,24 @@ namespace LivestockDynasty.Species
             Add(catalog, "east-friesian", "sheep", "East Friesian", null,
                 new[] { "dairy", "milk" }, SheepTitle, SheepUri,
                 "Penn State Extension", "Recognized dairy sheep breed with high milk yield.");
+            Add(catalog, "garut", "sheep", "Garut / Priangan", "Indonesia (West Java)",
+                new[] { "meat", "local-genetic-resource", "show" },
+                "Memahami Bangsa Domba Asli Indonesia",
+                "https://bbppkupang.bppsdmp.pertanian.go.id/blog/memahami-bangsa-domba-asli-indonesia",
+                "Balai Besar Pelatihan Peternakan Kupang, Kementerian Pertanian",
+                "Local composite breed; rams are horned with spiral horns, ewes are generally polled.");
+            Add(catalog, "fat-tailed-indonesian", "sheep", "Domba Ekor Gemuk", "Indonesia (Eastern regions)",
+                new[] { "meat", "local-genetic-resource" },
+                "Petunjuk Teknis Manajemen Pemeliharaan Ternak Domba",
+                "https://repository.pertanian.go.id/server/api/core/bitstreams/e0f2b475-80ef-41d0-93fa-e022f93ae60f/content",
+                "Balai Pengkajian Teknologi Pertanian Jawa Barat, Kementerian Pertanian",
+                "Regional Indonesian sheep type characterized by a fat tail.");
+            Add(catalog, "batur", "sheep", "Batur", "Indonesia (Central Java)",
+                new[] { "meat", "wool", "local-genetic-resource" },
+                "Kenali Ragam Kambing dan Domba",
+                "https://pustaka.bppsdmp.pertanian.go.id/info-literasi/info-literasi-kenali-ragam-kambing-dan-domba",
+                "Pusat Perpustakaan dan Literasi Pertanian, Kementerian Pertanian",
+                "Local Batur sheep described as a Merino and thin-tail sheep cross; meat and wool use.");
 
             Add(catalog, "landrace", "pig", "Landrace", null,
                 new[] { "maternal", "reproduction" }, PigTitle, PigUri,
@@ -201,6 +252,30 @@ namespace LivestockDynasty.Species
             Add(catalog, "alabio", "duck", "Alabio", "Indonesia",
                 new[] { "herding", "egg", "dual-purpose" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Indonesian breed named among traditional herding ducks.");
+            Add(catalog, "mojosari", "duck", "Mojosari", "Indonesia (East Java)",
+                new[] { "egg", "layer", "local-genetic-resource" },
+                "Itik Mojosari",
+                "https://bptuhptpelaihari.ditjenpkh.pertanian.go.id/foto/itik-mojosari",
+                "Balai Pembibitan Ternak Unggul dan Hijauan Pakan Ternak Pelaihari, Kementerian Pertanian",
+                "Local egg-type duck originating from Modopuro, Mojosari, Mojokerto.");
+            Add(catalog, "tegal", "duck", "Tegal", "Indonesia (Central Java)",
+                new[] { "egg", "layer", "local-genetic-resource" },
+                "Budi Daya Ternak Itik",
+                "https://repository.pertanian.go.id/bitstreams/64503e11-2f06-4a80-97d7-bef4349140ff/download",
+                "Pusat Perpustakaan Pertanian, Kementerian Pertanian",
+                "Recognized Indonesian local duck type; often raised for egg production.");
+            Add(catalog, "magelang", "duck", "Magelang", "Indonesia (Central Java)",
+                new[] { "egg", "layer", "local-genetic-resource" },
+                "Itik Magelang and local duck production guidance",
+                "https://bbppkupang.bppsdmp.pertanian.go.id/index.php/blog/jenis-itik-yang-cocok-diternakkan-di-kandang-baterai",
+                "Balai Besar Pelatihan Peternakan Kupang, Kementerian Pertanian",
+                "Distinctive white neck-ring feather marking is described in extension guidance.");
+            Add(catalog, "bali-local", "duck", "Bali", "Indonesia (Bali)",
+                new[] { "egg", "local-genetic-resource" },
+                "Budi Daya Ternak Itik",
+                "https://repository.pertanian.go.id/bitstreams/64503e11-2f06-4a80-97d7-bef4349140ff/download",
+                "Pusat Perpustakaan Pertanian, Kementerian Pertanian",
+                "Regional Indonesian local duck type.");
 
             Add(catalog, "thoroughbred", "horse", "Thoroughbred", null,
                 new[] { "racing", "flat-racing", "jumping" }, HorseTitle, HorseUri,
