@@ -58,7 +58,32 @@ namespace LivestockDynasty.Tests
             AssertParameter(registry, "duck", "muscovy_egg_incubation_days", 35);
         }
 
-        private static void AssertParameter(SpeciesBiologyProfileRegistry registry,
+
+        [Fact]
+        public void BeefCattleProfileContainsSourcedReproductiveAndHeiferManagementRanges()
+        {
+            var profile = CattleBeefBiologyProfileFactory.Create();
+            Assert.Equal("cattle", profile.SpeciesCode);
+            Assert.Equal("reference-seeded-beef-herd-needs-breed-and-system-validation", profile.ReviewStatus);
+            AssertParameter(profile, "gestation_average_days", 283);
+            AssertParameter(profile, "gestation_min_days", 279);
+            AssertParameter(profile, "gestation_max_days", 287);
+            AssertParameter(profile, "estrous_cycle_average_days", 21);
+            AssertParameter(profile, "estrous_cycle_min_days", 17);
+            AssertParameter(profile, "estrous_cycle_max_days", 24);
+            AssertParameter(profile, "postpartum_first_estrus_average_days", 45);
+            AssertParameter(profile, "heifer_target_mature_weight_min_percent", 60);
+            AssertParameter(profile, "heifer_target_mature_weight_max_percent", 65);
+        }
+
+        private static void AssertParameter(SpeciesBiologyProfile profile, string code, double expected)
+        {
+            Assert.True(profile.TryGetParameter(code, out var parameter));
+            Assert.Equal(expected, parameter.Value);
+            Assert.Equal(BiologicalEvidenceGrade.GovernmentOrUniversity, parameter.EvidenceGrade);
+            Assert.False(string.IsNullOrWhiteSpace(parameter.SourceUri));
+        }
+\n        private static void AssertParameter(SpeciesBiologyProfileRegistry registry,
             string speciesCode, string parameterCode, double expectedValue)
         {
             Assert.True(registry.TryGet(speciesCode, out var profile));
