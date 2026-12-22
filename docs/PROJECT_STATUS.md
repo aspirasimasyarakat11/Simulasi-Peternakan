@@ -31,9 +31,9 @@ Last updated: 2026-12-22
 
 ## Latest verified CI
 
-- GitHub Actions run: 51101874698.
+- GitHub Actions run: 51102313168.
 - .NET build: passed.
-- Automated tests: 58 passed, 0 failed.
+- Automated tests: 62 passed, 0 failed.
 - Test run is tied to the latest repository commit at the time of verification.
 
 ## Not implemented or verified yet
@@ -43,7 +43,7 @@ Last updated: 2026-12-22
 - No playable vertical slice exists yet.
 - Animal blockout assets exist in a separate earlier package; they are not yet integrated here.
 - Production-quality animal meshes, rigs, animations, and PBR materials are not complete.
-- Individual egg records exist, but automatic laying schedules, mating/fertilization simulation, incubation equipment/environment, embryo development progression, and automatic chick/duckling creation are not integrated.
+- Individual egg records and clutch grouping are implemented. Chicken, standard duck, and Muscovy incubation durations resolve from sourced species profiles. Automatic laying schedules, mating/fertilization simulation, incubation equipment/environment, embryo development progression, and automatic chick/duckling creation are not integrated.
 - Mammalian birth workflow and species-specific recovery/cooldown integration remain incomplete.
 - The cash ledger is not yet a full economy: debt schedules, asset valuation, market pricing, budgets, and long-term money sinks remain incomplete.
 
