@@ -14,7 +14,6 @@ namespace LivestockDynasty.UnityPrototype
         private WorldClock _clock;
         private long _cash = 25000;
         private bool _paused;
-        private int _barnCount = 1;
         private string _lastAction = "Welcome to the farm.";
         private readonly List<GameObject> _barns = new List<GameObject>();
 
@@ -81,7 +80,6 @@ namespace LivestockDynasty.UnityPrototype
                 new Vector3(2.8f, 2.5f, 0.12f), new Color(0.2f, 0.12f, 0.08f));
             barn.transform.position = position;
             _barns.Add(barn);
-            _barnCount = _barns.Count;
         }
 
         private static void CreatePaddock(Vector3 center, Vector3 size)
