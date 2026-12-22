@@ -25,9 +25,10 @@ namespace LivestockDynasty.Persistence
             CancellationToken cancellationToken = default)
         {
             if (migrations == null) throw new ArgumentNullException(nameof(migrations));
-            var ordered = migrations.OrderBy(x => x.MigrationId, StringComparer.Ordinal).ToArray();
-            if (ordered.Any(x => x == null))
+            var supplied = migrations.ToArray();
+            if (supplied.Any(x => x == null))
                 throw new ArgumentException("Migration collection cannot contain null entries.", nameof(migrations));
+            var ordered = supplied.OrderBy(x => x.MigrationId, StringComparer.Ordinal).ToArray();
             if (ordered.Select(x => x.MigrationId).Distinct(StringComparer.Ordinal).Count() != ordered.Length)
                 throw new ArgumentException("Migration IDs must be unique.", nameof(migrations));
 
