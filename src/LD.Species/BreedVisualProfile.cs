@@ -149,6 +149,18 @@ namespace LivestockDynasty.Species
                 null, "Karakteristik dan pelestarian babi lokal Indonesia",
                 "https://repository.pertanian.go.id/server/api/core/bitstreams/2be2eb1d-8729-4878-8159-1d7103944e59/content",
                 "Repository Kementerian Pertanian");
+            Add(catalog, "bali-local", "pig", "Black coat with coarse hair.",
+                "Regional Bali populations may vary; some have white markings on four legs.", "Large, low-set body with arched back and relatively short snout.",
+                "Erect pointed ears; short snout; coarse hair. Regional differences should be preserved.",
+                null, "Karakteristik babi lokal Indonesia",
+                "https://repository.pertanian.go.id/server/api/core/bitstreams/32ede9be-5e06-45b9-abcd-b132dfdf6fc9/content",
+                "BPTP Balitbangtan Papua, Kementerian Pertanian");
+            Add(catalog, "toraja-local", "pig", "Black to dark-black coat; coarse hair.",
+                "Generally dark coat.", "Medium-sized body with curved back.",
+                "Small head and slightly pointed ears.",
+                null, "Karakteristik dan pelestarian babi lokal Indonesia",
+                "https://repository.pertanian.go.id/server/api/core/bitstreams/2be2eb1d-8729-4878-8159-1d7103944e59/content",
+                "Repository Kementerian Pertanian");
 
             Add(catalog, "pekin", "duck", "White plumage; yellow skin and bill.",
                 "Predominantly white.", "Heavy meat-type duck with broad body.",
