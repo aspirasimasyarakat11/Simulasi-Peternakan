@@ -89,6 +89,32 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task<IReadOnlyList<PersistedBuildingBlueprint>> GetByFarmAsync(
+            string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var ids = new List<Guid>();
+            await using (var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = @"SELECT blueprint_id FROM building_blueprints
+                    WHERE farm_id = $farm ORDER BY name, blueprint_id";
+                command.Parameters.AddWithValue("$farm", farmId.Trim());
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    ids.Add(Guid.Parse(reader.GetString(0)));
+            }
+
+            var results = new List<PersistedBuildingBlueprint>(ids.Count);
+            foreach (var id in ids)
+            {
+                var blueprint = await GetAsync(farmId, id, cancellationToken).ConfigureAwait(false);
+                if (blueprint != null) results.Add(blueprint);
+            }
+            return results.AsReadOnly();
+        }
+
         public async Task<PersistedBuildingBlueprint> GetAsync(string farmId, Guid blueprintId,
             CancellationToken cancellationToken = default)
         {
