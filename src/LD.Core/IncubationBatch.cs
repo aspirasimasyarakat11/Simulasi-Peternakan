@@ -12,6 +12,7 @@ namespace LivestockDynasty.Core
     {
         private readonly Dictionary<Guid, IncubationEggPosition> _positions = new Dictionary<Guid, IncubationEggPosition>();
         private readonly List<IncubationEnvironmentReading> _readings = new List<IncubationEnvironmentReading>();
+        private readonly List<IncubationAssessment> _assessments = new List<IncubationAssessment>();
         private readonly List<EmbryoDevelopmentObservation> _embryoObservations = new List<EmbryoDevelopmentObservation>();
 
         public Guid BatchId { get; }
@@ -22,6 +23,7 @@ namespace LivestockDynasty.Core
         public IncubationBatchStatus Status { get; private set; }
         public IReadOnlyDictionary<Guid, IncubationEggPosition> EggPositions => _positions;
         public IReadOnlyList<IncubationEnvironmentReading> EnvironmentReadings => _readings.AsReadOnly();
+        public IncubationExposureSummary ExposureSummary => new IncubationExposureSummary(_assessments, _readings);
         public IReadOnlyList<EmbryoDevelopmentObservation> EmbryoObservations => _embryoObservations.AsReadOnly();
         public int EggCount => _positions.Count;
         public int RemainingCapacity => Capacity - EggCount;
@@ -73,9 +75,13 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Reading belongs to another incubator.");
             if (reading.RecordedAt < StartedAt) throw new ArgumentOutOfRangeException(nameof(reading), "Reading predates batch start.");
             if (_readings.Any(x => x.ReadingId == reading.ReadingId)) throw new InvalidOperationException("Reading ID is duplicated.");
-            _readings.Add(reading);
+            if (_readings.Count > 0 && reading.RecordedAt <= _readings[_readings.Count - 1].RecordedAt)
+                throw new InvalidOperationException("Environment readings must be recorded in strictly increasing timestamp order.");
             var day = checked((int)((reading.RecordedAt.TotalHours - StartedAt.TotalHours) / 24L) + 1);
-            return IncubationAssessmentEngine.Assess(Profile, reading, day);
+            var assessment = IncubationAssessmentEngine.Assess(Profile, reading, day);
+            _readings.Add(reading);
+            _assessments.Add(assessment);
+            return assessment;
         }
 
         public void RecordEmbryoObservation(EmbryoDevelopmentObservation observation)
