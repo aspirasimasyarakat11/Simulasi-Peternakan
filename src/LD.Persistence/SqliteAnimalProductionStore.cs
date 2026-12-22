@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using LivestockDynasty.Core;
+using Microsoft.Data.Sqlite;
+
+namespace LivestockDynasty.Persistence
+{
+    /// <summary>
+    /// Persists traceable, append-only animal production observations and prevents
+    /// records from being assigned to a farm that does not currently own the animal.
+    /// </summary>
+    public sealed class SqliteAnimalProductionStore
+    {
+        private readonly SqliteDatabase _database;
+
+        public SqliteAnimalProductionStore(SqliteDatabase database)
+        {
+            _database = database ?? throw new ArgumentNullException(nameof(database));
+        }
+
+        public async Task AppendAsync(string farmId, AnimalProductionRecord record,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (record == null) throw new ArgumentNullException(nameof(record));
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"INSERT INTO animal_production_records
+                (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+                 unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
+                VALUES ($record, $farm, $animal, $hour, $type, $quantity,
+                        $unit, $quality, $lot, $stage, $notes, $created)";
+            command.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            command.Parameters.AddWithValue("$animal", record.AnimalId.ToString());
+            command.Parameters.AddWithValue("$hour", record.RecordedAt.TotalHours);
+            command.Parameters.AddWithValue("$type", (int)record.OutputType);
+            command.Parameters.AddWithValue("$quantity", record.Quantity);
+            command.Parameters.AddWithValue("$unit", record.UnitCode);
+            command.Parameters.AddWithValue("$quality", record.QualityScore);
+            command.Parameters.AddWithValue("$lot", (object)record.LotId ?? DBNull.Value);
+            command.Parameters.AddWithValue("$stage", (object)record.ProductionStageCode ?? DBNull.Value);
+            command.Parameters.AddWithValue("$notes", (object)record.Notes ?? DBNull.Value);
+            command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadByAnimalAsync(
+            AnimalId animalId, CancellationToken cancellationToken = default) =>
+            ReadAsync("animal_id", animalId.ToString(), cancellationToken);
+
+        public Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadByFarmAsync(
+            string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            return ReadAsync("farm_id", farmId.Trim(), cancellationToken);
+        }
+
+        private async Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadAsync(
+            string filterColumn, string filterValue, CancellationToken cancellationToken)
+        {
+            if (filterColumn != "animal_id" && filterColumn != "farm_id")
+                throw new ArgumentOutOfRangeException(nameof(filterColumn));
+            var records = new List<PersistedAnimalProductionRecord>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $@"SELECT record_id, farm_id, animal_id, simulation_hour,
+                output_type, quantity, unit_code, quality_score, lot_id, production_stage_code, notes
+                FROM animal_production_records WHERE {filterColumn} = $value
+                ORDER BY simulation_hour, record_id";
+            command.Parameters.AddWithValue("$value", filterValue);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var outputType = (ProductionOutputType)reader.GetInt32(4);
+                if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
+                    throw new InvalidOperationException("Database contains an unknown production output type.");
+                if (!AnimalId.TryParse(reader.GetString(2), out var parsedAnimalId))
+                    throw new InvalidOperationException("Database contains an invalid animal ID.");
+                records.Add(new PersistedAnimalProductionRecord(
+                    Guid.Parse(reader.GetString(0)), reader.GetString(1), parsedAnimalId,
+                    new SimulationTime(reader.GetInt64(3)), outputType, reader.GetDouble(5),
+                    reader.GetString(6), reader.GetDouble(7),
+                    reader.IsDBNull(8) ? null : reader.GetString(8),
+                    reader.IsDBNull(9) ? null : reader.GetString(9),
+                    reader.IsDBNull(10) ? null : reader.GetString(10)));
+            }
+            return records.AsReadOnly();
+        }
+    }
+}
