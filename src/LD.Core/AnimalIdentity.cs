@@ -11,6 +11,7 @@ namespace LivestockDynasty.Core
         public AnimalId Id { get; }
         public string SpeciesCode { get; }
         public string BreedId { get; }
+        /// <summary>Farm at identity creation; current ownership is tracked by AnimalOwnershipLedger.</summary>
         public string FarmId { get; }
         public AnimalSex Sex { get; }
         public SimulationTime BirthTime { get; }
