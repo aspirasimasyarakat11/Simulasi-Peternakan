@@ -113,36 +113,36 @@ namespace LivestockDynasty.Species
         {
             var catalog = new LivestockBreedCatalog();
 
-            Add(catalog, "angus", "cattle", "Angus", "Scotland",
+            Add(catalog, "angus", "cattle", "Angus", null,
                 new[] { "beef", "terminal", "carcass" }, CattleBeefTitle, CattleBeefUri,
                 "Penn State Extension", "Common beef breed; detailed EPDs remain breed-association data.");
-            Add(catalog, "simmental", "cattle", "Simmental", "Switzerland",
+            Add(catalog, "simmental", "cattle", "Simmental", null,
                 new[] { "beef", "maternal", "terminal" }, CattleBeefTitle, CattleBeefUri,
                 "Penn State Extension", "Beef breed listed in extension guidance; role depends on line and selection.");
-            Add(catalog, "charolais", "cattle", "Charolais", "France",
+            Add(catalog, "charolais", "cattle", "Charolais", null,
                 new[] { "beef", "terminal" }, CattleBeefTitle, CattleBeefUri,
                 "Penn State Extension", "Beef breed listed in extension guidance.");
-            Add(catalog, "holstein", "cattle", "Holstein", "Netherlands / Germany",
+            Add(catalog, "holstein", "cattle", "Holstein", null,
                 new[] { "dairy", "milk" }, CattleDairyTitle, CattleDairyUri,
                 "Penn State Extension", "Major dairy breed; yield and body traits require line-specific data.");
-            Add(catalog, "brahman", "cattle", "Brahman", "United States; zebu ancestry",
+            Add(catalog, "brahman", "cattle", "Brahman", null,
                 new[] { "beef", "heat-adapted" }, "Beef cattle genetics",
                 "https://extension.umn.edu/agriculture/animals-and-livestock/beef/beef-cattle-genetics",
                 "University of Minnesota Extension", "Brahman-influenced cattle are noted for heat tolerance in crossbreeding examples.");
 
-            Add(catalog, "white-leghorn", "chicken", "White Leghorn", "Italy",
+            Add(catalog, "white-leghorn", "chicken", "White Leghorn", null,
                 new[] { "egg", "layer" }, ChickenLayerTitle, ChickenLayerUri,
                 "University of Minnesota Extension", "Small-bodied commercial egg layer; exact strain performance varies.");
-            Add(catalog, "cornish-cross", "chicken", "Cornish Cross", "Commercial hybrid",
+            Add(catalog, "cornish-cross", "chicken", "Cornish Cross", null,
                 new[] { "meat", "broiler" }, ChickenMeatTitle, ChickenMeatUri,
                 "University of Minnesota Extension", "Fast-growing commercial meat cross; not a true-breeding heritage breed.");
-            Add(catalog, "rhode-island-red", "chicken", "Rhode Island Red", "United States",
+            Add(catalog, "rhode-island-red", "chicken", "Rhode Island Red", null,
                 new[] { "dual-purpose", "egg", "meat" }, PoultryGeneticsTitle, PoultryGeneticsUri,
                 "Penn State Extension", "Extension identifies this breed as suitable for both meat and egg production.");
-            Add(catalog, "australorp", "chicken", "Australorp", "Australia",
+            Add(catalog, "australorp", "chicken", "Australorp", null,
                 new[] { "egg", "layer" }, PoultryGeneticsTitle, PoultryGeneticsUri,
                 "Penn State Extension", "Identified as a strong egg-producing breed.");
-            Add(catalog, "plymouth-rock", "chicken", "Plymouth Rock", "United States",
+            Add(catalog, "plymouth-rock", "chicken", "Plymouth Rock", null,
                 new[] { "dual-purpose", "egg", "meat" }, PoultryGeneticsTitle, PoultryGeneticsUri,
                 "Penn State Extension", "Listed among dual-purpose and meat/egg breeds.");
 
@@ -152,60 +152,60 @@ namespace LivestockDynasty.Species
             Add(catalog, "kiko", "goat", "Kiko", "New Zealand",
                 new[] { "meat", "survivability", "growth" }, "Meat Goat Production", "https://extension.psu.edu/meat-goat-production",
                 "Penn State Extension", "Selected for survivability and growth; no single common coat pattern.");
-            Add(catalog, "saanen", "goat", "Saanen", "Switzerland",
+            Add(catalog, "saanen", "goat", "Saanen", null,
                 new[] { "dairy", "milk" }, GoatTitle, GoatUri,
                 "Penn State Extension", "Recognized dairy goat breed.");
             Add(catalog, "angora", "goat", "Angora", "Türkiye",
                 new[] { "fiber", "mohair" }, "Meat Goat Production", "https://extension.psu.edu/meat-goat-production",
                 "Penn State Extension", "Primary purpose is mohair production.");
 
-            Add(catalog, "suffolk", "sheep", "Suffolk", "United Kingdom",
+            Add(catalog, "suffolk", "sheep", "Suffolk", null,
                 new[] { "meat", "terminal", "growth" }, SheepTitle, SheepUri,
                 "Penn State Extension", "Known for lamb conformation and growth.");
-            Add(catalog, "merino", "sheep", "Merino", "Spain",
+            Add(catalog, "merino", "sheep", "Merino", null,
                 new[] { "wool", "fine-fiber" }, SheepTitle, SheepUri,
                 "Penn State Extension", "Produces fine-quality wool.");
-            Add(catalog, "dorper", "sheep", "Dorper", "South Africa",
+            Add(catalog, "dorper", "sheep", "Dorper", null,
                 new[] { "meat", "hair-sheep" }, "So You Want to Raise Sheep or Goats?",
                 "https://extension.psu.edu/so-you-want-to-raise-sheep-or-goats",
                 "Penn State Extension", "Hair sheep breed used primarily for meat.");
-            Add(catalog, "east-friesian", "sheep", "East Friesian", "Germany / Netherlands",
+            Add(catalog, "east-friesian", "sheep", "East Friesian", null,
                 new[] { "dairy", "milk" }, SheepTitle, SheepUri,
                 "Penn State Extension", "Recognized dairy sheep breed with high milk yield.");
 
-            Add(catalog, "landrace", "pig", "Landrace", "Denmark",
+            Add(catalog, "landrace", "pig", "Landrace", null,
                 new[] { "maternal", "reproduction" }, PigTitle, PigUri,
                 "Penn State Extension", "Classified as a maternal breed type.");
-            Add(catalog, "yorkshire", "pig", "Yorkshire", "United Kingdom",
+            Add(catalog, "yorkshire", "pig", "Yorkshire", null,
                 new[] { "maternal", "reproduction" }, PigTitle, PigUri,
                 "Penn State Extension", "Classified as a maternal breed type.");
-            Add(catalog, "duroc", "pig", "Duroc", "United States",
+            Add(catalog, "duroc", "pig", "Duroc", null,
                 new[] { "terminal", "meat", "growth" }, PigTitle, PigUri,
                 "Penn State Extension", "Classified as a terminal breed type.");
-            Add(catalog, "pietrain", "pig", "Pietrain", "Belgium",
+            Add(catalog, "pietrain", "pig", "Pietrain", null,
                 new[] { "terminal", "meat", "carcass" }, PigTitle, PigUri,
                 "Penn State Extension", "Classified as a terminal breed type.");
 
             Add(catalog, "pekin", "duck", "Pekin", "China",
                 new[] { "meat", "dual-purpose" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Common duck breed selected for rapid meat growth; commercial strains vary.");
-            Add(catalog, "khaki-campbell", "duck", "Khaki Campbell", "United Kingdom",
+            Add(catalog, "khaki-campbell", "duck", "Khaki Campbell", null,
                 new[] { "egg", "layer" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Common duck egg-type breed.");
-            Add(catalog, "indian-runner", "duck", "Indian Runner", "Asia",
+            Add(catalog, "indian-runner", "duck", "Indian Runner", null,
                 new[] { "egg", "layer", "foraging" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Common duck breed used for egg production.");
             Add(catalog, "muscovy", "duck", "Muscovy", "South America",
                 new[] { "meat", "egg" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Distinct species from common domestic ducks; different incubation and hybrid fertility biology.");
-            Add(catalog, "alabio", "duck", "Alabio", "Indonesia (South Kalimantan)",
+            Add(catalog, "alabio", "duck", "Alabio", "Indonesia",
                 new[] { "herding", "egg", "dual-purpose" }, DuckTitle, DuckUri,
                 "Cornell University College of Veterinary Medicine", "Indonesian breed named among traditional herding ducks.");
 
-            Add(catalog, "thoroughbred", "horse", "Thoroughbred", "United Kingdom",
+            Add(catalog, "thoroughbred", "horse", "Thoroughbred", null,
                 new[] { "racing", "flat-racing", "jumping" }, HorseTitle, HorseUri,
                 "Penn State Extension", "Traditionally recognized as a racing and jumper breed; MSTN marker is separately scoped to Thoroughbreds.");
-            Add(catalog, "quarter-horse", "horse", "American Quarter Horse", "United States",
+            Add(catalog, "quarter-horse", "horse", "American Quarter Horse", null,
                 new[] { "speed", "agility", "working-cattle" }, HorseTitle, HorseUri,
                 "Penn State Extension", "Recognized for speed, agility, and cattle-working aptitude.");
 
