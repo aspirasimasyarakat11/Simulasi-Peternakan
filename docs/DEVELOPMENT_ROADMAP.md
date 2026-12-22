@@ -19,10 +19,9 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Immutable genotype allele-pair persistence and timestamped genetic merit evaluation snapshots
 - [x] Persistent official horse career results and derived career summaries
 - [x] Persistent farm-owned building blueprint library with material/labor cost breakdown
-- [x] Separate current animal ownership from original identity; transactional, chronological transfer history
+- [x] Separate current animal ownership from original identity; transactional, chronological transfer history with seller/chronology enforcement
 - [x] SQLite database backup/restore with integrity and foreign-key validation
-- [x] Current animal ownership and append-only transfer history with seller/chronology enforcement
-- [ ] Save slots and complete farm-state load orchestration (finance, production, constructed building instances, staff, equipment, inventory, clock),
+- [ ] Save slots and complete farm-state load orchestration (finance, production, constructed building instances, staff, equipment, inventory, clock)
 
 ## Milestone 1 — Genetic identity and breeding
 - [ ] Species-specific chromosome / locus definitions and validated species trait maps
