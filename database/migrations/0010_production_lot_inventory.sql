@@ -82,7 +82,7 @@ BEGIN
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM farm_production_lots
         WHERE farm_id = NEW.farm_id AND lot_id = NEW.lot_id
-          AND quantity_available + 0.0000001 >= NEW.quantity_sold
+          AND quantity_available >= NEW.quantity_sold
     ) THEN RAISE(ABORT, 'insufficient production lot stock') END;
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM farm_finance_transactions
