@@ -34,7 +34,7 @@ Last updated: 2026-12-22
 - Animal registration service validates species/breed against the sourced catalogue before creating a permanent individual identity.
 - A separate source-backed visual descriptor catalogue contains 18 breed phenotype records (coat/pattern/body/distinctive features) for procedural-rendering and art-reference use; an animal visual resolver connects registered breed identity to those descriptors and returns no fabricated profile when evidence is missing.
 - Single-currency cash ledger with categorized income/expenses, duplicate-reference protection, and overspend rejection.
-- Animal ownership ledger separates immutable identity from current farm ownership; animal sale service settles buyer/seller cash ledgers and transfers ownership with chronological and sufficient-funds validation.
+- Animal ownership ledger separates immutable identity from current farm ownership; animal sale service settles buyer/seller cash ledgers, transfers ownership with chronological and sufficient-funds validation, and can mark the animal lifecycle as Sold.
 - Flexible housing construction foundation: default-template/modified-template/freeform blueprint modes, configurable species welfare compliance (floor area, feeder access, water points, ventilation, bedding, shade), safe-capacity calculation, material/labor/design/complexity cost breakdown, and construction spending through the farm cash ledger. Housing thresholds require source metadata and population scope; species-specific numeric standards remain unseeded until validated reference profiles are added.
 
 ## Latest verified CI
