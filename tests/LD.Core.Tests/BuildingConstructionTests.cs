@@ -8,7 +8,9 @@ namespace LivestockDynasty.Tests
     public sealed class BuildingConstructionTests
     {
         private static HousingRequirementProfile Requirements() =>
-            new HousingRequirementProfile("cattle", 10, 50, 1, 50, true, 30);
+            new HousingRequirementProfile("cattle", 10, 50, 1, 50, true, 30,
+                "Test housing standard", "https://example.org/housing-standard",
+                "Test University", "Test cattle population", BiologicalEvidenceGrade.PeerReviewed);
 
         private static BuildingBlueprint Blueprint(ConstructionMode mode = ConstructionMode.Freeform,
             double ventilation = 60, bool dryBedding = true, double shade = 40) =>
