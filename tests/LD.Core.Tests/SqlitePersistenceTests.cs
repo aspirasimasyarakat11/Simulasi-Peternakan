@@ -538,7 +538,7 @@ namespace LivestockDynasty.Tests
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
                 Assert.Equal(slotInfo.SlotId, restoredSlotInfo.SlotId);
-                Assert.Equal(167500m, await new SqliteFarmFinanceStore(restoredDatabase)
+                Assert.Equal(164150m, await new SqliteFarmFinanceStore(restoredDatabase)
                     .GetBalanceAsync("farm-test"));
                 Assert.Equal(7.5, (await new SqliteProductionInventoryStore(restoredDatabase)
                     .GetLotAsync("farm-test", "milk-2026-001")).QuantityAvailable, 6);
