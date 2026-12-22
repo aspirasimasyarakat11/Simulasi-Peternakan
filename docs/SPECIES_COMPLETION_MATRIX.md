@@ -25,6 +25,8 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 ## Current status
 
+A sourced starter breed catalogue now covers all seven species (29 initial breed/line entries). It records production-purpose tags and provenance; unsupported origin regions are left unknown rather than guessed. This is a catalogue foundation, not a complete breed-specific genetic/phenotype database.
+
 | Species | Current implemented foundations | Status |
 |---|---|---|
 | Cattle | Shared genetics, pedigree, breeding eligibility, individual condition/growth/feed/health/production primitives; separate sourced beef and dairy reference profiles composed into the default cattle registry; beef gestation runtime adapter and heifer readiness; mammalian birth/offspring genotype workflow; parity-aware dairy lactation-stage assessment; measured milk recording with individual cow and lot traceability. Breed-specific milk-yield curves, production-stage rations, calving recovery/complications, and full herd management remain open. | IN PROGRESS |
