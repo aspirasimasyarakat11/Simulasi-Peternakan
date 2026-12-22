@@ -9,12 +9,12 @@ namespace LivestockDynasty.Tests
         [Fact]
         public void ParameterRequiresSourceAndRetainsPopulationScope()
         {
-            var parameter = new SpeciesBiologyParameter("gestation_days", 283, "day",
-                "Example cattle reproduction study", "https://example.org/cattle-study",
-                "Example University", BiologicalEvidenceGrade.PeerReviewed, "Holstein dairy cattle");
+            var parameter = new SpeciesBiologyParameter("test_parameter", 1, "unit",
+                "Test fixture source", "https://example.org/test-fixture",
+                "Test publisher", BiologicalEvidenceGrade.PeerReviewed, "Test population");
 
-            Assert.Equal("gestation_days", parameter.ParameterCode);
-            Assert.Equal("Holstein dairy cattle", parameter.PopulationOrBreedScope);
+            Assert.Equal("test_parameter", parameter.ParameterCode);
+            Assert.Equal("Test population", parameter.PopulationOrBreedScope);
             Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, parameter.EvidenceGrade);
         }
 
@@ -22,31 +22,32 @@ namespace LivestockDynasty.Tests
         public void RejectsUnsourcedParameter()
         {
             Assert.Throws<ArgumentException>(() => new SpeciesBiologyParameter(
-                "maturity_age", 12, "month", " ", "https://example.org/source",
-                "Publisher", BiologicalEvidenceGrade.Preliminary));
+                "test_parameter", 1, "unit", " ", "https://example.org/test-fixture",
+                "Test publisher", BiologicalEvidenceGrade.Preliminary));
         }
 
         [Fact]
-        public void ProfilesAreSpeciesSpecificAndVersioned()
+        public void CreatesSevenIndependentResearchProfilesWithoutInventedBiology()
         {
-            var registry = new SpeciesBiologyProfileRegistry();
-            var cattle = new SpeciesBiologyProfile("cattle", 1, "research");
-            var horse = new SpeciesBiologyProfile("horse", 1, "research");
-            registry.Register(cattle);
-            registry.Register(horse);
+            var registry = DefaultSpeciesProfileCatalog.CreateResearchRegistry();
+            string[] codes = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.True(registry.TryGet("CATTLE", out var found));
-            Assert.Same(cattle, found);
-            Assert.Equal(2, registry.RegisteredSpeciesCodes.Count);
-            Assert.Throws<ArgumentException>(() => new SpeciesBiologyProfile("bee", 1, "research"));
+            Assert.Equal(7, registry.RegisteredSpeciesCodes.Count);
+            foreach (var code in codes)
+            {
+                Assert.True(registry.TryGet(code, out var profile));
+                Assert.Equal(code, profile.SpeciesCode);
+                Assert.Equal("research", profile.ReviewStatus);
+                Assert.Empty(profile.ParameterCodes);
+            }
         }
 
         [Fact]
         public void RejectsDuplicateParameterWithinProfile()
         {
             var profile = new SpeciesBiologyProfile("duck", 1, "research");
-            var parameter = new SpeciesBiologyParameter("incubation_days", 28, "day",
-                "Duck incubation reference", "https://example.org/duck", "University",
+            var parameter = new SpeciesBiologyParameter("test_parameter", 1, "unit",
+                "Test fixture source", "https://example.org/test-fixture", "Test publisher",
                 BiologicalEvidenceGrade.GovernmentOrUniversity);
             profile.AddParameter(parameter);
             Assert.Throws<InvalidOperationException>(() => profile.AddParameter(parameter));
