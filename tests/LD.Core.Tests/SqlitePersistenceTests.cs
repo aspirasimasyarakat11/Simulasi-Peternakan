@@ -465,7 +465,7 @@ namespace LivestockDynasty.Tests
                         new SimulationTime(1810), 1000m, "IDR", "horse-sale-001"));
                 Assert.Equal("farm-test", await ownershipStore.GetCurrentOwnerAsync(horse1.Id));
                 Assert.Equal(25000m, await financeStore.GetBalanceAsync("farm-other"));
-                Assert.Equal(117500m, await financeStore.GetBalanceAsync("farm-test"));
+                Assert.Equal(114150m, await financeStore.GetBalanceAsync("farm-test"));
 
                 var milkSale = await productionInventoryStore.SellLotAsync("farm-test",
                     "milk-2026-001", 5m, 10000m, "IDR", new SimulationTime(1900),
@@ -483,7 +483,7 @@ namespace LivestockDynasty.Tests
                         1m, 10000m, "IDR", new SimulationTime(1910), "milk-sale-2026-001"));
                 Assert.Equal(7.5, (await productionInventoryStore.GetLotAsync(
                     "farm-test", "milk-2026-001")).QuantityAvailable, 6);
-                Assert.Equal(167500m, await financeStore.GetBalanceAsync("farm-test"));
+                Assert.Equal(164150m, await financeStore.GetBalanceAsync("farm-test"));
 
                 var backupService = new SqliteDatabaseBackupService(database);
                 await backupService.BackupToAsync($"Data Source={backupPath}");
@@ -494,6 +494,13 @@ namespace LivestockDynasty.Tests
                 await restoreService.RestoreFromAsync($"Data Source={backupPath}");
                 await restoreService.ValidateIntegrityAsync();
                 Assert.Equal(164150m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
+                var restoredStaff = await new SqliteFarmStaffStore(restoredDatabase).GetByFarmAsync("farm-test");
+                Assert.Equal(2, restoredStaff.Count);
+                Assert.Equal(48, restoredStaff.Single(x => x.StaffId == caretakerId).LastPaidHour);
+                Assert.Equal(2, (await new SqliteFarmStaffStore(restoredDatabase)
+                    .ReadPayrollHistoryAsync(caretakerId)).Count);
+                Assert.Equal(2, (await new SqliteFarmStaffStore(restoredDatabase)
+                    .GetByFarmAsync("farm-other")).Count);
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
                 Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(damId)).Count);
