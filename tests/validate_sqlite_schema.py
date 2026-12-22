@@ -229,6 +229,13 @@ def main():
                 'sale-2', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE animal_ownership_transfers
         SET reference_code='edited' WHERE transfer_id='transfer-1'""")
+    expect_integrity_error(connection, """INSERT INTO animal_ownership_transfers
+        (transfer_id, animal_id, previous_owner_farm_id, new_owner_farm_id,
+         simulation_hour, reference_code, recorded_at_utc)
+        VALUES ('transfer-out-of-order', 'animal-2', 'farm-other', 'farm-1', 59,
+                'sale-old', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_current_ownership
+        SET farm_id='farm-1' WHERE animal_id='animal-2'""")
     expect_integrity_error(connection, """INSERT INTO animal_production_records
         (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
          unit_code, quality_score, recorded_at_utc)
