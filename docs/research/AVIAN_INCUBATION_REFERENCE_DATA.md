@@ -5,7 +5,7 @@ Status: initial evidence-backed operating profiles for general chicken and commo
 ## General chicken — forced-air incubator
 
 - Incubation duration: 21 days.
-- Setting temperature: 99.5–100.5°F (approximately 37.5–38.1°C) in Texas A&M AgriLife guidance; the current code seed uses a conservative 37.5–37.8°C configured envelope pending a breed/line-specific review.
+- Setting temperature: 99.5–100.5°F (approximately 37.5–38.1°C) in Texas A&M AgriLife guidance; the code seed uses 37.5–38.1°C (converted from the cited Fahrenheit range).
 - Relative humidity: 55–60% in Texas A&M AgriLife guidance.
 - Turning: record at least 3–5 turns per 24 hours; automatic systems may turn hourly.
 - Stop turning and enter lockdown: day 18.
@@ -31,5 +31,5 @@ Source: Cornell University College of Veterinary Medicine, Duck Research Laborat
 2. Chicken and duck profiles are separate. Duck values are not inherited from chicken defaults.
 3. Muscovy duck requires a separate profile. Published incubation duration is approximately 35–37 days; detailed stage settings will be added only after a reviewed source profile is established.
 4. Current engine assesses a reading against configured ranges. It does not yet calculate embryo survival probability, heat exposure dose, egg weight loss, hatchability, or chick quality.
-5. The first chicken lockdown RH range is seeded from Texas A&M's 65–70% RH advice. Duck lockdown RH remains provisional and should be treated as research-pending rather than validated; the current constructor seed is a software placeholder, not a final duck biological recommendation.
+5. The first chicken lockdown RH range is seeded from Texas A&M's 65–70% RH advice. Duck lockdown RH is intentionally left unconfigured in code until a reliable source supplies a relative-humidity target.
 6. Hatchling creation, inherited genotype, pedigree linking, and individual chick/duckling lifecycle are separate upcoming implementation steps.
