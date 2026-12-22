@@ -3,8 +3,8 @@ using System;
 namespace LivestockDynasty.Core
 {
     /// <summary>
-    /// Individual pregnancy or egg-batch incubation record. Species biology supplies the
-    /// duration and expected offspring range; this aggregate enforces lifecycle integrity.
+    /// Mammalian gestation aggregate. Avian egg incubation is tracked per egg by AvianEgg;
+    /// this type must not be used as a substitute for individual egg lifecycle records.
     /// </summary>
     public sealed class ReproductiveCycle
     {
