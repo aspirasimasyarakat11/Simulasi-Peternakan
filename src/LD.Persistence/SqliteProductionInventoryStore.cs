@@ -14,7 +14,6 @@ namespace LivestockDynasty.Persistence
     /// </summary>
     public sealed class SqliteProductionInventoryStore
     {
-        private const double Epsilon = 0.0000001;
         private readonly SqliteDatabase _database;
 
         public SqliteProductionInventoryStore(SqliteDatabase database)
@@ -105,7 +104,7 @@ namespace LivestockDynasty.Persistence
                     throw new InvalidOperationException("Production lot was not found.");
                 available = Convert.ToDouble(result, CultureInfo.InvariantCulture);
             }
-            if (quantityAsDouble > available + Epsilon)
+            if (quantityAsDouble > available)
                 throw new InvalidOperationException("Insufficient production lot inventory.");
 
             long latestSequence;
