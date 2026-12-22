@@ -19,7 +19,7 @@ Last updated: 2026-12-22
 
 - Core simulation time, permanent animal identity, lifecycle, event envelope, and species module registry.
 - Genetic evaluation, deterministic inheritance foundation, pedigree analysis, and breeding eligibility checks.
-- Configurable mammalian/avian reproductive-cycle aggregate and species reproductive profile infrastructure.
+- Configurable mammalian/avian reproductive-cycle aggregate and species reproductive profile infrastructure; postpartum recovery ledger can be recorded after successful mammalian birth and enforced at the next breeding gate.
 - Individual avian egg lifecycle: parentage, fertility decision, incubation, candling/embryo viability, hatch/failure outcome.
 - Evidence-backed, separately configurable chicken and common-duck incubation profiles; incubator telemetry records and environment-envelope assessment (temperature, relative humidity, ventilation presence, turning frequency).
 - Incubation batch orchestration primitives: configurable capacity, unique tray positions, egg-to-batch traceability, sensor-reading history, timestamp-validated embryo inspection records, chronological telemetry enforcement, and sample-based deviation summaries. The summary counts recorded samples and deviation types; it does not estimate unobserved exposure duration.
