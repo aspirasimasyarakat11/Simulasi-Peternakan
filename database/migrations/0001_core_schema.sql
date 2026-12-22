@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS breeds (
     display_name TEXT NOT NULL,
     evidence_status TEXT NOT NULL DEFAULT 'unknown'
       CHECK (evidence_status IN ('verified','partial','estimated','unknown','disputed','deprecated')),
-    FOREIGN KEY (species_code) REFERENCES species(species_code)
+    FOREIGN KEY (species_code) REFERENCES species(species_code),
+    UNIQUE (breed_id, species_code)
 );
 
 CREATE TABLE IF NOT EXISTS animals (
@@ -45,11 +46,30 @@ CREATE TABLE IF NOT EXISTS animals (
     CHECK (sire_id IS NULL OR sire_id <> animal_id),
     CHECK (dam_id IS NULL OR sire_id IS NULL OR dam_id <> sire_id),
     FOREIGN KEY (species_code) REFERENCES species(species_code),
-    FOREIGN KEY (breed_id) REFERENCES breeds(breed_id),
+    FOREIGN KEY (breed_id, species_code) REFERENCES breeds(breed_id, species_code),
     FOREIGN KEY (farm_id) REFERENCES farms(farm_id),
-    FOREIGN KEY (dam_id) REFERENCES animals(animal_id) DEFERRABLE INITIALLY DEFERRED,
-    FOREIGN KEY (sire_id) REFERENCES animals(animal_id) DEFERRABLE INITIALLY DEFERRED
+    UNIQUE (animal_id, species_code),
+    FOREIGN KEY (dam_id, species_code) REFERENCES animals(animal_id, species_code) DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (sire_id, species_code) REFERENCES animals(animal_id, species_code) DEFERRABLE INITIALLY DEFERRED
 );
+
+CREATE TRIGGER IF NOT EXISTS trg_animal_dam_must_be_female
+BEFORE INSERT ON animals WHEN NEW.dam_id IS NOT NULL
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animals WHERE animal_id = NEW.dam_id
+        AND species_code = NEW.species_code AND sex = 1 AND birth_hour <= NEW.birth_hour
+    ) THEN RAISE(ABORT, 'dam must be an older female of the same species') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_animal_sire_must_be_male
+BEFORE INSERT ON animals WHEN NEW.sire_id IS NOT NULL
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animals WHERE animal_id = NEW.sire_id
+        AND species_code = NEW.species_code AND sex = 2 AND birth_hour <= NEW.birth_hour
+    ) THEN RAISE(ABORT, 'sire must be an older male of the same species') END;
+END;
 
 CREATE INDEX IF NOT EXISTS idx_animals_farm_species_status ON animals(farm_id, species_code, lifecycle_status);
 CREATE INDEX IF NOT EXISTS idx_animals_dam ON animals(dam_id);
