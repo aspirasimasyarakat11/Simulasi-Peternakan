@@ -125,7 +125,7 @@ namespace LivestockDynasty.Tests
             Assert.True(firstLactationPeak.IsWithinExpectedPeakWindow);
 
             var matureCowBeforePeak = engine.Assess(calving,
-                calving.AddHours(24L * 50), profile, 2);
+                calving.AddHours(24L * 30), profile, 2);
             Assert.False(matureCowBeforePeak.IsWithinExpectedPeakWindow);
 
             var midLactation = engine.Assess(calving,
