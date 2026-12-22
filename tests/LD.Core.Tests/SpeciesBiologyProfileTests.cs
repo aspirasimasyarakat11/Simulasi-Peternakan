@@ -43,6 +43,32 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void ReferenceSeededProfilesContainSourcedSpeciesSpecificReproductiveDurations()
+        {
+            var registry = DefaultSpeciesProfileCatalog.CreateReferenceSeededRegistry();
+            Assert.Equal(7, registry.RegisteredSpeciesCodes.Count);
+
+            AssertParameter(registry, "cattle", "gestation_duration_average_days", 283);
+            AssertParameter(registry, "goat", "gestation_duration_average_days", 150);
+            AssertParameter(registry, "sheep", "gestation_duration_average_days", 150);
+            AssertParameter(registry, "pig", "gestation_duration_average_days", 114);
+            AssertParameter(registry, "horse", "gestation_duration_average_days", 340);
+            AssertParameter(registry, "chicken", "egg_incubation_days", 21);
+            AssertParameter(registry, "duck", "egg_incubation_days", 28);
+            AssertParameter(registry, "duck", "muscovy_egg_incubation_days", 35);
+        }
+
+        private static void AssertParameter(SpeciesBiologyProfileRegistry registry,
+            string speciesCode, string parameterCode, double expectedValue)
+        {
+            Assert.True(registry.TryGet(speciesCode, out var profile));
+            Assert.True(profile.TryGetParameter(parameterCode, out var parameter));
+            Assert.Equal(expectedValue, parameter.Value);
+            Assert.False(string.IsNullOrWhiteSpace(parameter.SourceUri));
+            Assert.False(string.IsNullOrWhiteSpace(parameter.SourceTitle));
+        }
+
+        [Fact]
         public void RejectsDuplicateParameterWithinProfile()
         {
             var profile = new SpeciesBiologyProfile("duck", 1, "research");
