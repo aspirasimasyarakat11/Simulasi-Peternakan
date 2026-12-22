@@ -12,6 +12,9 @@ namespace LivestockDynasty.Species
         {
             var profile = new SpeciesBiologyProfile("pig", 1,
                 "reference-seeded-commercial-swine-needs-genotype-and-system-validation");
+            Add(profile, "gestation_duration_average_days", 114, "day", GestationTitle, GestationUri,
+                "Penn State Extension", "Domestic pig; approximate population average",
+                "Backward-compatible average alias; newer extension reference reports approximately 114 days.");
             Add(profile, "gestation_average_days", 114, "day", GestationTitle, GestationUri,
                 "Penn State Extension", "Domestic pig; approximate population average",
                 "Recent extension reference reports approximately 114 days; individual farrowing dates vary.");
