@@ -6,6 +6,17 @@ namespace LivestockDynasty.Core
     public sealed class ReproductionService
     {
         public ReproductiveCycle Begin(BreedingCandidate dam, BreedingCandidate sire,
+            ReproductionProfile profile, SimulationTime now, Guid cycleId,
+            ReproductiveRecoveryLedger recoveryLedger)
+        {
+            if (dam == null) throw new ArgumentNullException(nameof(dam));
+            if (recoveryLedger == null) throw new ArgumentNullException(nameof(recoveryLedger));
+            if (!recoveryLedger.IsEligible(dam.Identity.Id, now))
+                throw new InvalidOperationException("Dam is still within the recorded postpartum recovery period.");
+            return Begin(dam, sire, profile, now, cycleId);
+        }
+
+        public ReproductiveCycle Begin(BreedingCandidate dam, BreedingCandidate sire,
             ReproductionProfile profile, SimulationTime now, Guid cycleId)
         {
             if (dam == null) throw new ArgumentNullException(nameof(dam));
