@@ -1,0 +1,35 @@
+using LivestockDynasty.Species;
+using Xunit;
+
+namespace LivestockDynasty.Tests
+{
+    public sealed class BreedVisualCatalogTests
+    {
+        [Fact]
+        public void VisualCatalogContainsOnlySourceBackedBreedDescriptors()
+        {
+            var catalog = DefaultBreedVisualCatalog.Create();
+            Assert.Equal(14, catalog.Count);
+
+            Assert.True(catalog.TryGet("cattle", "bali", out var bali));
+            Assert.Contains("reddish-brown", bali.PatternDescription);
+            Assert.False(string.IsNullOrWhiteSpace(bali.SourceUri));
+
+            Assert.True(catalog.TryGet("goat", "peranakan-etawah", out var pe));
+            Assert.Contains("pendulous ears", pe.DistinctiveFeatures);
+
+            Assert.True(catalog.TryGet("duck", "magelang", out var magelang));
+            Assert.Contains("neck-ring", magelang.PatternDescription);
+
+            Assert.True(catalog.TryGet("pig", "timor-local", out var timor));
+            Assert.Contains("black", timor.PatternDescription);
+        }
+
+        [Fact]
+        public void DoesNotInventVisualProfileWhenBreedEvidenceIsMissing()
+        {
+            var catalog = DefaultBreedVisualCatalog.Create();
+            Assert.False(catalog.TryGet("horse", "thoroughbred", out _));
+        }
+    }
+}
