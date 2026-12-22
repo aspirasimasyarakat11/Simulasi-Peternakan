@@ -29,6 +29,7 @@ Last updated: 2026-12-22
 - Growth curve interpolation and individual condition snapshots.
 - Health observations, case lifecycle, and intervention records.
 - Individual production records and per-animal output ledger.
+- Measured carcass-processing service for cattle, chicken, goat, sheep, pig, and duck; records carcass weight/lot/dressing percentage and closes the individual lifecycle. No dressing percentage defaults are invented.
 - Sourced starter reproductive-duration references for all seven species.
 - Sourced starter breed/line catalogue covering all seven species (42 initial entries) with production-purpose tags and provenance; unsupported origin data is explicitly unknown.
 - Animal registration service validates species/breed against the sourced catalogue before creating a permanent individual identity.
