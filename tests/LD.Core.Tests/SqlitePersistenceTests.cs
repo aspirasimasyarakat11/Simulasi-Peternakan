@@ -19,8 +19,10 @@ namespace LivestockDynasty.Tests
                 var schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0001_core_schema.sql"));
                 var migrationRunner = new SqliteMigrationRunner(database);
                 var migration = new SqliteMigration("0001_core_schema", schema);
-                Assert.Single(await migrationRunner.ApplyAsync(new[] { migration }));
-                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration }));
+                var feedSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0002_farm_feed_stock.sql"));
+                var feedMigration = new SqliteMigration("0002_farm_feed_stock", feedSchema);
+                Assert.Equal(2, (await migrationRunner.ApplyAsync(new[] { migration, feedMigration })).Count);
+                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration, feedMigration }));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
 
@@ -68,6 +70,21 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(snapshot.CurrentTime, restored.CurrentTime);
                 Assert.Equal(snapshot.AccumulatorSeconds, restored.AccumulatorSeconds);
                 Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+
+                var feed = new SqliteFeedInventoryStore(database);
+                await feed.ReceiveAsync("farm-test", "alfalfa-hay", 125.5);
+                await feed.ReceiveAsync("farm-test", "alfalfa-hay", 24.5);
+                await feed.ReceiveAsync("farm-test", "corn", 50);
+                Assert.Equal(150, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                await feed.ConsumeAsync("farm-test", "alfalfa-hay", 37.25);
+                Assert.Equal(112.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                Assert.Equal(2, (await feed.GetAllAsync("farm-test")).Count);
+                Assert.Equal(0, await feed.GetAvailableAsync("another-farm", "alfalfa-hay"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    feed.ConsumeAsync("farm-test", "alfalfa-hay", 113));
+                Assert.Equal(112.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                    feed.ReceiveAsync("farm-test", "corn", double.NaN));
             }
             finally
             {
