@@ -49,9 +49,6 @@ namespace LivestockDynasty.Core
             if (!string.Equals(dam.SpeciesCode, cycle.SpeciesCode, StringComparison.Ordinal) ||
                 !string.Equals(sire.SpeciesCode, cycle.SpeciesCode, StringComparison.Ordinal))
                 throw new InvalidOperationException("Parents and gestation must belong to the same species.");
-            if (!string.Equals(dam.FarmId, sire.FarmId, StringComparison.Ordinal))
-                throw new InvalidOperationException("Parents must belong to the same farm for this birth workflow.");
-
             var sexes = offspringSexes.ToArray();
             if (sexes.Length < cycle.ExpectedOffspringMinimum || sexes.Length > cycle.ExpectedOffspringMaximum)
                 throw new ArgumentOutOfRangeException(nameof(offspringSexes), "Litter size is outside the configured species range.");
