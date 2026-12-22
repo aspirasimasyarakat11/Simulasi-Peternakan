@@ -181,6 +181,12 @@ namespace LivestockDynasty.Species
                 null, "Estimating actual and ideal bodyweight of adult horses",
                 "https://extension.umn.edu/agriculture/animals-and-livestock/horse/estimating-horse-bodyweight",
                 "University of Minnesota Extension");
+            Add(catalog, "sumbawa", "horse", "Body colour ranges from light to dark.",
+                "Coat colour ranges from light to dark; avoid a single fixed colour.", "Compact, relatively small body; flat back, with a slightly concave back in the racing type.",
+                "Relatively large nose and mouth; long, dense tail hair; small hooves; hind legs sit higher.",
+                null, "Keputusan Menteri Pertanian Nomor 2917/Kpts/OT.140/6/2011 — Penetapan Rumpun Kuda Sumbawa",
+                "https://repository.pertanian.go.id/server/api/core/bitstreams/09db27f2-dc5c-46c5-8330-6b0927813278/content",
+                "Kementerian Pertanian");
 
             return catalog;
         }
