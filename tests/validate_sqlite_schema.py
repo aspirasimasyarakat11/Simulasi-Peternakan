@@ -13,6 +13,7 @@ GENETICS_MIGRATION = ROOT / "database" / "migrations" / "0006_animal_genetics.sq
 HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.sql"
 BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprints.sql"
 OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.sql"
+PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_lot_inventory.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -121,6 +122,35 @@ def main():
          unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
         VALUES ('production-1', 'farm-1', 'animal-1', 24, 0, 12.5, 'l', 86.5,
                 'milk-lot-1', 'mid-lactation', 'morning milking', '2026-12-23T00:00:00Z')""")
+    connection.executescript(PRODUCTION_LOT_MIGRATION.read_text(encoding="utf-8"))
+    lot = connection.execute("""SELECT quantity_produced, quantity_available,
+        quality_weighted_total FROM farm_production_lots
+        WHERE farm_id='farm-1' AND lot_id='milk-lot-1'""").fetchone()
+    assert lot == (12.5, 12.5, 12.5 * 86.5)
+    expect_integrity_error(connection, """INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('production-mismatch', 'farm-1', 'animal-1', 25, 1, 2, 'count', 80,
+                'milk-lot-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 3, 'finance-lot-sale', 30, 4, '1000', 'IDR',
+                'Production lot sale', 'lot-sale-1', '88500')""")
+    connection.execute("""INSERT INTO farm_production_lot_sales
+        (sale_id, farm_id, lot_id, simulation_hour, quantity_sold, unit_price_decimal,
+         total_price_decimal, currency_code, reference_code, finance_transaction_id, recorded_at_utc)
+        VALUES ('lot-sale-1', 'farm-1', 'milk-lot-1', 30, 2, '500', '1000',
+                'IDR', 'lot-sale-1', 'finance-lot-sale', '2026-12-23T00:00:00Z')""")
+    assert connection.execute("""SELECT quantity_available FROM farm_production_lots
+        WHERE farm_id='farm-1' AND lot_id='milk-lot-1'""").fetchone()[0] == 10.5
+    expect_integrity_error(connection, """INSERT INTO farm_production_lot_sales
+        (sale_id, farm_id, lot_id, simulation_hour, quantity_sold, unit_price_decimal,
+         total_price_decimal, currency_code, reference_code, finance_transaction_id, recorded_at_utc)
+        VALUES ('lot-sale-too-much', 'farm-1', 'milk-lot-1', 31, 20, '500', '10000',
+                'IDR', 'lot-sale-2', 'finance-lot-sale', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE farm_production_lot_sales
+        SET quantity_sold=1 WHERE sale_id='lot-sale-1'""")
     expect_integrity_error(connection, """INSERT INTO animal_production_records
         (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
          unit_code, quality_score, recorded_at_utc)
