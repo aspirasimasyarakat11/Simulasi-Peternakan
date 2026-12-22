@@ -25,8 +25,10 @@ namespace LivestockDynasty.Tests
                 var financeMigration = new SqliteMigration("0003_farm_finance_ledger", financeSchema);
                 var productionSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0004_animal_production_records.sql"));
                 var productionMigration = new SqliteMigration("0004_animal_production_records", productionSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration };
-                Assert.Equal(4, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var healthSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0005_animal_health_history.sql"));
+                var healthMigration = new SqliteMigration("0005_animal_health_history", healthSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration };
+                Assert.Equal(5, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -153,6 +155,37 @@ namespace LivestockDynasty.Tests
                     immutable.Parameters.AddWithValue("$id", milkRecord.RecordId.ToString("D"));
                     await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => immutable.ExecuteNonQueryAsync());
                 }
+
+                var healthStore = new SqliteAnimalHealthStore(database);
+                var condition = new AnimalConditionSnapshot(damId, new SimulationTime(1300),
+                    412.5, 3.25, 92, 88, 12);
+                await healthStore.AppendConditionAsync("farm-test", condition);
+                var conditionHistory = await healthStore.ReadConditionsByAnimalAsync(damId);
+                Assert.Single(conditionHistory);
+                Assert.Equal(412.5, conditionHistory[0].LiveWeightKg, 6);
+                Assert.Equal(3.25, conditionHistory[0].BodyConditionScore, 6);
+                Assert.Equal(92, conditionHistory[0].HealthScore, 6);
+                Assert.Equal(88, conditionHistory[0].HydrationScore, 6);
+                Assert.Equal(12, conditionHistory[0].StressScore, 6);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    healthStore.AppendConditionAsync("farm-test",
+                        new AnimalConditionSnapshot(damId, new SimulationTime(1300), 413, 3.3, 93, 89, 10)));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    healthStore.AppendConditionAsync("farm-other",
+                        new AnimalConditionSnapshot(damId, new SimulationTime(1310), 413, 3.3, 93, 89, 10)));
+
+                var healthObservation = new HealthObservation(damId, new SimulationTime(1301),
+                    "reduced-appetite", 2, "Feed intake below normal", "Farm manager");
+                await healthStore.AppendObservationAsync("farm-test", healthObservation);
+                var observations = await healthStore.ReadObservationsByAnimalAsync(damId);
+                Assert.Single(observations);
+                Assert.Equal(healthObservation.ObservationId, observations[0].ObservationId);
+                Assert.Equal("reduced-appetite", observations[0].SignCode);
+                Assert.Equal(2, observations[0].Severity);
+                Assert.Equal("Farm manager", observations[0].RecordedBy);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    healthStore.AppendObservationAsync("farm-other",
+                        new HealthObservation(damId, new SimulationTime(1302), "cough", 1)));
 
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
