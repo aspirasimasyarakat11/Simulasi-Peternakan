@@ -10,9 +10,9 @@ namespace LivestockDynasty.Tests
         public void ConvertsAbsoluteHoursToCalendarParts()
         {
             var time = new SimulationTime(24 * 365 + 27);
-            Assert.Equal(27L, time.TotalDays);
+            Assert.Equal(366L, time.TotalDays);
             Assert.Equal(3, time.HourOfDay);
-            Assert.Equal(28, time.DayOfYear);
+            Assert.Equal(2, time.DayOfYear);
             Assert.Equal(1L, time.YearIndex);
         }
 
