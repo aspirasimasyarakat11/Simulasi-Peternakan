@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(42, catalog.Count);
+            Assert.Equal(48, catalog.Count);
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
@@ -57,6 +57,19 @@ namespace LivestockDynasty.Tests
             Assert.Equal("Indonesia (West Java)", garut.OriginRegion);
             Assert.True(catalog.TryGet("duck", "mojosari", out var mojosari));
             Assert.Contains("egg", mojosari.ProductionPurposes);
+        }
+
+
+        [Fact]
+        public void IndonesianLocalPigAndHorseLinesAreAvailable()
+        {
+            var catalog = DefaultLivestockBreedCatalog.Create();
+            Assert.True(catalog.TryGet("pig", "bali-local", out var baliPig));
+            Assert.Contains("local-genetic-resource", baliPig.ProductionPurposes);
+            Assert.True(catalog.TryGet("pig", "nias-local", out var niasPig));
+            Assert.Equal("Babi Nias", niasPig.DisplayName);
+            Assert.True(catalog.TryGet("horse", "sumbawa", out var sumbawaHorse));
+            Assert.Equal("Kuda Sumbawa", sumbawaHorse.DisplayName);
         }
 
         [Fact]
