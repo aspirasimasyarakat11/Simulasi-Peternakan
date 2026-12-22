@@ -10,6 +10,7 @@ FINANCE_MIGRATION = ROOT / "database" / "migrations" / "0003_farm_finance_ledger
 PRODUCTION_MIGRATION = ROOT / "database" / "migrations" / "0004_animal_production_records.sql"
 HEALTH_MIGRATION = ROOT / "database" / "migrations" / "0005_animal_health_history.sql"
 GENETICS_MIGRATION = ROOT / "database" / "migrations" / "0006_animal_genetics.sql"
+HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -27,6 +28,7 @@ def main():
     connection.executescript(PRODUCTION_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(HEALTH_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(GENETICS_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(HORSE_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -35,12 +37,16 @@ def main():
     connection.execute("INSERT INTO farms VALUES ('farm-1', 'Validation Farm', '2026-12-23T00:00:00Z')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('bali', 'cattle', 'Bali')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('kampung', 'chicken', 'Kampung')")
+    connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('thoroughbred', 'horse', 'Thoroughbred')")
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('animal-1', 'cattle', 'bali', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, created_at_utc)
         VALUES ('animal-2', 'cattle', 'bali', 'farm-1', 0, 1, 'animal-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('horse-1', 'horse', 'thoroughbred', 'farm-1', 2, 1, '2026-12-23T00:00:00Z')""")
 
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
@@ -161,8 +167,22 @@ def main():
         VALUES ('animal-1', 'chicken', 40, 'egg-yield-index', 1.2, '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """DELETE FROM animal_genetic_evaluations
         WHERE animal_id = 'animal-1' AND trait_id = 'milk-yield-index'""")
+    connection.execute("""INSERT INTO horse_race_results
+        (race_id, horse_id, farm_id, simulation_hour, placing, finish_time_seconds,
+         prize_money_decimal, recorded_at_utc)
+        VALUES ('race-1', 'horse-1', 'farm-1', 50, 1, 66.67, '600', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO horse_race_results
+        (race_id, horse_id, farm_id, simulation_hour, placing, finish_time_seconds,
+         prize_money_decimal, recorded_at_utc)
+        VALUES ('race-wrong-species', 'animal-1', 'farm-1', 51, 1, 70, '100', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO horse_race_results
+        (race_id, horse_id, farm_id, simulation_hour, placing, finish_time_seconds,
+         prize_money_decimal, recorded_at_utc)
+        VALUES ('race-wrong-owner', 'horse-1', 'farm-other', 51, 1, 70, '100', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE horse_race_results
+        SET placing = 2 WHERE race_id = 'race-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, finance ledger, immutable production, health, and genetics.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, and horse career integrity.")
     connection.close()
 
 if __name__ == "__main__":
