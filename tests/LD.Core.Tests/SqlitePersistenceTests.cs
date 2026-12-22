@@ -21,8 +21,10 @@ namespace LivestockDynasty.Tests
                 var migration = new SqliteMigration("0001_core_schema", schema);
                 var feedSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0002_farm_feed_stock.sql"));
                 var feedMigration = new SqliteMigration("0002_farm_feed_stock", feedSchema);
-                Assert.Equal(2, (await migrationRunner.ApplyAsync(new[] { migration, feedMigration })).Count);
-                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration, feedMigration }));
+                var financeSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0003_farm_finance_ledger.sql"));
+                var financeMigration = new SqliteMigration("0003_farm_finance_ledger", financeSchema);
+                Assert.Equal(3, (await migrationRunner.ApplyAsync(new[] { migration, feedMigration, financeMigration })).Count);
+                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration, feedMigration, financeMigration }));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
 
@@ -105,6 +107,35 @@ namespace LivestockDynasty.Tests
                 });
                 Assert.Equal(107.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 Assert.Equal(40, await feed.GetAvailableAsync("farm-test", "corn"), 6);
+
+                var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
+                var financeStore = new SqliteFarmFinanceStore(database);
+                await financeStore.AppendAsync("farm-test", ledger.Transactions[0]);
+                var feedPurchase = ledger.Spend(new SimulationTime(10), FinanceTransactionType.FeedPurchase,
+                    12500m, "Pembelian pakan", "feed-invoice-001");
+                await financeStore.AppendAsync("farm-test", feedPurchase);
+                var productionIncome = ledger.Receive(new SimulationTime(11), FinanceTransactionType.ProductionSale,
+                    5000m, "Penjualan telur", "egg-sale-001");
+                await financeStore.AppendAsync("farm-test", productionIncome);
+
+                Assert.Equal(92500m, await financeStore.GetBalanceAsync("farm-test"));
+                var financeEntries = await financeStore.ReadAsync("farm-test");
+                Assert.Equal(3, financeEntries.Count);
+                Assert.Equal(3, financeEntries[2].EntrySequence);
+                Assert.Equal(productionIncome.TransactionId, financeEntries[2].TransactionId);
+                Assert.Equal(92500m, financeEntries[2].BalanceAfter);
+                Assert.Equal("IDR", financeEntries[0].CurrencyCode);
+
+                var unaffordable = new FinanceTransaction(new SimulationTime(12),
+                    FinanceTransactionType.Equipment, 999999m, "IDR", "Equipment purchase", "too-expensive");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    financeStore.AppendAsync("farm-test", unaffordable));
+                Assert.Equal(92500m, await financeStore.GetBalanceAsync("farm-test"));
+
+                var outOfOrder = new FinanceTransaction(new SimulationTime(9),
+                    FinanceTransactionType.OtherIncome, 100m, "IDR", "Late import", "old-transaction");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    financeStore.AppendAsync("farm-test", outOfOrder));
             }
             finally
             {
