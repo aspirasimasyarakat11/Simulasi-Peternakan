@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #343: Release build clean; 204 automated tests passed
+- [x] Latest verified CI run #517: Release/net8.0 and netstandard2.1 builds clean; 205 automated tests passed; SQLite and Unity scaffold validators passed
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -23,6 +23,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Atomic animal sale settlement: buyer debit, seller credit, and ownership transfer commit or roll back together
 - [x] SQLite database backup/restore with integrity and foreign-key validation
 - [x] Named SQLite save slots with metadata, safe slot IDs, atomic file replacement, list/restore/delete, and integrity validation
+- [x] Unity-compatible .NET Standard 2.1 persistence target, explicitly built in CI
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
 
 ## Milestone 1 — Genetic identity and breeding
@@ -81,17 +82,22 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Terrain, utilities, roads, storage, and facility connectivity
 
 ## Milestone 5 — Horses and competition
+- [x] Persist official horse race results and derived career summaries
 - [ ] Breed-aware horse specialization and registries
 - [ ] Flat racing, sprint, endurance, harness, and performance/show tracks
 - [ ] Training, fatigue, injury, recovery, rider, equipment, and event rules
 
 ## Milestone 6 — Game client and production content
-- [ ] Unity 6 LTS client and URP project
+- [x] Unity 6 project scaffold with local Core/Species packages and Editor scene generator
+- [x] Initial 3D farm blockout, seven species placeholders, free-fly camera, WorldClock HUD, and temporary economy controls
+- [ ] Verify project compilation and scene generation in Unity Editor
+- [ ] Unity 6 LTS production client and URP project
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
 - [ ] Farm UI, animal inspection, pedigree, production, and market interfaces
 - [ ] Complete farm-state save/load and migration upgrades, performance profiling, accessibility, and packaging
 
 ## Current implementation limits
+- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Animal models in the prototype are temporary primitive blockouts, not final realistic breed assets.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
