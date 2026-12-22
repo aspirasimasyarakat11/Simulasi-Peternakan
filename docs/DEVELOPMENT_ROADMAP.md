@@ -20,8 +20,9 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Pedigree graph analysis, inbreeding coefficient, and relationship checks
 - [x] Breeding eligibility checks and configurable gestation/incubation cycle aggregate
 - [x] Individual avian egg and clutch lifecycle primitives (fertility, incubation, candling, hatch/failure)
+- [x] Configurable chicken/common-duck incubation profiles, environmental readings, and operating-envelope assessment
 - [x] Profile-driven chicken, duck, and Muscovy incubation duration resolver
-- [ ] Full conception-to-birth / automatic egg laying, fertilization, incubation environment, and offspring creation workflow
+- [ ] Full conception-to-birth / automatic egg laying, fertilization, incubation batch orchestration, embryo progression, and offspring creation workflow
 - [ ] Genetic test observations that reveal but never mutate genotype
 
 ## Milestone 2 — Seven biological simulation modules
