@@ -24,6 +24,7 @@ def main():
 
     connection.execute("INSERT INTO farms VALUES ('farm-1', 'Validation Farm', '2026-12-23T00:00:00Z')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('bali', 'cattle', 'Bali')")
+    connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('kampung', 'chicken', 'Kampung')")
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('animal-1', 'cattle', 'bali', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
@@ -37,6 +38,23 @@ def main():
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('bad-hour', 'cattle', 'bali', 'farm-1', 1, -1, '2026-12-23T00:00:00Z')""")
+
+
+    expect_integrity_error(connection, """INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('wrong-breed-species', 'cattle', 'kampung', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('chicken-parent', 'chicken', 'kampung', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, created_at_utc)
+        VALUES ('cross-species-offspring', 'cattle', 'bali', 'farm-1', 0, 2, 'chicken-parent', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('bull-parent', 'cattle', 'bali', 'farm-1', 2, 1, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, created_at_utc)
+        VALUES ('male-dam-offspring', 'cattle', 'bali', 'farm-1', 0, 2, 'bull-parent', '2026-12-23T00:00:00Z')""")
 
     event = ("event-1", "animal", "animal-1", 1, "AnimalRegistered", 1, 0,
              "2026-12-23T00:00:00Z", "{}")
