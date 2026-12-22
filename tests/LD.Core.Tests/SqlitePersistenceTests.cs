@@ -17,6 +17,7 @@ namespace LivestockDynasty.Tests
             var path = Path.GetTempFileName();
             var backupPath = Path.GetTempFileName();
             var restorePath = Path.GetTempFileName();
+            var saveDirectory = Path.Combine(Path.GetTempPath(), "LivestockDynasty-" + Guid.NewGuid().ToString("N"));
             try
             {
                 var database = new SqliteDatabase($"Data Source={path}");
@@ -447,12 +448,31 @@ namespace LivestockDynasty.Tests
                     .GetLotAsync("farm-test", "milk-2026-001")).QuantityAvailable, 6);
                 Assert.Single(await new SqliteProductionInventoryStore(restoredDatabase)
                     .ReadSalesByLotAsync("farm-test", "milk-2026-001"));
+
+                var saveSlots = new SqliteSaveSlotManager(database, saveDirectory, "0.1.0");
+                var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
+                Assert.Equal("main-save", slotInfo.SlotId);
+                Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
+                Assert.Equal(10, slotInfo.SchemaMigrationCount);
+                Assert.Single(await saveSlots.ListSlotsAsync());
+                var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
+                    .RestoreAsync("main-save");
+                Assert.Equal(slotInfo.SlotId, restoredSlotInfo.SlotId);
+                Assert.Equal(167500m, await new SqliteFarmFinanceStore(restoredDatabase)
+                    .GetBalanceAsync("farm-test"));
+                Assert.Equal(7.5, (await new SqliteProductionInventoryStore(restoredDatabase)
+                    .GetLotAsync("farm-test", "milk-2026-001")).QuantityAvailable, 6);
+                await Assert.ThrowsAsync<ArgumentException>(() =>
+                    saveSlots.SaveAsync("../escape", "Invalid Slot"));
+                await saveSlots.DeleteAsync("main-save");
+                Assert.Empty(await saveSlots.ListSlotsAsync());
             }
             finally
             {
                 if (File.Exists(path)) File.Delete(path);
                 if (File.Exists(backupPath)) File.Delete(backupPath);
                 if (File.Exists(restorePath)) File.Delete(restorePath);
+                if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
             }
         }
     }
