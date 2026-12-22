@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LD.Species", "src\LD.Specie
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LD.Core.Tests", "tests\LD.Core.Tests\LD.Core.Tests.csproj", "{6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0103}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LD.Persistence", "src\LD.Persistence\LD.Persistence.csproj", "{6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0104}"
+EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution
         Debug|Any CPU = Debug|Any CPU
@@ -20,5 +22,7 @@ Global
         {6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0102}.Release|Any CPU.ActiveCfg = Release|Any CPU
         {6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0103}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
         {6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0103}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0104}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {6D58B8D2-6E73-4B1C-9E41-1D2F6A9B0104}.Release|Any CPU.ActiveCfg = Release|Any CPU
     EndGlobalSection
 EndGlobal
