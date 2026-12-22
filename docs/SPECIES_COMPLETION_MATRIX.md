@@ -27,13 +27,13 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 | Species | Current implemented foundations | Status |
 |---|---|---|
-| Cattle | Shared genetics, pedigree, breeding eligibility, generic gestation cycle, individual condition/growth/feed/health/production primitives. Sourced beef-cattle reproductive reference profile, runtime gestation-profile adapter, heifer mature-weight readiness assessment, traceable mammalian birth/offspring genotype workflow, a separate sourced dairy lactation/dry-period reference profile, and a parity-aware dairy lactation-stage assessment engine added. | IN PROGRESS |
-| Chicken | Individual egg lifecycle, laying schedule, mating/fertilization, incubation profiles, batch telemetry, hatchling identity and genotype inheritance. | IN PROGRESS |
-| Goat | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. | IN PROGRESS |
-| Sheep | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. | IN PROGRESS |
-| Pig | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. | IN PROGRESS |
-| Domestic duck | Individual egg lifecycle, laying schedule, mating/fertilization, common-duck and Muscovy incubation durations, batch telemetry, hatchling identity and genotype inheritance. | IN PROGRESS |
-| Horse | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. Racing subsystem not implemented. | IN PROGRESS |
+| Cattle | Shared genetics, pedigree, breeding eligibility, individual condition/growth/feed/health/production primitives; separate sourced beef and dairy reference profiles composed into the default cattle registry; beef gestation runtime adapter and heifer readiness; mammalian birth/offspring genotype workflow; parity-aware dairy lactation-stage assessment; measured milk recording with individual cow and lot traceability. Breed-specific milk-yield curves, production-stage rations, calving recovery/complications, and full herd management remain open. | IN PROGRESS |
+| Chicken | Individual egg lifecycle, laying schedule, mating/fertilization, incubation profiles, batch telemetry, hatchling identity/genotype inheritance; sourced commercial/backyard laying-age references and configurable layer-profile factories. Breed/strain laying curves, broiler growth, feed/health/housing/economy, and Unity integration remain open. | IN PROGRESS |
+| Goat | Shared genetics/pedigree and mammalian birth foundation; sourced 148–152 day gestation range, species-specific runtime gestation adapter, and evidence-scoped parameters. Dairy/meat/fiber production, breed growth, nutrition, health, and economy remain open. | IN PROGRESS |
+| Sheep | Shared genetics/pedigree and mammalian birth foundation; distinct meat-sheep (144–147 day) and wool-sheep (148–151 day) gestation references, runtime selection by production type, and evidence-scoped parameters. Breed growth, fiber/meat/milk production, nutrition, health, and economy remain open. | IN PROGRESS |
+| Pig | Shared genetics/pedigree and mammalian birth foundation; sourced ~114-day gestation, gestation-stage assessment, and gilt/estrous reference parameters. Litter survival/fostering, breed growth, nutrition, health, housing, and pork economy remain open. | IN PROGRESS |
+| Domestic duck | Individual egg lifecycle, laying schedule, mating/fertilization, common-duck and Muscovy incubation durations, batch telemetry, hatchling identity/genotype inheritance, and configurable duck laying-profile factory. Duck laying onset/interval data, breed growth, nutrition, health, housing, and economy remain open. | IN PROGRESS |
+| Horse | Shared genetics/pedigree and mammalian birth foundation; sourced equine gestation and forage references; Thoroughbred MSTN distance-aptitude interpretation and race-entry readiness gate. Race events, training progression, injury/recovery, race-time simulation, horse-market valuation, breed catalogue, and Unity integration remain open. | IN PROGRESS |
 
 ## Explicit non-completion notes
 
@@ -47,8 +47,8 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 ## Work order
 
-1. Complete cattle as the reference mammalian module, including beef/dairy distinction and breed-specific evidence.
-2. Complete chicken and domestic duck production/hatchery integration.
+1. Complete cattle as the reference mammalian module, including beef/dairy distinction, production curves, calving recovery, and breed-specific nutrition.
+2. Complete chicken and domestic duck production/hatchery integration, including laying/broiler curves and feed/health/economy.
 3. Complete goat and sheep as separate ruminant modules; do not assume identical nutrition, fiber, reproduction, or production rules.
 4. Complete pig reproduction, litter management, growth, and meat production.
 5. Complete horse breeding, conformation, training, racing, and prize-market economy.
