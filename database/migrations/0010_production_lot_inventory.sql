@@ -76,6 +76,35 @@ CREATE TABLE IF NOT EXISTS farm_production_lot_sales (
 CREATE INDEX IF NOT EXISTS idx_production_lot_sales_time
     ON farm_production_lot_sales(farm_id, simulation_hour, lot_id);
 
+CREATE TRIGGER IF NOT EXISTS trg_production_lot_sale_validate
+BEFORE INSERT ON farm_production_lot_sales
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM farm_production_lots
+        WHERE farm_id = NEW.farm_id AND lot_id = NEW.lot_id
+          AND quantity_available + 0.0000001 >= NEW.quantity_sold
+    ) THEN RAISE(ABORT, 'insufficient production lot stock') END;
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM farm_finance_transactions
+        WHERE farm_id = NEW.farm_id AND transaction_id = NEW.finance_transaction_id
+          AND transaction_type = 4 AND amount_decimal = NEW.total_price_decimal
+          AND currency_code = NEW.currency_code AND simulation_hour = NEW.simulation_hour
+          AND reference_code = NEW.reference_code
+    ) THEN RAISE(ABORT, 'production sale must match its farm finance transaction') END;
+    SELECT CASE WHEN NEW.simulation_hour < COALESCE((
+        SELECT MAX(simulation_hour) FROM farm_production_lot_sales
+        WHERE farm_id = NEW.farm_id AND lot_id = NEW.lot_id
+    ), 0) THEN RAISE(ABORT, 'production lot sales must be chronological') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_production_lot_sale_decrement_stock
+AFTER INSERT ON farm_production_lot_sales
+BEGIN
+    UPDATE farm_production_lots
+    SET quantity_available = quantity_available - NEW.quantity_sold
+    WHERE farm_id = NEW.farm_id AND lot_id = NEW.lot_id;
+END;
+
 CREATE TRIGGER IF NOT EXISTS trg_production_lot_sale_no_update
 BEFORE UPDATE ON farm_production_lot_sales
 BEGIN
