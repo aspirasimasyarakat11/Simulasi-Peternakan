@@ -59,7 +59,6 @@ namespace LivestockDynasty.Persistence
             ReferenceCode = referenceCode;
         }
     }
-}
 
     public sealed class PersistedStaffContractEvent
     {
