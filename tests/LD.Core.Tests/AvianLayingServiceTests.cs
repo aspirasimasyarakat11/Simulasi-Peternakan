@@ -26,6 +26,13 @@ namespace LivestockDynasty.Tests
             Assert.Equal(3, result.EggsLaid.Count);
             Assert.Equal(3, clutch.Eggs.Count);
             Assert.Equal(3, schedule.EggsLaid);
+            Assert.Equal(3, result.ProductionRecords.Count);
+            Assert.All(result.ProductionRecords, record =>
+            {
+                Assert.Equal(ProductionOutputType.Egg, record.OutputType);
+                Assert.Equal(1, record.Quantity);
+                Assert.Equal("egg", record.UnitCode);
+            });
             Assert.Equal(new SimulationTime(312), schedule.NextLayAt);
             Assert.False(result.HasMoreDueAttempts);
         }
