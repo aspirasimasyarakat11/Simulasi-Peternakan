@@ -39,7 +39,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Validated species / production-stage feed formulation and ration planning
 - [ ] Housing, welfare, capacity, sanitation, and environmental simulation
 - [x] Individual animal production output record primitive with lot and production-stage traceability\n- [x] Per-animal production ledger and output/unit aggregation\n- [ ] Production aggregation, processing, storage, contracts, and market pricing
-- [ ] Staff, research, machinery, maintenance, logistics, and operating costs
+- [x] Single-currency farm cash ledger with income/expense categories, running balance, reference de-duplication, and overspend protection\n- [ ] Staff, research, machinery, maintenance, logistics, and operating costs
 - [ ] Money sinks and scalable late-game progression
 
 ## Milestone 4 — Construction and world systems
@@ -64,7 +64,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
 - Reproductive cycles are configurable aggregates. Species-specific biological profiles and the full offspring/hatch workflow remain incomplete.
-- Seven independent species research profiles now exist as empty placeholders with evidence provenance requirements; no biological values have been populated or validated yet.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
+- Seven independent species research profiles now exist as empty placeholders with evidence provenance requirements; no biological values have been populated or validated yet.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
