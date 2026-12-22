@@ -41,6 +41,7 @@ BEGIN
         SELECT 1 FROM farm_staff_members
         WHERE staff_id = NEW.staff_id AND farm_id = NEW.farm_id
           AND is_active = 1 AND hired_hour <= NEW.assigned_hour
+          AND last_updated_hour <= NEW.assigned_hour
     ) THEN RAISE(ABORT, 'only active staff of the farm can be assigned') END;
     SELECT CASE WHEN NEW.species_code IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM species WHERE species_code = NEW.species_code AND is_playable = 1
