@@ -298,6 +298,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(20m, savedBlueprint.Blueprint.Materials[0].Quantity);
                 Assert.Equal(2, savedBlueprint.Blueprint.Labor.Count);
                 Assert.Equal("masonry", savedBlueprint.Blueprint.Labor[1].SkillCode);
+                Assert.Single(await blueprintStore.GetByFarmAsync("farm-test"));
                 Assert.Null(await blueprintStore.GetAsync("farm-other", blueprint.BlueprintId));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     blueprintStore.SaveAsync("farm-test", blueprint));
