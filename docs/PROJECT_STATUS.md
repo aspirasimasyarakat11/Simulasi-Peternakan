@@ -22,6 +22,7 @@ Last updated: 2026-12-22
 - Configurable mammalian/avian reproductive-cycle aggregate and species reproductive profile infrastructure.
 - Individual avian egg lifecycle: parentage, fertility decision, incubation, candling/embryo viability, hatch/failure outcome.
 - Evidence-backed, separately configurable chicken and common-duck incubation profiles; incubator telemetry records and environment-envelope assessment (temperature, relative humidity, ventilation presence, turning frequency).
+- Incubation batch orchestration primitives: configurable capacity, unique tray positions, egg-to-batch traceability, sensor-reading history, and timestamp-validated embryo inspection records.
 - Avian clutch aggregate that groups eggs without collapsing their individual outcomes.
 - Generic feed/ration and feed-inventory primitives.
 - Growth curve interpolation and individual condition snapshots.
@@ -33,7 +34,7 @@ Last updated: 2026-12-22
 ## Latest verified CI
 
 - Earlier verified GitHub Actions run: 51103722385 — .NET build passed; 71 tests passed, 0 failed.
-- New incubation-profile commits have been pushed; their CI run is pending verification.
+- Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch commits are newer and awaiting CI verification.
 
 ## Not implemented or verified yet
 
@@ -42,7 +43,7 @@ Last updated: 2026-12-22
 - No playable vertical slice exists yet.
 - Animal blockout assets exist in a separate earlier package; they are not yet integrated here.
 - Production-quality animal meshes, rigs, animations, and PBR materials are not complete.
-- Individual egg records, clutch grouping, profile-driven chicken/duck/Muscovy incubation duration, per-bird condition-gated laying schedules, and traceable egg production records are implemented. Mating exposure records and deterministic egg fertilization assessment are implemented and covered by automated tests. Incubation profile/telemetry/assessment primitives are implemented, but equipment and batch orchestration, time-series exposure scoring, embryo development progression, and automatic chick/duckling creation are not integrated.
+- Individual egg records, clutch grouping, profile-driven chicken/duck/Muscovy incubation duration, per-bird condition-gated laying schedules, and traceable egg production records are implemented. Mating exposure records and deterministic egg fertilization assessment are implemented and covered by automated tests. Incubation profile/telemetry/assessment primitives are implemented, but incubation batch primitives now group eggs and record environment/embryo observations; physical equipment simulation, cumulative exposure scoring, validated embryo-stage reference timelines, and automatic chick/duckling creation remain incomplete.
 - Mammalian birth workflow and species-specific recovery/cooldown integration remain incomplete.
 - The cash ledger is not yet a full economy: debt schedules, asset valuation, market pricing, budgets, and long-term money sinks remain incomplete.
 
