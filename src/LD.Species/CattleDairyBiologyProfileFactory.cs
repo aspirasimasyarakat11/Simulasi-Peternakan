@@ -20,6 +20,15 @@ namespace LivestockDynasty.Species
             Add(profile, "dairy_lactation_reference_days", 305, "day", UnhTitle, UnhUri,
                 "University of New Hampshire Extension", "Dairy cows; general lactation management",
                 "Approximate conventional lactation length; individual lactation curves vary.");
+            Add(profile, "dairy_early_lactation_start_day", 14, "day", UnhTitle, UnhUri,
+                "University of New Hampshire Extension", "Dairy cows",
+                "Reference start of the early-lactation phase after the immediate post-calving period.");
+            Add(profile, "dairy_early_lactation_end_day", 100, "day", UnhTitle, UnhUri,
+                "University of New Hampshire Extension", "Dairy cows",
+                "Reference end of early lactation.");
+            Add(profile, "dairy_mid_lactation_end_day", 200, "day", UnhTitle, UnhUri,
+                "University of New Hampshire Extension", "Dairy cows",
+                "Reference end of mid lactation; late lactation follows to approximately day 305.");
             Add(profile, "dairy_peak_milk_day_min", 40, "day", UnhTitle, UnhUri,
                 "University of New Hampshire Extension", "Mature dairy cows; early lactation",
                 "Lower end of reported 40–70 day peak window; first-lactation cows may peak later.");
