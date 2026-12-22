@@ -4,14 +4,15 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 
 ## Verified repository snapshot
 
-- Latest verified GitHub Actions run: **#343** (22 December 2026).
+- Latest verified GitHub Actions run: **#357** (22 December 2026).
 - Release build: passed with 0 warnings and 0 errors.
-- Automated tests: **204 passed, 0 failed, 0 skipped**.
+- Automated tests: **205 passed, 0 failed, 0 skipped**.
 - This repository currently contains the C# simulation/domain foundation and automated tests. It is **not yet a playable Unity game**.
 
 ## Implemented foundations
 
 - Permanent individual animal identity, lifecycle, simulation clock, event journal coordination, and species registry.
+- SQLite persistence adapters for animal identity/lineage, append-only aggregate events, and world-clock snapshots; database round-trip tests cover reopen/read behavior.
 - Genetics, deterministic inheritance foundation, pedigree analysis, and breeding eligibility.
 - Species-specific starter biology profiles and a sourced starter breed catalogue covering all seven species (48 initial breed/line entries).
 - Breed visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
@@ -38,8 +39,9 @@ These are bounded foundations, not proof that every species is complete. See the
 
 - `src/LD.Core/` — domain identity, simulation time, finance, health, reproduction, genetics, feed, and event foundations
 - `src/LD.Species/` — seven species profiles, breed/visual catalogues, construction, production, and horse racing
+- `src/LD.Persistence/` — SQLite database initialization and persistence adapters
 - `tests/LD.Core.Tests/` — automated domain tests
-- `database/migrations/` — initial SQLite schema draft (not yet verified against a live database)
+- `database/migrations/` — initial SQLite schema validated against an in-memory database in CI
 - `docs/` — project status, roadmap, species completion matrix, and research notes
 
 ## Non-negotiable simulation rules
@@ -59,7 +61,7 @@ These are bounded foundations, not proof that every species is complete. See the
 1. Complete evidence-backed species biology, nutrition, welfare, veterinary, production, and economy independently for all seven species.
 2. Finish operational farm economy: recurring costs, staff, machinery, logistics, storage, contracts, debt, and meaningful late-game money sinks.
 3. Complete horse training progression, fatigue, injury/recovery, and breed-aware performance modelling.
-4. Implement and test SQLite persistence, save/load, event-store and repository adapters.
+4. Expand persistence to complete farm-state snapshots, versioned migration upgrades, backup/restore, and end-to-end save/load.
 5. Bootstrap the Unity 6 project, scenes, UI, simulation loop, and PC input.
 6. Integrate realistic seven-species models, breed variation, rigs, animations, and materials.
 7. Run end-to-end gameplay, persistence, performance, and release tests.
