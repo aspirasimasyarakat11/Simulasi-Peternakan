@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest domain CI build and 58 automated tests green
+- [x] Latest verified CI run #343: Release build clean; 204 automated tests passed
 - [ ] Persistent SQLite adapter and migrations exercised
 
 ## Milestone 1 — Genetic identity and breeding
