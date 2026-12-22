@@ -14,7 +14,10 @@ namespace LivestockDynasty.Species
             double minimumHydrationScore, double maximumStressScore,
             long maximumConditionAgeHours)
         {
-            return new AvianLayingProfile("chicken", 140, layingIntervalHours,
+            var biology = ChickenBiologyProfileFactory.Create();
+            if (!biology.TryGetParameter("commercial_layer_onset_days", out var onset))
+                throw new System.InvalidOperationException("Commercial chicken laying-age reference is missing.");
+            return new AvianLayingProfile("chicken", checked((long)onset.Value), layingIntervalHours,
                 minimumBodyConditionScore, maximumBodyConditionScore, minimumHealthScore,
                 minimumHydrationScore, maximumStressScore, maximumConditionAgeHours);
         }
@@ -25,7 +28,10 @@ namespace LivestockDynasty.Species
             double minimumHydrationScore, double maximumStressScore,
             long maximumConditionAgeHours)
         {
-            return new AvianLayingProfile("chicken", 180, layingIntervalHours,
+            var biology = ChickenBiologyProfileFactory.Create();
+            if (!biology.TryGetParameter("backyard_layer_onset_days", out var onset))
+                throw new System.InvalidOperationException("Backyard chicken laying-age reference is missing.");
+            return new AvianLayingProfile("chicken", checked((long)onset.Value), layingIntervalHours,
                 minimumBodyConditionScore, maximumBodyConditionScore, minimumHealthScore,
                 minimumHydrationScore, maximumStressScore, maximumConditionAgeHours);
         }
