@@ -37,11 +37,10 @@ namespace LivestockDynasty.Species
             LastCareEventAt = at;
         }
 
-        public void FosterTo(AnimalIdentity fosterSow, SimulationTime at)
+        public void FosterTo(AnimalIdentity fosterSow, bool fosterSowIsAlive, SimulationTime at)
         {
             if (fosterSow == null) throw new ArgumentNullException(nameof(fosterSow));
-            if (fosterSow.SpeciesCode != "pig" || fosterSow.Sex != AnimalSex.Female ||
-                fosterSow.LifecycleStatus != AnimalLifecycleStatus.Alive)
+            if (fosterSow.SpeciesCode != "pig" || fosterSow.Sex != AnimalSex.Female || !fosterSowIsAlive)
                 throw new InvalidOperationException("A living female pig is required as nursing sow.");
             EnsureAliveAndChronological(at);
             NursingDamId = fosterSow.Id;
@@ -92,8 +91,8 @@ namespace LivestockDynasty.Species
             return piglet;
         }
 
-        public void CrossFoster(AnimalId pigletId, AnimalIdentity fosterSow, SimulationTime at) =>
-            GetPiglet(pigletId).FosterTo(fosterSow, at);
+        public void CrossFoster(AnimalId pigletId, AnimalIdentity fosterSow, bool fosterSowIsAlive, SimulationTime at) =>
+            GetPiglet(pigletId).FosterTo(fosterSow, fosterSowIsAlive, at);
     }
 
     public sealed class PigLitterManagementService
