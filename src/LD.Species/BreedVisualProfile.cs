@@ -174,6 +174,13 @@ namespace LivestockDynasty.Species
                 "Galur Itik Unggul: Rahasia Telur Melimpah dan Daging Berkualitas",
                 "https://pustaka.bppsdmp.pertanian.go.id/info-literasi/galur-itik-unggul-rahasia-telur-melimpah-daging-berkualitas",
                 "Pusat Perpustakaan dan Literasi Pertanian, Kementerian Pertanian");
+            Add(catalog, "thoroughbred", "horse", "Coat colour is not constrained by this reference.",
+                "Individual Thoroughbreds can have multiple coat colours; a breed-specific colour frequency model is not yet sourced.",
+                "Reference sample mean: height 65 in, body length 68 in, girth 76 in, neck 38 in, weight 1,184 lb. These are study sample means, not breed standards.",
+                "Conformation must be assessed individually; balanced proportions, shoulder/limb angles, and hindquarter muscling influence athletic function.",
+                null, "Estimating actual and ideal bodyweight of adult horses",
+                "https://extension.umn.edu/agriculture/animals-and-livestock/horse/estimating-horse-bodyweight",
+                "University of Minnesota Extension");
 
             return catalog;
         }
