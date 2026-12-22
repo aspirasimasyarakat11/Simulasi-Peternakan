@@ -157,6 +157,7 @@ namespace LivestockDynasty.Species
                 "Garut sheep; reported mean live weight at 6, 9, and 12 months in the cited study. Not a universal breed curve.",
                 BiologicalEvidenceGrade.PeerReviewed);
         }
+    }
 
     /// <summary>
     /// Thoroughbred foal body-weight and withers-height benchmarks from a 119-foal
@@ -194,6 +195,5 @@ namespace LivestockDynasty.Species
                 male ? "Colts" : "Fillies", points, SourceTitle, SourceUri,
                 SourcePublisher, PopulationScope, BiologicalEvidenceGrade.PeerReviewed);
         }
-    }
     }
 }
