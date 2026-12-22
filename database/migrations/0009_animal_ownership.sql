@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS animal_ownership_transfers (
     reference_code TEXT NOT NULL CHECK (length(trim(reference_code)) > 0),
     recorded_at_utc TEXT NOT NULL,
     CHECK (previous_owner_farm_id <> new_owner_farm_id),
-    UNIQUE (animal_id, reference_code),
+    UNIQUE (reference_code),
     FOREIGN KEY (animal_id) REFERENCES animals(animal_id) ON DELETE RESTRICT,
     FOREIGN KEY (previous_owner_farm_id) REFERENCES farms(farm_id) ON DELETE RESTRICT,
     FOREIGN KEY (new_owner_farm_id) REFERENCES farms(farm_id) ON DELETE RESTRICT
@@ -30,6 +30,37 @@ CREATE TABLE IF NOT EXISTS animal_ownership_transfers (
 
 CREATE INDEX IF NOT EXISTS idx_ownership_transfer_animal_time
     ON animal_ownership_transfers(animal_id, simulation_hour);
+
+CREATE TRIGGER IF NOT EXISTS trg_ownership_transfer_validate
+BEFORE INSERT ON animal_ownership_transfers
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animal_current_ownership
+        WHERE animal_id = NEW.animal_id AND farm_id = NEW.previous_owner_farm_id
+    ) THEN RAISE(ABORT, 'transfer seller must be the current owner') END;
+    SELECT CASE WHEN NEW.simulation_hour < COALESCE((
+        SELECT MAX(simulation_hour) FROM animal_ownership_transfers
+        WHERE animal_id = NEW.animal_id
+    ), 0) THEN RAISE(ABORT, 'ownership transfer time must be chronological') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_current_ownership_requires_transfer
+BEFORE UPDATE OF farm_id ON animal_current_ownership
+WHEN NOT EXISTS (
+    SELECT 1 FROM animal_ownership_transfers
+    WHERE animal_id = OLD.animal_id
+      AND previous_owner_farm_id = OLD.farm_id
+      AND new_owner_farm_id = NEW.farm_id
+)
+BEGIN
+    SELECT RAISE(ABORT, 'current ownership can only change through a transfer record');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_current_ownership_no_delete
+BEFORE DELETE ON animal_current_ownership
+BEGIN
+    SELECT RAISE(ABORT, 'current animal ownership cannot be deleted');
+END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ownership_transfer_no_update
 BEFORE UPDATE ON animal_ownership_transfers
