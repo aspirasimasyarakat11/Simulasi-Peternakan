@@ -485,7 +485,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(10, slotInfo.SchemaMigrationCount);
+                Assert.Equal(11, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
