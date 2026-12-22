@@ -365,6 +365,31 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     financeStore.AppendAsync("farm-test", outOfOrder));
 
+                var buyerLedger = new FarmFinanceLedger("IDR", 50000m, new SimulationTime(0));
+                await financeStore.AppendAsync("farm-other", buyerLedger.Transactions[0]);
+                var tradeSettlementStore = new SqliteAnimalTradeSettlementStore(database);
+                var saleSettlement = await tradeSettlementStore.SettleSaleAsync(horse2.Id,
+                    "farm-test", "farm-other", new SimulationTime(1800), 25000m,
+                    "IDR", "horse-sale-001");
+                Assert.Equal(25000m, saleSettlement.BuyerBalanceAfter);
+                Assert.Equal(117500m, saleSettlement.SellerBalanceAfter);
+                Assert.Equal("farm-other", await ownershipStore.GetCurrentOwnerAsync(horse2.Id));
+                Assert.Equal(25000m, await financeStore.GetBalanceAsync("farm-other"));
+                Assert.Equal(117500m, await financeStore.GetBalanceAsync("farm-test"));
+                var buyerEntries = await financeStore.ReadAsync("farm-other");
+                Assert.Equal(FinanceTransactionType.AnimalPurchase, buyerEntries[1].Type);
+                var sellerEntries = await financeStore.ReadAsync("farm-test");
+                Assert.Equal(FinanceTransactionType.AnimalSale, sellerEntries[3].Type);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    tradeSettlementStore.SettleSaleAsync(horse1.Id, "farm-test", "farm-other",
+                        new SimulationTime(1810), 30000m, "IDR", "horse-sale-insufficient"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    tradeSettlementStore.SettleSaleAsync(horse1.Id, "farm-test", "farm-other",
+                        new SimulationTime(1810), 1000m, "IDR", "horse-sale-001"));
+                Assert.Equal("farm-test", await ownershipStore.GetCurrentOwnerAsync(horse1.Id));
+                Assert.Equal(25000m, await financeStore.GetBalanceAsync("farm-other"));
+                Assert.Equal(117500m, await financeStore.GetBalanceAsync("farm-test"));
+
                 var backupService = new SqliteDatabaseBackupService(database);
                 await backupService.BackupToAsync($"Data Source={backupPath}");
                 await backupService.ValidateIntegrityAsync();
@@ -373,7 +398,8 @@ namespace LivestockDynasty.Tests
                 var restoreService = new SqliteDatabaseBackupService(restoredDatabase);
                 await restoreService.RestoreFromAsync($"Data Source={backupPath}");
                 await restoreService.ValidateIntegrityAsync();
-                Assert.Equal(92500m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
+                Assert.Equal(117500m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
+                Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
                 Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(damId)).Count);
                 Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
@@ -384,6 +410,8 @@ namespace LivestockDynasty.Tests
                     .GetCareerSummaryAsync(horse1.Id)).Starts);
                 Assert.Equal("farm-other", await new SqliteAnimalOwnershipStore(restoredDatabase)
                     .GetCurrentOwnerAsync(calf.Id));
+                Assert.Equal("farm-other", await new SqliteAnimalOwnershipStore(restoredDatabase)
+                    .GetCurrentOwnerAsync(horse2.Id));
                 Assert.NotNull(await new SqliteBuildingBlueprintStore(restoredDatabase)
                     .GetAsync("farm-test", blueprint.BlueprintId));
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
