@@ -125,7 +125,20 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("milk-2026-001", animalProduction[0].LotId);
                 Assert.Equal("mid-lactation", animalProduction[0].ProductionStageCode);
                 Assert.Equal("L", animalProduction[0].UnitCode);
-                Assert.Single(await productionStore.ReadByFarmAsync("farm-test"));
+                var eveningMilk = new AnimalProductionRecord(damId, new SimulationTime(1210),
+                    ProductionOutputType.Milk, 10, "L", 90, "milk-2026-002", "mid-lactation");
+                await productionStore.AppendAsync("farm-test", eveningMilk);
+                Assert.Equal(2, (await productionStore.ReadByAnimalAsync(damId)).Count);
+                Assert.Equal(2, (await productionStore.ReadByFarmAsync("farm-test")).Count);
+                var farmProduction = await productionStore.GetFarmSummaryAsync("farm-test");
+                Assert.Single(farmProduction);
+                Assert.Equal(22.5, farmProduction[0].TotalQuantity, 6);
+                Assert.Equal(2, farmProduction[0].RecordCount);
+                Assert.Equal(2, farmProduction[0].DistinctLotCount);
+                Assert.Equal(1200, farmProduction[0].FirstRecordedHour);
+                Assert.Equal(1210, farmProduction[0].LastRecordedHour);
+                Assert.Equal((12.5 * 86.5 + 10 * 90) / 22.5,
+                    farmProduction[0].QuantityWeightedQuality, 6);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     productionStore.AppendAsync("farm-other", new AnimalProductionRecord(damId,
                         new SimulationTime(1201), ProductionOutputType.Milk, 11, "L", 85,
