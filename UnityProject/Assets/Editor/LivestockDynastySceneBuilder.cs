@@ -32,6 +32,10 @@ namespace LivestockDynasty.UnityEditor
             lightObject.transform.rotation = Quaternion.Euler(48, -32, 0);
 
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/FarmPrototype.unity");
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene("Assets/Scenes/FarmPrototype.unity", true)
+            };
             Selection.activeGameObject = root;
             EditorUtility.DisplayDialog("Livestock Dynasty",
                 "Prototype scene created. Open Assets/Scenes/FarmPrototype.unity and press Play.",
