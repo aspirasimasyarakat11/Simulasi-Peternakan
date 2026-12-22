@@ -25,3 +25,5 @@ jobs:
         run: dotnet test tests/LD.Core.Tests/LD.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=domain-tests.trx"
       - name: Validate SQLite schema
         run: python3 tests/validate_sqlite_schema.py
+      - name: Validate Unity project scaffold
+        run: python3 tests/validate_unity_scaffold.py
