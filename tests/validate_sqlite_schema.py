@@ -14,6 +14,7 @@ HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.
 BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprints.sql"
 OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.sql"
 PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_lot_inventory.sql"
+BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_building_instances.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -234,6 +235,24 @@ def main():
     connection.execute("""INSERT INTO building_blueprint_labor
         (blueprint_id, line_index, skill_code, hours_decimal, hourly_rate_decimal)
         VALUES ('blueprint-1', 0, 'masonry', '12', '80000')""")
+    connection.executescript(BUILDING_INSTANCE_MIGRATION.read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO farm_building_instances
+        (instance_id, farm_id, blueprint_id, position_x, position_z, rotation_degrees,
+         construction_progress, structural_condition, is_operational, placed_hour, last_updated_hour)
+        VALUES ('building-1', 'farm-1', 'blueprint-1', 10, 20, 90, 100, 100, 1, 50, 50)""")
+    connection.execute("""UPDATE farm_building_instances
+        SET structural_condition=82, last_updated_hour=60
+        WHERE instance_id='building-1'""")
+    assert connection.execute("""SELECT COUNT(*) FROM farm_building_state_history
+        WHERE instance_id='building-1'""").fetchone()[0] == 2
+    expect_integrity_error(connection, """UPDATE farm_building_instances
+        SET construction_progress=90, last_updated_hour=70 WHERE instance_id='building-1'""")
+    expect_integrity_error(connection, """UPDATE farm_building_state_history
+        SET structural_condition=1 WHERE instance_id='building-1' AND simulation_hour=50""")
+    expect_integrity_error(connection, """INSERT INTO farm_building_instances
+        (instance_id, farm_id, blueprint_id, position_x, position_z, rotation_degrees,
+         construction_progress, structural_condition, is_operational, placed_hour, last_updated_hour)
+        VALUES ('building-wrong-farm', 'farm-other', 'blueprint-1', 0, 0, 0, 100, 100, 1, 50, 50)""")
     expect_integrity_error(connection, """UPDATE building_blueprints
         SET design_capacity_limit = 1 WHERE blueprint_id = 'blueprint-1'""")
     expect_integrity_error(connection, """UPDATE building_blueprint_materials
@@ -277,7 +296,7 @@ def main():
         VALUES ('production-old-owner', 'farm-1', 'animal-2', 62, 3, 5, 'kg', 70,
                 '2026-12-23T00:00:00Z')""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, blueprints, and ownership history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, blueprints, building instances, and ownership history.")
     connection.close()
 
 if __name__ == "__main__":
