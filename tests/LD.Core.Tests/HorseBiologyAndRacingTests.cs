@@ -53,5 +53,29 @@ namespace LivestockDynasty.Tests
             var result = new ThoroughbredRacingGeneticsAssessor().Assess(horse, null, false);
             Assert.Equal(ThoroughbredDistanceAptitude.NotApplicable, result.Aptitude);
         }
+
+        [Fact]
+        public void RaceReadinessRequiresFitnessAndHealthAndReportsGeneticDistanceFitSeparately()
+        {
+            var horse = new AnimalIdentity(AnimalId.NewId(), "horse", "Thoroughbred", "farm-1",
+                AnimalSex.Male, default);
+            var genotype = new GenotypeProfile(horse.Id, "horse", new[]
+            {
+                new LocusGenotype("MSTN_g.66493737C_T", "C", "C")
+            });
+            var engine = new HorseRacingReadinessEngine();
+
+            var ready = engine.Assess(horse, AnimalLifecycleStatus.Alive, genotype, true,
+                HorseRaceDistanceCategory.Sprint, 900, 700, 95, 90, 70, 75, 16.2);
+            Assert.True(ready.CanEnterRace);
+            Assert.Equal(HorseRaceDistanceFit.GeneticMatch, ready.DistanceFit);
+            Assert.Equal(ThoroughbredDistanceAptitude.Sprint, ready.GeneticAptitude);
+
+            var unfit = engine.Assess(horse, AnimalLifecycleStatus.Alive, genotype, true,
+                HorseRaceDistanceCategory.Sprint, 900, 700, 95, 50, 70, 75, 16.2);
+            Assert.False(unfit.CanEnterRace);
+            Assert.Contains("conditioning", unfit.BlockingReason);
+            Assert.Equal(HorseRaceDistanceFit.GeneticMatch, unfit.DistanceFit);
+        }
     }
 }
