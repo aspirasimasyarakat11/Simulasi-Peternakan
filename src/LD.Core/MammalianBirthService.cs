@@ -71,6 +71,28 @@ namespace LivestockDynasty.Core
             cycle.Complete(at, offspring.Count);
             return new MammalianBirthRecord(cycle.CycleId, at, offspring, genotypes);
         }
+
+        public MammalianBirthRecord Deliver(
+            ReproductiveCycle cycle,
+            AnimalIdentity dam,
+            GenotypeProfile damGenotype,
+            AnimalIdentity sire,
+            GenotypeProfile sireGenotype,
+            string offspringBreedId,
+            IEnumerable<AnimalSex> offspringSexes,
+            SimulationTime at,
+            IAlleleRandomSource random,
+            ReproductiveRecoveryLedger recoveryLedger,
+            long postpartumRecoveryHours)
+        {
+            if (recoveryLedger == null) throw new ArgumentNullException(nameof(recoveryLedger));
+            if (dam == null) throw new ArgumentNullException(nameof(dam));
+            recoveryLedger.ValidateBirth(dam.Id, at, postpartumRecoveryHours);
+            var birth = Deliver(cycle, dam, damGenotype, sire, sireGenotype,
+                offspringBreedId, offspringSexes, at, random);
+            recoveryLedger.RecordBirth(dam.Id, at, postpartumRecoveryHours);
+            return birth;
+        }
     }
 
     public sealed class MammalianBirthRecord
