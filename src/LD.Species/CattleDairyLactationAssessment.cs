@@ -38,6 +38,9 @@ namespace LivestockDynasty.Species
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (profile.SpeciesCode != "cattle" ||
                 !profile.TryGetParameter("dairy_lactation_reference_days", out var lactationLength) ||
+                !profile.TryGetParameter("dairy_early_lactation_start_day", out var earlyStart) ||
+                !profile.TryGetParameter("dairy_early_lactation_end_day", out var earlyEnd) ||
+                !profile.TryGetParameter("dairy_mid_lactation_end_day", out var midEnd) ||
                 !profile.TryGetParameter("dairy_peak_milk_day_min", out var maturePeakMin) ||
                 !profile.TryGetParameter("dairy_peak_milk_day_max", out var maturePeakMax) ||
                 !profile.TryGetParameter("dairy_first_lactation_peak_day_min", out var firstPeakMin) ||
@@ -48,9 +51,9 @@ namespace LivestockDynasty.Species
 
             long days = (now.TotalHours - calvingAt.TotalHours) / 24;
             DairyLactationStage stage;
-            if (days < 14) stage = DairyLactationStage.Transition;
-            else if (days <= 100) stage = DairyLactationStage.Early;
-            else if (days <= 200) stage = DairyLactationStage.Mid;
+            if (days < earlyStart.Value) stage = DairyLactationStage.Transition;
+            else if (days <= earlyEnd.Value) stage = DairyLactationStage.Early;
+            else if (days <= midEnd.Value) stage = DairyLactationStage.Mid;
             else if (days <= lactationLength.Value) stage = DairyLactationStage.Late;
             else stage = DairyLactationStage.Extended;
 
