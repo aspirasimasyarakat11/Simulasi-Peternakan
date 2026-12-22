@@ -12,15 +12,14 @@ def read_json(path: Path):
 manifest = read_json(UNITY / "Packages" / "manifest.json")
 dependencies = manifest.get("dependencies", {})
 expected = {
-    "com.livestockdynasty.core": ("../src/LD.Core", "LivestockDynasty.Core"),
-    "com.livestockdynasty.species": ("../src/LD.Species", "LivestockDynasty.Species"),
+    "com.livestockdynasty.core": ("../src/LD.Core", "LivestockDynasty.Core", "LD.Core.asmdef"),
+    "com.livestockdynasty.species": ("../src/LD.Species", "LivestockDynasty.Species", "LD.Species.asmdef"),
 }
-for package_name, (relative_path, assembly_name) in expected.items():
+for package_name, (relative_path, assembly_name, assembly_file) in expected.items():
     assert dependencies.get(package_name) == "file:" + relative_path, package_name
     package_dir = (UNITY / relative_path).resolve()
     package = read_json(package_dir / "package.json")
-    assembly = read_json(package_dir / (assembly_name.split(".")[-1] + ".asmdef")
-                         if assembly_name.endswith(".Core") else package_dir / "LD.Species.asmdef")
+    assembly = read_json(package_dir / assembly_file)
     assert package["name"] == package_name
     assert assembly["name"] == assembly_name
 
