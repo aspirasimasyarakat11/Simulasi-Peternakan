@@ -25,7 +25,7 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 ## Current status
 
-A sourced starter breed catalogue now covers all seven species (29 initial breed/line entries). It records production-purpose tags and provenance; unsupported origin regions are left unknown rather than guessed. This is a catalogue foundation, not a complete breed-specific genetic/phenotype database.
+A sourced starter breed catalogue now covers all seven species (29 initial breed/line entries). It records production-purpose tags and provenance; unsupported origin regions are left unknown rather than guessed. New-animal registration validates species/breed against this catalogue before assigning a permanent ID. This is a catalogue foundation, not a complete breed-specific genetic/phenotype database.
 
 | Species | Current implemented foundations | Status |
 |---|---|---|
