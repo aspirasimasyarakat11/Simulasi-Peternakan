@@ -57,6 +57,9 @@ namespace LivestockDynasty.Tests
             AssertParameter(registry, "chicken", "egg_incubation_days", 21);
             AssertParameter(registry, "duck", "egg_incubation_days", 28);
             AssertParameter(registry, "duck", "muscovy_egg_incubation_days", 35);
+            AssertParameter(registry, "cattle", "dairy_lactation_reference_days", 305);
+            AssertParameter(registry, "chicken", "commercial_layer_onset_days", 140);
+            AssertParameter(registry, "chicken", "backyard_layer_onset_days", 180);
         }
 
 
