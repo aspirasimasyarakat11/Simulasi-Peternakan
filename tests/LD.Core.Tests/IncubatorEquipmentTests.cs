@@ -58,3 +58,4 @@ namespace LivestockDynasty.Core.Tests
             Assert.False(equipment.CanAcceptBatch(wrongMachine));
     }
 }
+}
