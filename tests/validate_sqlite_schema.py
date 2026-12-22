@@ -103,6 +103,7 @@ def main():
          amount_decimal, currency_code, description, reference_code, balance_after_decimal)
         VALUES ('farm-1', 3, 'finance-4', 2, 3, '100', 'IDR',
                 'Negative balance', 'invoice-2', '-100')""")
+    connection.execute("INSERT INTO farms VALUES ('farm-other', 'Other Farm', '2026-12-23T00:00:00Z')")
     connection.execute("""INSERT INTO animal_production_records
         (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
          unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
@@ -111,13 +112,12 @@ def main():
     expect_integrity_error(connection, """INSERT INTO animal_production_records
         (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
          unit_code, quality_score, recorded_at_utc)
-        VALUES ('production-wrong-farm', 'farm-1', 'animal-2', 25, 1, 4, 'kg', 80,
+        VALUES ('production-wrong-farm', 'farm-other', 'animal-2', 25, 1, 4, 'kg', 80,
                 '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE animal_production_records
         SET quantity = 99 WHERE record_id = 'production-1'""")
     expect_integrity_error(connection, """DELETE FROM animal_production_records
         WHERE record_id = 'production-1'""")
-    connection.execute("INSERT INTO farms VALUES ('farm-other', 'Other Farm', '2026-12-23T00:00:00Z')")
     connection.execute("""INSERT INTO animal_condition_snapshots
         (farm_id, animal_id, simulation_hour, live_weight_kg, body_condition_score,
          health_score, hydration_score, stress_score, recorded_at_utc)
