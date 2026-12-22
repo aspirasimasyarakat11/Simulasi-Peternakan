@@ -1,6 +1,6 @@
 # Project Status — Domain Foundation 0.2
 
-Last updated: 2026-12-23 (CI snapshot refreshed)
+Last updated: 2026-12-23 (SQLite persistence foundation and lineage constraints added)
 
 ## Confirmed project decisions
 
@@ -36,17 +36,19 @@ Last updated: 2026-12-23 (CI snapshot refreshed)
 - A separate source-backed visual descriptor catalogue contains 18 breed phenotype records (coat/pattern/body/distinctive features) for procedural-rendering and art-reference use; an animal visual resolver connects registered breed identity to those descriptors and returns no fabricated profile when evidence is missing.
 - Single-currency cash ledger with categorized income/expenses, duplicate-reference protection, and overspend rejection.
 - Animal ownership ledger separates immutable identity from current farm ownership; animal sale service settles buyer/seller cash ledgers, transfers ownership with chronological and sufficient-funds validation, and can mark the animal lifecycle as Sold.
-- Flexible housing construction foundation: default-template/modified-template/freeform blueprint modes, configurable species welfare compliance (floor area, feeder access, water points, ventilation, bedding, shade), safe-capacity calculation, material/labor/design/complexity cost breakdown, and construction spending through the farm cash ledger. Housing thresholds require source metadata and population scope; species-specific numeric standards remain unseeded until validated reference profiles are added.\n- Animal market valuation accepts only time-bounded observed quotes scoped to species, breed, and market region; valuation supports per-head or measured-liveweight units and auditable named premiums/discounts, without inventing market prices.\n- Horse career ledger stores append-only official race results and derives starts, wins, top-three finishes, prize earnings, and best recorded time.\n- Animal event journal sequences append-only domain events per aggregate and delegates atomic optimistic-concurrency enforcement to the event store; a persistence adapter is still required.
+- Flexible housing construction foundation: default-template/modified-template/freeform blueprint modes, configurable species welfare compliance (floor area, feeder access, water points, ventilation, bedding, shade), safe-capacity calculation, material/labor/design/complexity cost breakdown, and construction spending through the farm cash ledger. Housing thresholds require source metadata and population scope; species-specific numeric standards remain unseeded until validated reference profiles are added.\n- Animal market valuation accepts only time-bounded observed quotes scoped to species, breed, and market region; valuation supports per-head or measured-liveweight units and auditable named premiums/discounts, without inventing market prices.\n- Horse career ledger stores append-only official race results and derives starts, wins, top-three finishes, prize earnings, and best recorded time.\n- Animal event journal sequences append-only domain events per aggregate and delegates atomic optimistic-concurrency enforcement to the event store.
+- SQLite persistence project (`LD.Persistence`) now implements animal identity/lineage repository, append-only event store with aggregate sequence checks, and world-clock snapshot storage. Database round-trip tests cover animal parentage, event replay/read, optimistic sequence conflicts, and clock accumulator/speed restoration.
+- SQLite schema CI validates all seven playable species, species-matched breed references, same-species parentage, dam/sire sex and age constraints, CHECK constraints, and event sequence uniqueness.
 
 ## Latest verified CI
 
-- Earlier verified GitHub Actions run: 51103722385 — .NET build passed; 71 tests passed, 0 failed.
+- Latest verified GitHub Actions run #357 passed: Release build succeeded; 205 tests passed, 0 failed, 0 skipped; SQLite schema validation passed. The next schema-lineage hardening run #359 is pending.
 - Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch and hatchling-creation foundations passed CI in runs 51105705229 and 51105747604. The latest telemetry-summary and chronological-reading commits are newer and require CI verification.
 
 ## Not implemented or verified yet
 
 - No Unity project or scenes have been committed.
-- No SQLite migration has been executed against a database; the adapter remains unimplemented.
+- Initial SQLite schema is executed against a disposable in-memory database in CI, and animal/event/world-clock adapters are implemented and round-trip tested. A versioned migration runner with checksum upgrades, backup/restore, and complete farm-state save/load are still open.
 - No playable vertical slice exists yet.
 - Animal blockout assets exist in a separate earlier package; they are not yet integrated here.
 - Production-quality animal meshes, rigs, animations, and PBR materials are not complete.
