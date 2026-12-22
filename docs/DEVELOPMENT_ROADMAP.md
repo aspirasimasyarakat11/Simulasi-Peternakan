@@ -11,7 +11,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
 - [x] Latest verified CI run #343: Release build clean; 204 automated tests passed
-- [ ] Persistent SQLite adapter and migrations exercised
+- [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
+- [ ] Versioned migration runner/checksum upgrades, backup/restore, and full farm-state save/load
 
 ## Milestone 1 — Genetic identity and breeding
 - [ ] Species-specific chromosome / locus definitions and validated species trait maps
@@ -63,14 +64,14 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Unity 6 LTS client and URP project
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
 - [ ] Farm UI, animal inspection, pedigree, production, and market interfaces
-- [ ] Save/load, performance profiling, accessibility, and packaging
+- [ ] Complete farm-state save/load and migration upgrades, performance profiling, accessibility, and packaging
 
 ## Current implementation limits
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
 - Mammalian gestation is kept separate from avian egg records. Individual bird egg and clutch lifecycle primitives plus profile-driven incubation duration resolution are implemented and tested; mating/fertilization, laying schedules, incubation profiles and sensor assessments, embryo inspection records, hatchling identity/genotype creation, and incubation batch foundations are implemented. Automatic embryo-stage progression, time-weighted exposure estimation, equipment fault simulation, and fully automated batch-wide hatch scheduling remain incomplete.
-- Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
+- Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, or production-ready 3D assets exist yet. SQLite adapters for animal identity, events, and world-clock snapshots now pass round-trip tests; full farm-state save/load and versioned migration upgrades remain open.
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
