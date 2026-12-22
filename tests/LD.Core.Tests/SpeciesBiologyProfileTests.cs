@@ -60,6 +60,8 @@ namespace LivestockDynasty.Tests
             AssertParameter(registry, "cattle", "dairy_lactation_reference_days", 305);
             AssertParameter(registry, "chicken", "commercial_layer_onset_days", 140);
             AssertParameter(registry, "chicken", "backyard_layer_onset_days", 180);
+            AssertParameter(registry, "chicken", "broiler_processing_age_min_weeks", 7);
+            AssertParameter(registry, "chicken", "broiler_processing_age_max_weeks", 9);
         }
 
 
