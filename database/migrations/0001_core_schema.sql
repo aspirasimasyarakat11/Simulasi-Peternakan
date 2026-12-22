@@ -73,7 +73,9 @@ CREATE TABLE IF NOT EXISTS world_clock_state (
     singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
     total_simulation_hours INTEGER NOT NULL CHECK (total_simulation_hours >= 0),
     real_time_accumulator_seconds REAL NOT NULL DEFAULT 0 CHECK (real_time_accumulator_seconds >= 0),
-    clock_model_version INTEGER NOT NULL CHECK (clock_model_version >= 1)
+    clock_model_version INTEGER NOT NULL CHECK (clock_model_version >= 1),
+    speed_multiplier REAL NOT NULL DEFAULT 1 CHECK (speed_multiplier >= 0),
+    saved_at_utc TEXT NOT NULL DEFAULT '1970-01-01T00:00:00Z'
 );
 
 INSERT OR IGNORE INTO species (species_code, display_name, is_playable, module_version) VALUES
