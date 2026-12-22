@@ -11,6 +11,7 @@ PRODUCTION_MIGRATION = ROOT / "database" / "migrations" / "0004_animal_productio
 HEALTH_MIGRATION = ROOT / "database" / "migrations" / "0005_animal_health_history.sql"
 GENETICS_MIGRATION = ROOT / "database" / "migrations" / "0006_animal_genetics.sql"
 HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.sql"
+BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprints.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -29,6 +30,7 @@ def main():
     connection.executescript(HEALTH_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(GENETICS_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(HORSE_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(BUILDING_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -181,8 +183,31 @@ def main():
         VALUES ('race-wrong-owner', 'horse-1', 'farm-other', 51, 1, 70, '100', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE horse_race_results
         SET placing = 2 WHERE race_id = 'race-1'""")
+    connection.execute("""INSERT INTO building_blueprints
+        (blueprint_id, farm_id, name, species_code, construction_mode,
+         usable_floor_area_m2, feeder_length_cm, water_access_points, ventilation_score,
+         has_dry_bedding, shade_percent, design_capacity_limit,
+         complexity_surcharge_rate, design_fee, saved_at_utc)
+        VALUES ('blueprint-1', 'farm-1', 'Dairy Barn', 'cattle', 1,
+                120, 150, 8, 75, 1, 60, 30, '0.15', '500000',
+                '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO building_blueprint_materials
+        (blueprint_id, line_index, material_code, quantity_decimal, unit_cost_decimal)
+        VALUES ('blueprint-1', 0, 'concrete', '20', '50000')""")
+    connection.execute("""INSERT INTO building_blueprint_labor
+        (blueprint_id, line_index, skill_code, hours_decimal, hourly_rate_decimal)
+        VALUES ('blueprint-1', 0, 'masonry', '12', '80000')""")
+    expect_integrity_error(connection, """UPDATE building_blueprints
+        SET design_capacity_limit = 1 WHERE blueprint_id = 'blueprint-1'""")
+    expect_integrity_error(connection, """INSERT INTO building_blueprints
+        (blueprint_id, farm_id, name, species_code, construction_mode,
+         usable_floor_area_m2, feeder_length_cm, water_access_points, ventilation_score,
+         has_dry_bedding, shade_percent, design_capacity_limit,
+         complexity_surcharge_rate, design_fee, saved_at_utc)
+        VALUES ('blueprint-bad', 'farm-1', 'Bad Species', 'bees', 0,
+                100, 100, 4, 50, 1, 50, 10, '0', '0', '2026-12-23T00:00:00Z')""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, and horse career integrity.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, and building blueprints.")
     connection.close()
 
 if __name__ == "__main__":
