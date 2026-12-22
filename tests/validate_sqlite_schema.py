@@ -9,6 +9,7 @@ FEED_MIGRATION = ROOT / "database" / "migrations" / "0002_farm_feed_stock.sql"
 FINANCE_MIGRATION = ROOT / "database" / "migrations" / "0003_farm_finance_ledger.sql"
 PRODUCTION_MIGRATION = ROOT / "database" / "migrations" / "0004_animal_production_records.sql"
 HEALTH_MIGRATION = ROOT / "database" / "migrations" / "0005_animal_health_history.sql"
+GENETICS_MIGRATION = ROOT / "database" / "migrations" / "0006_animal_genetics.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -25,6 +26,7 @@ def main():
     connection.executescript(FINANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(PRODUCTION_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(HEALTH_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(GENETICS_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -143,8 +145,24 @@ def main():
                 '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """DELETE FROM animal_health_observations
         WHERE observation_id = 'health-1'""")
+    connection.execute("""INSERT INTO animal_genotype_loci
+        (animal_id, species_code, locus_id, maternal_allele, paternal_allele, recorded_at_utc)
+        VALUES ('animal-1', 'cattle', 'coat-colour', 'black', 'red', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animal_genotype_loci
+        (animal_id, species_code, locus_id, maternal_allele, paternal_allele, recorded_at_utc)
+        VALUES ('animal-1', 'chicken', 'feather', 'A', 'B', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_genotype_loci
+        SET maternal_allele = 'white' WHERE animal_id = 'animal-1'""")
+    connection.execute("""INSERT INTO animal_genetic_evaluations
+        (animal_id, species_code, simulation_hour, trait_id, trait_value, recorded_at_utc)
+        VALUES ('animal-1', 'cattle', 40, 'milk-yield-index', 3.4, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animal_genetic_evaluations
+        (animal_id, species_code, simulation_hour, trait_id, trait_value, recorded_at_utc)
+        VALUES ('animal-1', 'chicken', 40, 'egg-yield-index', 1.2, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """DELETE FROM animal_genetic_evaluations
+        WHERE animal_id = 'animal-1' AND trait_id = 'milk-yield-index'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, finance ledger, immutable production, condition, and health history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, finance ledger, immutable production, health, and genetics.")
     connection.close()
 
 if __name__ == "__main__":
