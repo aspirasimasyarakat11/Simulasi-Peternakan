@@ -85,7 +85,7 @@ namespace LivestockDynasty.Persistence
             string currency = currencyCode.Trim().ToUpperInvariant();
             string reference = referenceCode.Trim();
             double quantityAsDouble = (double)quantity;
-            if (double.IsNaN(quantityAsDouble) || double.IsInfinity(quantityAsDouble))
+            if (double.IsNaN(quantityAsDouble) || double.IsInfinity(quantityAsDouble) || quantityAsDouble <= 0)
                 throw new ArgumentOutOfRangeException(nameof(quantity));
             decimal totalPrice = checked(quantity * unitPrice);
 
@@ -156,21 +156,6 @@ namespace LivestockDynasty.Persistence
                 await finance.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            await using (var update = connection.CreateCommand())
-            {
-                update.Transaction = (SqliteTransaction)transaction;
-                update.CommandText = @"UPDATE farm_production_lots
-                    SET quantity_available = quantity_available - $quantity
-                    WHERE farm_id = $farm AND lot_id = $lot
-                      AND quantity_available + $epsilon >= $quantity";
-                update.Parameters.AddWithValue("$quantity", quantityAsDouble);
-                update.Parameters.AddWithValue("$farm", farm);
-                update.Parameters.AddWithValue("$lot", lot);
-                update.Parameters.AddWithValue("$epsilon", Epsilon);
-                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-                    throw new InvalidOperationException("Production lot stock changed during sale.");
-            }
-
             await using (var sale = connection.CreateCommand())
             {
                 sale.Transaction = (SqliteTransaction)transaction;
@@ -197,6 +182,31 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return new PersistedProductionLotSale(saleId, farm, lot, soldAt, quantity,
                 unitPrice, totalPrice, currency, reference, financeId);
+        }
+
+        public async Task<IReadOnlyList<PersistedProductionLotSale>> ReadSalesByLotAsync(
+            string farmId, string lotId, CancellationToken cancellationToken = default)
+        {
+            ValidateIds(farmId, lotId);
+            var sales = new List<PersistedProductionLotSale>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT sale_id, simulation_hour, quantity_sold,
+                unit_price_decimal, total_price_decimal, currency_code, reference_code,
+                finance_transaction_id FROM farm_production_lot_sales
+                WHERE farm_id = $farm AND lot_id = $lot
+                ORDER BY simulation_hour, sale_id";
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            command.Parameters.AddWithValue("$lot", lotId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                sales.Add(new PersistedProductionLotSale(Guid.Parse(reader.GetString(0)),
+                    farmId.Trim(), lotId.Trim(), new SimulationTime(reader.GetInt64(1)),
+                    (decimal)reader.GetDouble(2),
+                    decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
+                    decimal.Parse(reader.GetString(4), CultureInfo.InvariantCulture),
+                    reader.GetString(5), reader.GetString(6), Guid.Parse(reader.GetString(7))));
+            return sales.AsReadOnly();
         }
 
         private static void ValidateIds(string farmId, string lotId)
