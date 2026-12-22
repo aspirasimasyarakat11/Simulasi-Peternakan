@@ -162,7 +162,7 @@ namespace LivestockDynasty.Tests
                 race, entrants, ledger, new SimulationTime(24));
 
             Assert.Equal(150000m, ledger.Balance);
-            Assert.Equal(2, ledger.Transactions.Count);
+            Assert.Equal(3, ledger.Transactions.Count);
             Assert.Equal(35000m, results[0].PrizeMoney);
             Assert.Equal(15000m, results[1].PrizeMoney);
         }
