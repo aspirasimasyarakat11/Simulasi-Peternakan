@@ -21,18 +21,12 @@ namespace LivestockDynasty.Species
         {
             var registry = new SpeciesBiologyProfileRegistry();
             registry.Register(CattleBeefBiologyProfileFactory.Create());
-            registry.Register(CreateProfile("goat", 150, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "General goat reference average; breed and management variation expected."));
-            registry.Register(CreateProfile("sheep", 150, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "General sheep reference average; breed variation expected."));
-            registry.Register(CreateProfile("pig", 114, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "Swine reference average."));
-            registry.Register(CreateProfile("horse", 340, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "Horse reference average; mare and breed variation expected."));
-            registry.Register(CreateProfile("chicken", 21, MsdTitle, MsdUri, "MSD Veterinary Manual; authored by Harry W. Momont, DVM, PhD, and reviewed by Joyce Carnevale, DVM, DABVP", BiologicalEvidenceGrade.IndustryReference, "Domestic chicken egg incubation reference."));
-            var duck = CreateProfile("duck", 28, MsdTitle, MsdUri, "MSD Veterinary Manual; authored by Harry W. Momont, DVM, PhD, and reviewed by Joyce Carnevale, DVM, DABVP", BiologicalEvidenceGrade.IndustryReference, "Domestic duck reference; Muscovy is a separate incubation variant.");
-            duck.AddParameter(new SpeciesBiologyParameter("muscovy_egg_incubation_days", 35, "day",
-                MsdTitle, MsdUri,
-                "MSD Veterinary Manual; authored by Harry W. Momont, DVM, PhD, and reviewed by Joyce Carnevale, DVM, DABVP",
-                BiologicalEvidenceGrade.IndustryReference, "Muscovy duck (Cairina moschata)",
-                "Species-specific incubation variant; do not apply to all domestic duck breeds."));
-            registry.Register(duck);
+            registry.Register(ChickenBiologyProfileFactory.Create());
+            registry.Register(GoatBiologyProfileFactory.Create());
+            registry.Register(SheepBiologyProfileFactory.Create());
+            registry.Register(PigBiologyProfileFactory.Create());
+            registry.Register(DuckBiologyProfileFactory.Create());
+            registry.Register(HorseBiologyProfileFactory.Create());
             return registry;
         }
 
