@@ -83,10 +83,33 @@ namespace LivestockDynasty.Species
                 "Journal of Dairy Science / USDA AIPL database",
                 "US Holstein cows, third and greater parity, 305-day lactations, calvings 1997–2003",
                 "Observed mean day of peak yield.");
+            AddHolsteinInterval(profile, "holstein_parity1_yield_51_99_kg", 31.0, "first parity", "51–99");
+            AddHolsteinInterval(profile, "holstein_parity1_yield_100_149_kg", 33.6, "first parity", "100–149");
+            AddHolsteinInterval(profile, "holstein_parity1_yield_150_199_kg", 33.2, "first parity", "150–199");
+            AddHolsteinInterval(profile, "holstein_parity1_yield_200_249_kg", 32.1, "first parity", "200–249");
+            AddHolsteinInterval(profile, "holstein_parity1_yield_250_305_kg", 30.9, "first parity", "250–305");
+            AddHolsteinInterval(profile, "holstein_parity2plus_yield_51_99_kg", 41.8, "second and later parity", "51–99");
+            AddHolsteinInterval(profile, "holstein_parity2plus_yield_100_149_kg", 42.4, "second and later parity", "100–149");
+            AddHolsteinInterval(profile, "holstein_parity2plus_yield_150_199_kg", 39.1, "second and later parity", "150–199");
+            AddHolsteinInterval(profile, "holstein_parity2plus_yield_200_249_kg", 35.7, "second and later parity", "200–249");
+            AddHolsteinInterval(profile, "holstein_parity2plus_yield_250_305_kg", 32.2, "second and later parity", "250–305");
 
             return profile;
         }
 
+
+
+        private static void AddHolsteinInterval(SpeciesBiologyProfile profile, string code,
+            double value, string parityScope, string dayRange)
+        {
+            profile.AddParameter(new SpeciesBiologyParameter(code, value, "kg/day",
+                "Average test-day milk yields for Holstein cows by parity and 50-day interval",
+                "https://www.aipl.arsusda.gov/publish/jds/2012/95_4041.pdf",
+                "Journal of Dairy Science / USDA AIPL database",
+                BiologicalEvidenceGrade.PeerReviewed,
+                "US Holstein cows, " + parityScope + ", DIM " + dayRange + ", 305-day lactations",
+                "Mean test-day yield for the reported interval; population benchmark, not an individual daily curve or Indonesian target."));
+        }
 
         private static void AddPeerReviewed(SpeciesBiologyProfile profile, string code,
             double value, string unit, string title, string uri, string publisher,
