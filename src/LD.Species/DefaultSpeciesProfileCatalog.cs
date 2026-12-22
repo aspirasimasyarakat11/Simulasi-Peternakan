@@ -20,7 +20,7 @@ namespace LivestockDynasty.Species
         public static SpeciesBiologyProfileRegistry CreateReferenceSeededRegistry()
         {
             var registry = new SpeciesBiologyProfileRegistry();
-            registry.Register(CreateProfile("cattle", 283, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "Beef cattle reference average; breed and parity variation expected."));
+            registry.Register(CattleBeefBiologyProfileFactory.Create());
             registry.Register(CreateProfile("goat", 150, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "General goat reference average; breed and management variation expected."));
             registry.Register(CreateProfile("sheep", 150, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "General sheep reference average; breed variation expected."));
             registry.Register(CreateProfile("pig", 114, NmsuTitle, NmsuUri, "New Mexico State University Cooperative Extension", BiologicalEvidenceGrade.GovernmentOrUniversity, "Swine reference average."));
