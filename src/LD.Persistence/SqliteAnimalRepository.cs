@@ -33,7 +33,10 @@ namespace LivestockDynasty.Persistence
             var animals = new List<AnimalIdentity>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = SelectSql + " WHERE farm_id = $farm ORDER BY birth_hour, animal_id";
+            command.CommandText = SelectSql + @" WHERE EXISTS (
+                SELECT 1 FROM animal_current_ownership ownership
+                WHERE ownership.animal_id = animals.animal_id AND ownership.farm_id = $farm
+            ) ORDER BY birth_hour, animal_id";
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -45,20 +48,35 @@ namespace LivestockDynasty.Persistence
         {
             if (animal == null) throw new ArgumentNullException(nameof(animal));
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            await using var command = connection.CreateCommand();
-            command.CommandText = @"INSERT INTO animals
-                (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
-                VALUES ($id, $species, $breed, $farm, $sex, $birth, $dam, $sire, $created)";
-            command.Parameters.AddWithValue("$id", animal.Id.ToString());
-            command.Parameters.AddWithValue("$species", animal.SpeciesCode);
-            command.Parameters.AddWithValue("$breed", animal.BreedId);
-            command.Parameters.AddWithValue("$farm", animal.FarmId);
-            command.Parameters.AddWithValue("$sex", (int)animal.Sex);
-            command.Parameters.AddWithValue("$birth", animal.BirthTime.TotalHours);
-            command.Parameters.AddWithValue("$dam", animal.DamId.HasValue ? animal.DamId.Value.ToString() : (object)DBNull.Value);
-            command.Parameters.AddWithValue("$sire", animal.SireId.HasValue ? animal.SireId.Value.ToString() : (object)DBNull.Value);
-            command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
-            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = (SqliteTransaction)transaction;
+                command.CommandText = @"INSERT INTO animals
+                    (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
+                    VALUES ($id, $species, $breed, $farm, $sex, $birth, $dam, $sire, $created)";
+                command.Parameters.AddWithValue("$id", animal.Id.ToString());
+                command.Parameters.AddWithValue("$species", animal.SpeciesCode);
+                command.Parameters.AddWithValue("$breed", animal.BreedId);
+                command.Parameters.AddWithValue("$farm", animal.FarmId);
+                command.Parameters.AddWithValue("$sex", (int)animal.Sex);
+                command.Parameters.AddWithValue("$birth", animal.BirthTime.TotalHours);
+                command.Parameters.AddWithValue("$dam", animal.DamId.HasValue ? animal.DamId.Value.ToString() : (object)DBNull.Value);
+                command.Parameters.AddWithValue("$sire", animal.SireId.HasValue ? animal.SireId.Value.ToString() : (object)DBNull.Value);
+                command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+                await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var ownership = connection.CreateCommand())
+            {
+                ownership.Transaction = (SqliteTransaction)transaction;
+                ownership.CommandText = @"INSERT INTO animal_current_ownership (animal_id, farm_id)
+                    VALUES ($animal, $farm)";
+                ownership.Parameters.AddWithValue("$animal", animal.Id.ToString());
+                ownership.Parameters.AddWithValue("$farm", animal.FarmId);
+                await ownership.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<bool> ExistsAsync(AnimalId animalId, CancellationToken cancellationToken = default)
