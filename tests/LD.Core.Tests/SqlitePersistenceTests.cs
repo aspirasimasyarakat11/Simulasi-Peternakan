@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
 using LivestockDynasty.Persistence;
+using LivestockDynasty.Species;
 using Xunit;
 
 namespace LivestockDynasty.Tests
@@ -32,8 +33,10 @@ namespace LivestockDynasty.Tests
                 var healthMigration = new SqliteMigration("0005_animal_health_history", healthSchema);
                 var geneticsSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0006_animal_genetics.sql"));
                 var geneticsMigration = new SqliteMigration("0006_animal_genetics", geneticsSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration };
-                Assert.Equal(6, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var horseSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0007_horse_career_results.sql"));
+                var horseMigration = new SqliteMigration("0007_horse_career_results", horseSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration };
+                Assert.Equal(7, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -47,7 +50,11 @@ namespace LivestockDynasty.Tests
                         INSERT INTO farms (farm_id, farm_name, created_at_utc)
                         VALUES ('farm-other', 'Other Farm', '2026-12-23T00:00:00Z');
                         INSERT INTO breeds (breed_id, species_code, display_name)
-                        VALUES ('bali-test', 'cattle', 'Bali Test');";
+                        VALUES ('bali-test', 'cattle', 'Bali Test');
+                        INSERT INTO breeds (breed_id, species_code, display_name)
+                        VALUES ('thoroughbred-test', 'horse', 'Thoroughbred Test');
+                        INSERT INTO breeds (breed_id, species_code, display_name)
+                        VALUES ('quarter-horse-test', 'horse', 'Quarter Horse Test');";
                     await seed.ExecuteNonQueryAsync();
                 }
 
@@ -222,6 +229,42 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1400, evaluations[0].EvaluatedAt.TotalHours);
                 Assert.Equal(3.4, evaluations[0].Evaluation.TraitValues["milk-yield-index"], 6);
                 Assert.Equal(1.2, evaluations[0].Evaluation.TraitValues["fertility-index"], 6);
+
+                var horse1 = new AnimalIdentity(AnimalId.NewId(), "horse", "thoroughbred-test",
+                    "farm-test", AnimalSex.Male, new SimulationTime(200));
+                var horse2 = new AnimalIdentity(AnimalId.NewId(), "horse", "quarter-horse-test",
+                    "farm-test", AnimalSex.Female, new SimulationTime(220));
+                await animals.AddAsync(horse1);
+                await animals.AddAsync(horse2);
+                var raceDefinition = new HorseRaceDefinition(Guid.NewGuid(), 1200,
+                    HorseRaceDistanceCategory.Sprint, 50, 50, 1000m, new[] { 60m, 30m });
+                var raceResults = new HorseRaceSimulationService().Run(raceDefinition, new[]
+                {
+                    new HorseRaceEntrant(horse1, AnimalLifecycleStatus.Alive, 92, 91, 18),
+                    new HorseRaceEntrant(horse2, AnimalLifecycleStatus.Alive, 90, 88, 15)
+                });
+                var horseCareerStore = new SqliteHorseCareerStore(database);
+                foreach (var raceResult in raceResults)
+                    await horseCareerStore.AppendResultAsync("farm-test", raceResult.RaceId,
+                        raceResult.HorseId, new SimulationTime(1600), raceResult.Placing,
+                        raceResult.FinishTimeSeconds, raceResult.PrizeMoney);
+                var horseHistory = await horseCareerStore.ReadByHorseAsync(horse1.Id);
+                Assert.Single(horseHistory);
+                Assert.Equal(1, horseHistory[0].Placing);
+                Assert.Equal(600m, horseHistory[0].PrizeMoney);
+                var horseSummary = await horseCareerStore.GetCareerSummaryAsync(horse1.Id);
+                Assert.NotNull(horseSummary);
+                Assert.Equal(1, horseSummary.Starts);
+                Assert.Equal(1, horseSummary.Wins);
+                Assert.Equal(1, horseSummary.TopThreeFinishes);
+                Assert.Equal(600m, horseSummary.CareerPrizeMoney);
+                Assert.Equal(horseHistory[0].FinishTimeSeconds, horseSummary.BestFinishTimeSeconds);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    horseCareerStore.AppendResultAsync("farm-test", raceDefinition.RaceId,
+                        horse1.Id, new SimulationTime(1600), 1, 66.67, 600m));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    horseCareerStore.AppendResultAsync("farm-other", Guid.NewGuid(), horse1.Id,
+                        new SimulationTime(1610), 1, 66.5, 500m));
 
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
