@@ -1,6 +1,6 @@
 # Project Status — Domain Foundation 0.2
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23 (CI snapshot refreshed)
 
 ## Confirmed project decisions
 
