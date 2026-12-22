@@ -55,7 +55,7 @@ namespace LivestockDynasty.Tests
         public void DoesNotCreateTransactionWhenThereIsNoNewUsage()
         {
             var equipment = CreateEquipment();
-            var ledger = new FarmFinanceLedger("IDR", 1000m, default);
+            var ledger = new FarmFinanceLedger("IDR", 0m, default);
             var result = new IncubatorEnergyCostingService().Bill(
                 equipment, ledger, default, 0, 1500m, "zero-usage");
 
