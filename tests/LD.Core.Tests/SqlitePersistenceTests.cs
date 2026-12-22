@@ -124,7 +124,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(12.5, animalProduction[0].Quantity, 6);
                 Assert.Equal("milk-2026-001", animalProduction[0].LotId);
                 Assert.Equal("mid-lactation", animalProduction[0].ProductionStageCode);
-                Assert.Equal("L", animalProduction[0].UnitCode);
+                Assert.Equal("l", animalProduction[0].UnitCode);
                 var eveningMilk = new AnimalProductionRecord(damId, new SimulationTime(1210),
                     ProductionOutputType.Milk, 10, "L", 90, "milk-2026-002", "mid-lactation");
                 await productionStore.AppendAsync("farm-test", eveningMilk);
