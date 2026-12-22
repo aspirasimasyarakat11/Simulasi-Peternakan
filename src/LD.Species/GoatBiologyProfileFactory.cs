@@ -10,6 +10,7 @@ namespace LivestockDynasty.Species
         {
             var profile = new SpeciesBiologyProfile("goat", 1,
                 "reference-seeded-goat-gestation-needs-breed-and-system-validation");
+            Add(profile, "gestation_duration_average_days", 150, "day", "Legacy average alias; breed and management variation expected. The sourced range is 148–152 days.");
             Add(profile, "gestation_min_days", 148, "day", "Goats; Penn State Extension reports 148–152 days.");
             Add(profile, "gestation_average_days", 150, "day", "Reference midpoint of reported 148–152 day range; not a breed constant.");
             Add(profile, "gestation_max_days", 152, "day", "Goats; Penn State Extension reports 148–152 days.");
