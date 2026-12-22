@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
@@ -122,17 +121,25 @@ namespace LivestockDynasty.Persistence
             await using (var query = connection.CreateCommand())
             {
                 query.Transaction = (SqliteTransaction)transaction;
-                query.CommandText = @"SELECT staff_id, display_name, daily_wage_decimal
+                query.CommandText = @"SELECT staff_id, display_name, daily_wage_decimal, hired_hour, last_paid_hour
                     FROM farm_staff_members WHERE farm_id = $farm AND is_active = 1
-                      AND hired_hour <= $hour
+                      AND hired_hour < $hour
                       AND (last_paid_hour IS NULL OR last_paid_hour < $hour)
                     ORDER BY staff_id";
                 query.Parameters.AddWithValue("$farm", farm);
                 query.Parameters.AddWithValue("$hour", paidAt.TotalHours);
                 await using var reader = await query.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    eligible.Add(new PayrollCandidate(Guid.Parse(reader.GetString(0)), reader.GetString(1),
-                        decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture)));
+                    {
+                    long hiredHour = reader.GetInt64(3);
+                    long elapsedDays = (paidAt.TotalHours - hiredHour) / 24;
+                    long alreadyPaidDays = reader.IsDBNull(4) ? 0 : (reader.GetInt64(4) - hiredHour) / 24;
+                    long owedDays = elapsedDays - alreadyPaidDays;
+                    if (owedDays > 0)
+                        eligible.Add(new PayrollCandidate(Guid.Parse(reader.GetString(0)), reader.GetString(1),
+                            decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
+                            checked((int)owedDays)));
+                }
             }
             if (eligible.Count == 0)
                 throw new InvalidOperationException("There are no unpaid active staff members for this day.");
@@ -164,9 +171,10 @@ namespace LivestockDynasty.Persistence
             var payroll = new List<PersistedStaffPayrollEntry>(eligible.Count);
             foreach (var staff in eligible)
             {
-                if (staff.DailyWage > balance)
+                decimal amount = checked(staff.DailyWage * staff.DaysPaid);
+                if (amount > balance)
                     throw new InvalidOperationException("Insufficient farm funds to pay all staff; payroll was rolled back.");
-                balance = checked(balance - staff.DailyWage);
+                balance = checked(balance - amount);
                 sequence++;
                 Guid financeId = Guid.NewGuid();
                 Guid payrollId = Guid.NewGuid();
@@ -185,7 +193,7 @@ namespace LivestockDynasty.Persistence
                     finance.Parameters.AddWithValue("$id", financeId.ToString("D"));
                     finance.Parameters.AddWithValue("$hour", paidAt.TotalHours);
                     finance.Parameters.AddWithValue("$type", (int)FinanceTransactionType.StaffWages);
-                    finance.Parameters.AddWithValue("$amount", staff.DailyWage.ToString(CultureInfo.InvariantCulture));
+                    finance.Parameters.AddWithValue("$amount", amount.ToString(CultureInfo.InvariantCulture));
                     finance.Parameters.AddWithValue("$currency", currency);
                     finance.Parameters.AddWithValue("$description", "Daily wages: " + staff.DisplayName);
                     finance.Parameters.AddWithValue("$reference", staffReference);
@@ -197,14 +205,15 @@ namespace LivestockDynasty.Persistence
                 {
                     entry.Transaction = (SqliteTransaction)transaction;
                     entry.CommandText = @"INSERT INTO farm_staff_payroll
-                        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal,
+                        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal, days_paid,
                          currency_code, finance_transaction_id, reference_code, recorded_at_utc)
-                        VALUES ($id, $staff, $farm, $hour, $amount, $currency, $finance, $reference, $created)";
+                        VALUES ($id, $staff, $farm, $hour, $amount, $days, $currency, $finance, $reference, $created)";
                     entry.Parameters.AddWithValue("$id", payrollId.ToString("D"));
                     entry.Parameters.AddWithValue("$staff", staff.StaffId.ToString("D"));
                     entry.Parameters.AddWithValue("$farm", farm);
                     entry.Parameters.AddWithValue("$hour", paidAt.TotalHours);
-                    entry.Parameters.AddWithValue("$amount", staff.DailyWage.ToString(CultureInfo.InvariantCulture));
+                    entry.Parameters.AddWithValue("$amount", amount.ToString(CultureInfo.InvariantCulture));
+                    entry.Parameters.AddWithValue("$days", staff.DaysPaid);
                     entry.Parameters.AddWithValue("$currency", currency);
                     entry.Parameters.AddWithValue("$finance", financeId.ToString("D"));
                     entry.Parameters.AddWithValue("$reference", staffReference);
@@ -213,7 +222,7 @@ namespace LivestockDynasty.Persistence
                 }
 
                 payroll.Add(new PersistedStaffPayrollEntry(payrollId, staff.StaffId, farm,
-                    paidAt.TotalHours, staff.DailyWage, currency, financeId, staffReference));
+                    paidAt.TotalHours, amount, staff.DaysPaid, currency, financeId, staffReference));
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -226,7 +235,7 @@ namespace LivestockDynasty.Persistence
             var entries = new List<PersistedStaffPayrollEntry>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = @"SELECT payroll_id, farm_id, paid_at_hour, amount_decimal,
+            command.CommandText = @"SELECT payroll_id, farm_id, paid_at_hour, amount_decimal, days_paid,
                 currency_code, finance_transaction_id, reference_code
                 FROM farm_staff_payroll WHERE staff_id = $staff ORDER BY paid_at_hour";
             command.Parameters.AddWithValue("$staff", staffId.ToString("D"));
@@ -234,9 +243,27 @@ namespace LivestockDynasty.Persistence
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 entries.Add(new PersistedStaffPayrollEntry(Guid.Parse(reader.GetString(0)), staffId,
                     reader.GetString(1), reader.GetInt64(2),
-                    decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
-                    reader.GetString(4), Guid.Parse(reader.GetString(5)), reader.GetString(6)));
+                    decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), reader.GetInt32(4),
+                    reader.GetString(5), Guid.Parse(reader.GetString(6)), reader.GetString(7)));
             return entries.AsReadOnly();
+        }
+
+        public async Task<IReadOnlyList<PersistedStaffContractEvent>> ReadHistoryAsync(
+            Guid staffId, CancellationToken cancellationToken = default)
+        {
+            var events = new List<PersistedStaffContractEvent>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT simulation_hour, role_code, skill_level,
+                daily_wage_decimal, is_active, notes FROM farm_staff_history
+                WHERE staff_id = $staff ORDER BY simulation_hour";
+            command.Parameters.AddWithValue("$staff", staffId.ToString("D"));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                events.Add(new PersistedStaffContractEvent(reader.GetInt64(0), reader.GetString(1),
+                    reader.GetDouble(2), decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
+                    reader.GetInt32(4) == 1, reader.IsDBNull(5) ? null : reader.GetString(5)));
+            return events.AsReadOnly();
         }
 
         private sealed class PayrollCandidate
@@ -244,12 +271,14 @@ namespace LivestockDynasty.Persistence
             public Guid StaffId { get; }
             public string DisplayName { get; }
             public decimal DailyWage { get; }
+            public int DaysPaid { get; }
 
-            public PayrollCandidate(Guid staffId, string displayName, decimal dailyWage)
+            public PayrollCandidate(Guid staffId, string displayName, decimal dailyWage, int daysPaid)
             {
                 StaffId = staffId;
                 DisplayName = displayName;
                 DailyWage = dailyWage;
+                DaysPaid = daysPaid;
             }
         }
     }
