@@ -11,9 +11,12 @@ namespace LivestockDynasty.Species
         public long MaximumAgeDays { get; }
         public double MeanWeightKg { get; }
         public double? StandardDeviationKg { get; }
+        public double? MeanWithersHeightCm { get; }
+        public double? StandardDeviationWithersHeightCm { get; }
 
         public AgeBandGrowthPoint(long minimumAgeDays, long maximumAgeDays,
-            double meanWeightKg, double? standardDeviationKg = null)
+            double meanWeightKg, double? standardDeviationKg = null,
+            double? meanWithersHeightCm = null, double? standardDeviationWithersHeightCm = null)
         {
             if (minimumAgeDays < 0 || maximumAgeDays < minimumAgeDays)
                 throw new ArgumentOutOfRangeException(nameof(minimumAgeDays));
@@ -23,10 +26,20 @@ namespace LivestockDynasty.Species
                 (double.IsNaN(standardDeviationKg.Value) || double.IsInfinity(standardDeviationKg.Value) ||
                  standardDeviationKg.Value < 0))
                 throw new ArgumentOutOfRangeException(nameof(standardDeviationKg));
+            if (meanWithersHeightCm.HasValue &&
+                (double.IsNaN(meanWithersHeightCm.Value) || double.IsInfinity(meanWithersHeightCm.Value) ||
+                 meanWithersHeightCm.Value <= 0))
+                throw new ArgumentOutOfRangeException(nameof(meanWithersHeightCm));
+            if (standardDeviationWithersHeightCm.HasValue &&
+                (!meanWithersHeightCm.HasValue || double.IsNaN(standardDeviationWithersHeightCm.Value) ||
+                 double.IsInfinity(standardDeviationWithersHeightCm.Value) || standardDeviationWithersHeightCm.Value < 0))
+                throw new ArgumentOutOfRangeException(nameof(standardDeviationWithersHeightCm));
             MinimumAgeDays = minimumAgeDays;
             MaximumAgeDays = maximumAgeDays;
             MeanWeightKg = meanWeightKg;
             StandardDeviationKg = standardDeviationKg;
+            MeanWithersHeightCm = meanWithersHeightCm;
+            StandardDeviationWithersHeightCm = standardDeviationWithersHeightCm;
         }
     }
 
@@ -144,5 +157,43 @@ namespace LivestockDynasty.Species
                 "Garut sheep; reported mean live weight at 6, 9, and 12 months in the cited study. Not a universal breed curve.",
                 BiologicalEvidenceGrade.PeerReviewed);
         }
+
+    /// <summary>
+    /// Thoroughbred foal body-weight and withers-height benchmarks from a 119-foal
+    /// Brazilian population study. These are age-band references, not individual growth guarantees.
+    /// </summary>
+    public static class ThoroughbredGrowthReferenceFactory
+    {
+        private const string SourceTitle = "Body Development from Birth to 18 Months of Age of Thoroughbred Foals in Brazil";
+        private const string SourceUri = "https://doi.org/10.26502/ijpaes.202110";
+        private const string SourcePublisher = "International Journal of Plant, Animal and Environmental Sciences, 11(3), 352–362 (2021)";
+        private const string PopulationScope = "119 Thoroughbred foals (60 colts, 59 fillies) from one farm in São José dos Pinhais, Paraná, Brazil; five generations, 2008–2012; first 24 hours, 6, 12 and 18 months.";
+
+        public static AgeBandGrowthReference Create(AnimalSex sex)
+        {
+            if (sex != AnimalSex.Male && sex != AnimalSex.Female)
+                throw new ArgumentOutOfRangeException(nameof(sex));
+            bool male = sex == AnimalSex.Male;
+            var points = male
+                ? new[]
+                {
+                    new AgeBandGrowthPoint(0, 0, 53.8, 5.9, 102.2, 3.4),
+                    new AgeBandGrowthPoint(183, 183, 243.8, 20.7, 135.8, 3.6),
+                    new AgeBandGrowthPoint(365, 365, 337.2, 19.2, 146.5, 2.8),
+                    new AgeBandGrowthPoint(548, 548, 432.7, 22.2, 154.2, 3.2)
+                }
+                : new[]
+                {
+                    new AgeBandGrowthPoint(0, 0, 56.6, 5.6, 103.6, 2.4),
+                    new AgeBandGrowthPoint(183, 183, 248.2, 18.3, 136.4, 2.7),
+                    new AgeBandGrowthPoint(365, 365, 343.6, 19.8, 147.6, 2.8),
+                    new AgeBandGrowthPoint(548, 548, 445.5, 30.8, 155.5, 3.1)
+                };
+
+            return new AgeBandGrowthReference("horse", "thoroughbred",
+                male ? "Colts" : "Fillies", points, SourceTitle, SourceUri,
+                SourcePublisher, PopulationScope, BiologicalEvidenceGrade.PeerReviewed);
+        }
+    }
     }
 }
