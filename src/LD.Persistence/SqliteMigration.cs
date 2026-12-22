@@ -20,7 +20,8 @@ namespace LivestockDynasty.Persistence
             MigrationId = migrationId.Trim();
             Sql = sql;
             using (var sha = SHA256.Create())
-                Checksum = Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(sql)));
+                Checksum = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(sql)))
+                    .Replace("-", string.Empty);
         }
     }
 }
