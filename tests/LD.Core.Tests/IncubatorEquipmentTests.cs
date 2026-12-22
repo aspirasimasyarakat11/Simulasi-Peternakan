@@ -11,7 +11,7 @@ namespace LivestockDynasty.Core.Tests
             var equipment = new IncubatorEquipment("INC-01", 48, 120, 100, 90, new SimulationTime(0));
             equipment.Start(new SimulationTime(0));
             equipment.Stop(new SimulationTime(10));
-            Assert.Equal(10, equipment.OperatingHoursSinceMaintenance);
+            Assert.Equal(10L, equipment.OperatingHoursSinceMaintenance);
             Assert.Equal(1.2, equipment.EstimatedEnergyKwh, 8);
             Assert.Equal(IncubatorEquipmentStatus.Offline, equipment.Status);
         }
@@ -24,7 +24,7 @@ namespace LivestockDynasty.Core.Tests
             equipment.RecordPowerAvailability(new SimulationTime(4), false);
             equipment.RecordPowerAvailability(new SimulationTime(9), true);
             equipment.Stop(new SimulationTime(12));
-            Assert.Equal(7, equipment.OperatingHoursSinceMaintenance);
+            Assert.Equal(7L, equipment.OperatingHoursSinceMaintenance);
             Assert.Equal(0.7, equipment.EstimatedEnergyKwh, 8);
         }
 
