@@ -19,5 +19,6 @@
     <ProjectReference Include="../../src/LD.Persistence/LD.Persistence.csproj" />
     <None Include="../../database/migrations/0001_core_schema.sql" Link="0001_core_schema.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0002_farm_feed_stock.sql" Link="0002_farm_feed_stock.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0003_farm_finance_ledger.sql" Link="0003_farm_finance_ledger.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
