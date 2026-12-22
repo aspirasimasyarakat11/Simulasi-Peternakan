@@ -46,6 +46,20 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void StopsCatchUpWhenConditionObservationCannotCoverTheNextScheduledEvent()
+        {
+            var bird = Bird();
+            var schedule = new AvianLayingSchedule(bird.Id, "chicken", new SimulationTime(240));
+            var clutch = new AvianEggClutch(Guid.NewGuid(), bird.Id, "chicken", new SimulationTime(240));
+            var result = new AvianLayingService().ProcessDue(bird, AnimalLifecycleStatus.Alive,
+                Condition(), Profile(), schedule, clutch, new SimulationTime(400), 20);
+
+            Assert.Equal(3, result.EggsLaid.Count);
+            Assert.True(result.HasMoreDueAttempts);
+            Assert.Equal(new SimulationTime(312), schedule.NextLayAt);
+        }
+
+        [Fact]
         public void RejectsMaleAndNonAvianSpecies()
         {
             var male = Bird("chicken", AnimalSex.Male);
@@ -68,7 +82,7 @@ namespace LivestockDynasty.Tests
             var schedule = new AvianLayingSchedule(bird.Id, "chicken", new SimulationTime(240));
             var clutch = new AvianEggClutch(Guid.NewGuid(), bird.Id, "chicken", new SimulationTime(240));
             var result = new AvianLayingService().ProcessDue(bird, AnimalLifecycleStatus.Alive,
-                Condition(observedAt: 480), Profile(), schedule, clutch, new SimulationTime(480), 2);
+                Condition(), Profile(), schedule, clutch, new SimulationTime(480), 2);
 
             Assert.Equal(2, result.EggsLaid.Count);
             Assert.True(result.HasMoreDueAttempts);
