@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(29, catalog.Count);
+            Assert.Equal(42, catalog.Count);
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
@@ -40,6 +40,23 @@ namespace LivestockDynasty.Tests
             Assert.False(catalog.TryGet("cattle", "thoroughbred", out _));
             Assert.True(catalog.TryGet("duck", "alabio", out var alabio));
             Assert.Equal("Indonesia", alabio.OriginRegion);
+        }
+
+
+        [Fact]
+        public void IndonesianLocalBreedsAreIncludedAsDistinctCatalogueEntries()
+        {
+            var catalog = DefaultLivestockBreedCatalog.Create();
+            Assert.True(catalog.TryGet("cattle", "bali", out var bali));
+            Assert.Contains("native-genetic-resource", bali.ProductionPurposes);
+            Assert.True(catalog.TryGet("chicken", "kub-1", out var kub));
+            Assert.Contains("dual-purpose", kub.ProductionPurposes);
+            Assert.True(catalog.TryGet("goat", "peranakan-etawah", out var pe));
+            Assert.Contains("dairy", pe.ProductionPurposes);
+            Assert.True(catalog.TryGet("sheep", "garut", out var garut));
+            Assert.Equal("Indonesia (West Java)", garut.OriginRegion);
+            Assert.True(catalog.TryGet("duck", "mojosari", out var mojosari));
+            Assert.Contains("egg", mojosari.ProductionPurposes);
         }
 
         [Fact]
