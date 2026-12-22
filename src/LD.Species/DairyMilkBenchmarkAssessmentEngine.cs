@@ -70,6 +70,57 @@ namespace LivestockDynasty.Species
                 yieldCode = "holstein_parity3plus_peak_yield_kg";
                 scope = "US Holstein third and greater parity, 305-day lactations, calvings 1997–2003";
             }
+
+            else if (lactationNumber == 1 && dayInMilk >= 51 && dayInMilk <= 99)
+            {
+                yieldCode = "holstein_parity1_yield_51_99_kg";
+                scope = "US Holstein first parity, DIM 51–99 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber == 1 && dayInMilk >= 100 && dayInMilk <= 149)
+            {
+                yieldCode = "holstein_parity1_yield_100_149_kg";
+                scope = "US Holstein first parity, DIM 100–149 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber == 1 && dayInMilk >= 150 && dayInMilk <= 199)
+            {
+                yieldCode = "holstein_parity1_yield_150_199_kg";
+                scope = "US Holstein first parity, DIM 150–199 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber == 1 && dayInMilk >= 200 && dayInMilk <= 249)
+            {
+                yieldCode = "holstein_parity1_yield_200_249_kg";
+                scope = "US Holstein first parity, DIM 200–249 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber == 1 && dayInMilk >= 250 && dayInMilk <= 305)
+            {
+                yieldCode = "holstein_parity1_yield_250_305_kg";
+                scope = "US Holstein first parity, DIM 250–305 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber >= 2 && dayInMilk >= 51 && dayInMilk <= 99)
+            {
+                yieldCode = "holstein_parity2plus_yield_51_99_kg";
+                scope = "US Holstein second and later parity, DIM 51–99 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber >= 2 && dayInMilk >= 100 && dayInMilk <= 149)
+            {
+                yieldCode = "holstein_parity2plus_yield_100_149_kg";
+                scope = "US Holstein second and later parity, DIM 100–149 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber >= 2 && dayInMilk >= 150 && dayInMilk <= 199)
+            {
+                yieldCode = "holstein_parity2plus_yield_150_199_kg";
+                scope = "US Holstein second and later parity, DIM 150–199 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber >= 2 && dayInMilk >= 200 && dayInMilk <= 249)
+            {
+                yieldCode = "holstein_parity2plus_yield_200_249_kg";
+                scope = "US Holstein second and later parity, DIM 200–249 interval mean, USDA AIPL/JDS 2012";
+            }
+            else if (lactationNumber >= 2 && dayInMilk >= 250 && dayInMilk <= 305)
+            {
+                yieldCode = "holstein_parity2plus_yield_250_305_kg";
+                scope = "US Holstein second and later parity, DIM 250–305 interval mean, USDA AIPL/JDS 2012";
+            }
             else
             {
                 return null;
