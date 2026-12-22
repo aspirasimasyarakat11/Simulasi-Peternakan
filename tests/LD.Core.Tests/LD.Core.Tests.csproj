@@ -23,5 +23,6 @@
     <None Include="../../database/migrations/0004_animal_production_records.sql" Link="0004_animal_production_records.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0005_animal_health_history.sql" Link="0005_animal_health_history.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0006_animal_genetics.sql" Link="0006_animal_genetics.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0007_horse_career_results.sql" Link="0007_horse_career_results.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
