@@ -17,8 +17,12 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Append-only farm finance persistence with transactional balance validation, currency consistency, chronological ordering, and unique references
 - [x] Traceable animal-level production persistence with farm/animal ownership validation, output/lot/stage/quality fields, and immutable records
 - [x] Immutable genotype allele-pair persistence and timestamped genetic merit evaluation snapshots
+- [x] Persistent official horse career results and derived career summaries
+- [x] Persistent farm-owned building blueprint library with material/labor cost breakdown
+- [x] Separate current animal ownership from original identity; transactional, chronological transfer history
 - [x] SQLite database backup/restore with integrity and foreign-key validation
-- [ ] Save slots and complete farm-state load orchestration (finance, production, buildings, staff, equipment, inventory, clock)
+- [x] Current animal ownership and append-only transfer history with seller/chronology enforcement
+- [ ] Save slots and complete farm-state load orchestration (finance, production, constructed building instances, staff, equipment, inventory, clock),
 
 ## Milestone 1 — Genetic identity and breeding
 - [ ] Species-specific chromosome / locus definitions and validated species trait maps
@@ -64,7 +68,9 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Money sinks and scalable late-game progression
 
 ## Milestone 4 — Construction and world systems
-- [ ] Ready-made building templates
+- [x] Persist default/modified/freeform building blueprints with construction mode, capacity/welfare dimensions, and material/labor cost lines
+- [ ] Ready-made in-game building template catalog
+- [ ] Constructed building instances, placement/rotation, upgrade/demolition, and utility connectivity
 - [ ] Template customization with complexity/material/labor cost
 - [ ] Freeform construction with safety, capacity, and species compliance
 - [ ] Terrain, utilities, roads, storage, and facility connectivity
@@ -85,7 +91,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
 - Mammalian gestation is kept separate from avian egg records. Individual bird egg and clutch lifecycle primitives plus profile-driven incubation duration resolution are implemented and tested; mating/fertilization, laying schedules, incubation profiles and sensor assessments, embryo inspection records, hatchling identity/genotype creation, and incubation batch foundations are implemented. Automatic embryo-stage progression, time-weighted exposure estimation, equipment fault simulation, and fully automated batch-wide hatch scheduling remain incomplete.
-- Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, or production-ready 3D assets exist yet. SQLite adapters for animal identity, events, world-clock snapshots, feed stock, farm finance, individual production, condition, health observations, genotype loci, and genetic evaluations have round-trip/integrity tests. SQLite backup/restore now passes a full database round-trip test. The migration runner applies immutable versioned migrations with SHA-256 checksums; save slots and complete Unity farm-state load orchestration remain open.
+- Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, or production-ready 3D assets exist yet. SQLite adapters for animal identity, events, world-clock snapshots, feed stock, farm finance, individual production, condition, health observations, genotype loci, genetic evaluations, horse career, building blueprints, and current ownership have round-trip/integrity tests. SQLite backup/restore passes a full database round-trip test. The migration runner applies immutable versioned migrations with SHA-256 checksums; save slots, constructed building instances, and complete Unity farm-state load orchestration remain open.
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
