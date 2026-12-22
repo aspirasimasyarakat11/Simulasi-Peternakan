@@ -42,6 +42,9 @@ BEGIN
         WHERE staff_id = NEW.staff_id AND farm_id = NEW.farm_id
           AND is_active = 1 AND hired_hour <= NEW.assigned_hour
     ) THEN RAISE(ABORT, 'only active staff of the farm can be assigned') END;
+    SELECT CASE WHEN NEW.species_code IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM species WHERE species_code = NEW.species_code AND is_playable = 1
+    ) THEN RAISE(ABORT, 'staff assignments must target a playable species') END;
     SELECT CASE WHEN NEW.building_instance_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM farm_building_instances
         WHERE instance_id = NEW.building_instance_id AND farm_id = NEW.farm_id
@@ -67,7 +70,7 @@ BEGIN
         THEN RAISE(ABORT, 'staff assignment facts are immutable') END;
     SELECT CASE WHEN OLD.ended_hour IS NOT NULL OR NEW.ended_hour IS NULL
         THEN RAISE(ABORT, 'staff assignment can only be ended once') END;
-    SELECT CASE WHEN NEW.ended_hour < OLD.assigned_hour
+    SELECT CASE WHEN NEW.ended_hour <= OLD.assigned_hour
         OR NEW.last_updated_hour < OLD.last_updated_hour
         OR NEW.last_updated_hour <> NEW.ended_hour
         THEN RAISE(ABORT, 'staff assignment end time must be chronological') END;
@@ -91,4 +94,13 @@ CREATE TRIGGER IF NOT EXISTS trg_staff_assignment_history_no_delete
 BEFORE DELETE ON farm_staff_assignment_history
 BEGIN
     SELECT RAISE(ABORT, 'staff assignment history is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_staff_cannot_leave_with_active_assignment
+BEFORE UPDATE OF is_active ON farm_staff_members
+WHEN OLD.is_active = 1 AND NEW.is_active = 0
+ AND EXISTS (SELECT 1 FROM farm_staff_assignments
+             WHERE staff_id = OLD.staff_id AND ended_hour IS NULL)
+BEGIN
+    SELECT RAISE(ABORT, 'end active staff assignments before terminating staff');
 END;
