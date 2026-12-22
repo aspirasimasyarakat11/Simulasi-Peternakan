@@ -77,6 +77,20 @@ namespace LivestockDynasty.Tests
             Assert.Equal(5900m, ledger.Balance);
         }
 
+
+        [Fact]
+        public void HousingThresholdsCannotBeRegisteredWithoutEvidenceAndPopulationScope()
+        {
+            Assert.Throws<ArgumentException>(() => new HousingRequirementProfile(
+                "cattle", 10, 50, 1, 50, true, 30,
+                " ", "https://example.org/housing-standard", "Test University",
+                "Test cattle population", BiologicalEvidenceGrade.Preliminary));
+            Assert.Throws<ArgumentException>(() => new HousingRequirementProfile(
+                "cattle", 10, 50, 1, 50, true, 30,
+                "Test standard", "not-a-url", "Test University",
+                "Test cattle population", BiologicalEvidenceGrade.Preliminary));
+        }
+
         [Fact]
         public void DefaultTemplateCatalogueStoresOnlyDefaultBlueprints()
         {
