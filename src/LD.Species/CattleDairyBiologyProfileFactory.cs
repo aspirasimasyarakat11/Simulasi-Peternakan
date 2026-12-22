@@ -26,6 +26,12 @@ namespace LivestockDynasty.Species
             Add(profile, "dairy_peak_milk_day_max", 70, "day", UnhTitle, UnhUri,
                 "University of New Hampshire Extension", "Mature dairy cows; early lactation",
                 "Upper end of reported 40–70 day peak window; first-lactation cows may peak later.");
+            Add(profile, "dairy_first_lactation_peak_day_min", 70, "day", UnhTitle, UnhUri,
+                "University of New Hampshire Extension", "First-lactation dairy cows",
+                "Lower end of reported 70–100 day first-lactation peak window.");
+            Add(profile, "dairy_first_lactation_peak_day_max", 100, "day", UnhTitle, UnhUri,
+                "University of New Hampshire Extension", "First-lactation dairy cows",
+                "Upper end of reported 70–100 day first-lactation peak window.");
             Add(profile, "dairy_dry_period_min_days", 45, "day", MerckTitle, MerckUri,
                 "Merck Veterinary Manual", "Dairy cows",
                 "Lower end of general recommended 6–8 week dry period.");
