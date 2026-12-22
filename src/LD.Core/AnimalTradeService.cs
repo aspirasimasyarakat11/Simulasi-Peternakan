@@ -33,6 +33,19 @@ namespace LivestockDynasty.Core
     public sealed class AnimalTradeService
     {
         public AnimalTradeRecord ExecuteSale(AnimalIdentity animal,
+            AnimalLifecycle lifecycle, string sellerFarmId, string buyerFarmId,
+            decimal salePrice, SimulationTime tradedAt,
+            FarmFinanceLedger sellerLedger, FarmFinanceLedger buyerLedger,
+            AnimalOwnershipLedger ownershipLedger, string referenceCode)
+        {
+            if (lifecycle == null) throw new ArgumentNullException(nameof(lifecycle));
+            var trade = ExecuteSale(animal, lifecycle.Status, sellerFarmId, buyerFarmId,
+                salePrice, tradedAt, sellerLedger, buyerLedger, ownershipLedger, referenceCode);
+            lifecycle.MarkSold();
+            return trade;
+        }
+
+        public AnimalTradeRecord ExecuteSale(AnimalIdentity animal,
             AnimalLifecycleStatus lifecycleStatus, string sellerFarmId,
             string buyerFarmId, decimal salePrice, SimulationTime tradedAt,
             FarmFinanceLedger sellerLedger, FarmFinanceLedger buyerLedger,
