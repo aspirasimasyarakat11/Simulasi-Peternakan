@@ -1,46 +1,69 @@
 # Livestock Dynasty
 
-A realistic livestock management and breeding simulation focused on seven playable species: cattle, chicken, goat, sheep, pig, domestic duck, and horse.
+A realistic livestock management, breeding, and farm-economy simulation focused on seven playable species: cattle, chicken, goat, sheep, pig, domestic duck, and horse.
 
-## Project status
+## Verified repository snapshot
 
-This repository is the source foundation, not yet a playable Unity game. The first commit establishes domain contracts and a starter architecture. Unity scene setup, runtime integration, SQLite execution, automated tests, and production animal assets are not yet verified.
+- Latest verified GitHub Actions run: **#343** (22 December 2026).
+- Release build: passed with 0 warnings and 0 errors.
+- Automated tests: **204 passed, 0 failed, 0 skipped**.
+- This repository currently contains the C# simulation/domain foundation and automated tests. It is **not yet a playable Unity game**.
+
+## Implemented foundations
+
+- Permanent individual animal identity, lifecycle, simulation clock, event journal coordination, and species registry.
+- Genetics, deterministic inheritance foundation, pedigree analysis, and breeding eligibility.
+- Species-specific starter biology profiles and a sourced starter breed catalogue covering all seven species (48 initial breed/line entries).
+- Breed visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
+- Mammalian birth/offspring identity and genotype inheritance workflow.
+- Individual avian egg lifecycle, laying/fertilization, incubation profiles, hatchery batches, telemetry assessment, embryo inspection, and hatchling identity/genotype foundations.
+- Growth, feed/ration primitives, health observations/cases/interventions, and individual production traceability.
+- Cattle beef/dairy starter profiles, measured milk recording, poultry broiler readiness, pig litter management, and small-ruminant production records.
+- Farm cash ledger, animal valuation based on observed market quotes, animal sale/ownership transfer, and measured meat processing.
+- Flexible default-template, modified-template, and freeform housing construction with compliance checks and cost estimation.
+- Horse genetics/readiness foundations, race ranking and prize settlement, and append-only career statistics.
+
+These are bounded foundations, not proof that every species is complete. See the species matrix for the exact scope limits.
 
 ## Technology direction
 
-- Unity 6 LTS
-- C# domain/application code
-- URP for rendering
-- SQLite for single-player persistence
-- PostgreSQL as a future server option
-- Blender for 3D production
+- Target platform: PC
+- Engine: Unity 6 LTS
+- Rendering: URP
+- Domain/application code: C#
+- Persistence direction: SQLite for single-player; PostgreSQL is a future server option
+- 3D content: Blender
 
 ## Repository layout
 
-- `src/LD.Core/` — simulation time, IDs, animal identity, domain events
-- `src/LD.Species/` — species module contracts and seven species codes
-- `database/migrations/` — initial SQLite schema draft
-- `docs/` — architecture and implementation status
+- `src/LD.Core/` — domain identity, simulation time, finance, health, reproduction, genetics, feed, and event foundations
+- `src/LD.Species/` — seven species profiles, breed/visual catalogues, construction, production, and horse racing
+- `tests/LD.Core.Tests/` — automated domain tests
+- `database/migrations/` — initial SQLite schema draft (not yet verified against a live database)
+- `docs/` — project status, roadmap, species completion matrix, and research notes
 
-## Core rules
+## Non-negotiable simulation rules
 
 1. Every animal has a permanent unique ID.
-2. Species-specific biology belongs in species modules; do not reuse cattle biology for other species.
+2. Species-specific biology must not be copied from cattle to other species.
 3. Genotype, phenotype, and current condition are separate concepts.
 4. Simulation time is measured in integer hours.
 5. Important domain events are append-only and versioned.
-6. Money uses decimal precision; financial balances must be ledger-derived.
-7. Never silently rewrite confirmed parentage or historical events.
+6. Money uses decimal precision; balances are ledger-derived.
+7. Confirmed parentage and historical events must never be silently rewritten.
+8. Every numeric biological default needs source, population/breed scope, evidence grade, and review status.
+9. Unknown or unsupported data remains explicitly unknown; do not invent biological constants.
 
-## Next implementation milestones
+## Remaining release gates
 
-1. Unity project bootstrap and assembly definitions.
-2. Animal repository and event store implementations.
-3. Deterministic world clock and event scheduler.
-4. Genetics and breeding engine.
-5. Growth, nutrition, health, and reproduction.
-6. Cattle + chicken vertical slice.
-7. Flexible construction, production, and economy.
-8. Remaining five species, horse racing, and production visuals.
+1. Complete evidence-backed species biology, nutrition, welfare, veterinary, production, and economy independently for all seven species.
+2. Finish operational farm economy: recurring costs, staff, machinery, logistics, storage, contracts, debt, and meaningful late-game money sinks.
+3. Complete horse training progression, fatigue, injury/recovery, and breed-aware performance modelling.
+4. Implement and test SQLite persistence, save/load, event-store and repository adapters.
+5. Bootstrap the Unity 6 project, scenes, UI, simulation loop, and PC input.
+6. Integrate realistic seven-species models, breed variation, rigs, animations, and materials.
+7. Run end-to-end gameplay, persistence, performance, and release tests.
 
-See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) before treating any subsystem as implemented.
+A species is not marked DONE until its evidence, gameplay, tests, economy hooks, and Unity integration gates are satisfied.
+
+See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/SPECIES_COMPLETION_MATRIX.md](docs/SPECIES_COMPLETION_MATRIX.md), and [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
