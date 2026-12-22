@@ -38,7 +38,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Generic feed ingredient nutrient model, ration evaluation, feed stock, and atomic inventory consumption
 - [ ] Validated species / production-stage feed formulation and ration planning
 - [ ] Housing, welfare, capacity, sanitation, and environmental simulation
-- [ ] Production, processing, storage, contracts, and market pricing
+- [x] Individual animal production output record primitive with lot and production-stage traceability\n- [ ] Production aggregation, processing, storage, contracts, and market pricing
 - [ ] Staff, research, machinery, maintenance, logistics, and operating costs
 - [ ] Money sinks and scalable late-game progression
 
