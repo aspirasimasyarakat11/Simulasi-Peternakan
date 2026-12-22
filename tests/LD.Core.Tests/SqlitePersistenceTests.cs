@@ -310,6 +310,8 @@ namespace LivestockDynasty.Tests
                     .ReadConditionsByAnimalAsync(damId));
                 Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
                     .ReadObservationsByAnimalAsync(damId));
+                Assert.Equal(1, (await new SqliteHorseCareerStore(restoredDatabase)
+                    .GetCareerSummaryAsync(horse1.Id)).Starts);
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
             }
