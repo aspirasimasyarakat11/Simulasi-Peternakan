@@ -77,5 +77,22 @@ namespace LivestockDynasty.Tests
             Assert.Contains("conditioning", unfit.BlockingReason);
             Assert.Equal(HorseRaceDistanceFit.GeneticMatch, unfit.DistanceFit);
         }
+
+        [Fact]
+        public void HorseForageAssessmentUsesDryMatterAndProfileThresholds()
+        {
+            var profile = HorseBiologyProfileFactory.Create();
+            var assessment = new HorseForageAssessmentEngine().Assess(
+                totalRationDryMatterKg: 10,
+                forageDryMatterKg: 7.5,
+                liveWeightKg: 500,
+                profile: profile);
+
+            Assert.Equal(75, assessment.ForagePercentOfRation);
+            Assert.Equal(1.5, assessment.ForagePercentOfBodyWeight);
+            Assert.True(assessment.MeetsForageShare);
+            Assert.True(assessment.MeetsMinimumRoughage);
+            Assert.False(assessment.MeetsTypicalRoughageTarget);
+        }
     }
 }
