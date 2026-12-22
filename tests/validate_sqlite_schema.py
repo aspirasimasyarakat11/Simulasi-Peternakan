@@ -16,6 +16,7 @@ OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.
 PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_lot_inventory.sql"
 BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_building_instances.sql"
 STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sql"
+STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assignments.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -357,8 +358,34 @@ def main():
                 'staff-finance-3', 'payroll-staff-3', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE farm_staff_members
         SET role_code='backdated', last_updated_hour=30 WHERE staff_id='staff-3'""")
+    connection.executescript(STAFF_ASSIGNMENT_MIGRATION.read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO farm_staff_assignments
+        (assignment_id, staff_id, farm_id, building_instance_id, species_code,
+         task_code, assigned_hour, ended_hour, last_updated_hour)
+        VALUES ('assignment-1', 'staff-1', 'farm-1', NULL, NULL,
+                'management', 60, NULL, 60)""")
+    connection.execute("""INSERT INTO farm_staff_assignments
+        (assignment_id, staff_id, farm_id, building_instance_id, species_code,
+         task_code, assigned_hour, ended_hour, last_updated_hour)
+        VALUES ('assignment-2', 'staff-2', 'farm-1', 'building-1', 'cattle',
+                'animal_care', 60, NULL, 60)""")
+    expect_integrity_error(connection, """INSERT INTO farm_staff_assignments
+        (assignment_id, staff_id, farm_id, task_code, assigned_hour, ended_hour, last_updated_hour)
+        VALUES ('assignment-duplicate', 'staff-2', 'farm-1', 'feeding', 61, NULL, 61)""")
+    expect_integrity_error(connection, """INSERT INTO farm_staff_assignments
+        (assignment_id, staff_id, farm_id, task_code, species_code, assigned_hour, ended_hour, last_updated_hour)
+        VALUES ('assignment-nonplayable', 'staff-1', 'farm-1', 'animal_care', 'bees', 61, NULL, 61)""")
+    expect_integrity_error(connection, """UPDATE farm_staff_members
+        SET is_active=0, last_updated_hour=60 WHERE staff_id='staff-1'""")
+    expect_integrity_error(connection, """UPDATE farm_staff_assignments
+        SET ended_hour=60, last_updated_hour=60 WHERE assignment_id='assignment-2'""")
+    connection.execute("""UPDATE farm_staff_assignments
+        SET ended_hour=70, last_updated_hour=70 WHERE assignment_id='assignment-2'""")
+    assert connection.execute("SELECT COUNT(*) FROM farm_staff_assignment_history WHERE assignment_id='assignment-2'").fetchone()[0] == 2
+    expect_integrity_error(connection, """UPDATE farm_staff_assignment_history
+        SET event_type=1 WHERE assignment_id='assignment-2' AND simulation_hour=60""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, and staff payroll.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll and assignments.")
     connection.close()
 
 if __name__ == "__main__":
