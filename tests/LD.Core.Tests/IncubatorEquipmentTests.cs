@@ -52,10 +52,9 @@ namespace LivestockDynasty.Core.Tests
             var batch = new IncubationBatch(Guid.NewGuid(), "INC-01", profile, new SimulationTime(0), 24);
             var equipment = new IncubatorEquipment("INC-01", 48, 100, 100, 90, new SimulationTime(0));
             Assert.True(equipment.CanAcceptBatch(batch));
-            var other = new IncubationEquipmentPlaceholder();
-            Assert.NotNull(other);
-        }
-
-        private sealed class IncubationEquipmentPlaceholder { }
+            var tooLarge = new IncubationBatch(Guid.NewGuid(), "INC-01", profile, new SimulationTime(0), 49);
+            Assert.False(equipment.CanAcceptBatch(tooLarge));
+            var wrongMachine = new IncubationBatch(Guid.NewGuid(), "INC-02", profile, new SimulationTime(0), 12);
+            Assert.False(equipment.CanAcceptBatch(wrongMachine));
     }
 }
