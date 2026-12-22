@@ -103,8 +103,8 @@ namespace LivestockDynasty.Core
             var elapsed = at.TotalHours - LastStateChangeAt.TotalHours;
             if (Status == IncubatorEquipmentStatus.Running)
                 OperatingHoursSinceMaintenance = checked(OperatingHoursSinceMaintenance + elapsed);
-            if (OperatingHoursSinceMaintenance >= MaintenanceIntervalHours)
-                Status = IncubatorEquipmentStatus.MaintenanceRequired;
+            // A running batch is not silently stopped when the service threshold is reached.
+            // The threshold blocks the next start after the current run is stopped.
         }
 
         private void EnsureChronological(SimulationTime at)
