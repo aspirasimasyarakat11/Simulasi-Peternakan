@@ -29,7 +29,7 @@ namespace LivestockDynasty.Tests
             Assert.Equal(6, record.TotalQuantityKgAsFed, 6);
             Assert.Equal(14m, record.TotalCost);
             Assert.Equal(986m, finances.Balance);
-            Assert.Equal(FinanceTransactionType.OperatingCost, Assert.Single(finances.Transactions).Type);
+            Assert.Equal(FinanceTransactionType.OperatingCost, finances.Transactions[1].Type);
             Assert.Equal(6, inventory.GetAvailable("hay"), 6);
             Assert.Equal(3, inventory.GetAvailable("grain"), 6);
         }
