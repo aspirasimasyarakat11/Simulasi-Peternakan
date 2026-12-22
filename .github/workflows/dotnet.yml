@@ -19,6 +19,8 @@ jobs:
         run: dotnet restore tests/LD.Core.Tests/LD.Core.Tests.csproj
       - name: Build
         run: dotnet build tests/LD.Core.Tests/LD.Core.Tests.csproj --configuration Release --no-restore
+      - name: Build Unity-compatible persistence target
+        run: dotnet build src/LD.Persistence/LD.Persistence.csproj --configuration Release --framework netstandard2.1
       - name: Test
         run: dotnet test tests/LD.Core.Tests/LD.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=domain-tests.trx"
       - name: Validate SQLite schema
