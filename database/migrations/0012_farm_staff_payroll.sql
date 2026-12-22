@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS farm_staff_payroll (
     farm_id TEXT NOT NULL,
     paid_at_hour INTEGER NOT NULL CHECK (paid_at_hour >= 0 AND paid_at_hour % 24 = 0),
     amount_decimal TEXT NOT NULL CHECK (CAST(amount_decimal AS REAL) > 0),
+    days_paid INTEGER NOT NULL CHECK (days_paid >= 1),
     currency_code TEXT NOT NULL CHECK (length(currency_code) = 3),
     finance_transaction_id TEXT NOT NULL,
     reference_code TEXT NOT NULL CHECK (length(trim(reference_code)) > 0),
@@ -129,4 +130,10 @@ CREATE TRIGGER IF NOT EXISTS trg_staff_payroll_no_delete
 BEFORE DELETE ON farm_staff_payroll
 BEGIN
     SELECT RAISE(ABORT, 'staff payroll history is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_staff_no_delete
+BEFORE DELETE ON farm_staff_members
+BEGIN
+    SELECT RAISE(ABORT, 'staff records are retained for payroll audit');
 END;
