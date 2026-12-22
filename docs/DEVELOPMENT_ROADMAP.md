@@ -1,6 +1,6 @@
 # Livestock Dynasty — Development Roadmap
 
-This roadmap tracks implementation, not design approval. A feature is complete only when source, automated tests, and integration evidence exist.
+This roadmap tracks implementation, not design approval. A feature is complete only when source, automated tests, and integration evidence exist. A checked item may still have a clearly stated scope limit below.
 
 ## Milestone 0 — Repository and domain foundation
 - [x] Repository baseline and project scope
@@ -10,15 +10,16 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [ ] CI workflow green and code review complete
+- [ ] CI workflow green for the latest health-system commits and code review complete
 - [ ] Persistent SQLite adapter and migrations exercised
 
 ## Milestone 1 — Genetic identity and breeding
-- [ ] Species-specific chromosome / locus definitions
-- [ ] Genotype, phenotype, and condition represented separately
-- [ ] Inheritance engine with deterministic seeded randomness
-- [ ] Pedigree graph, inbreeding coefficient, relationship checks
-- [ ] Breeding eligibility, conception, gestation, birth, and offspring records
+- [ ] Species-specific chromosome / locus definitions and validated species trait maps
+- [x] Genotype, genetic evaluation, phenotype/condition observations represented as separate concepts
+- [x] Deterministic seeded inheritance foundation
+- [x] Pedigree graph analysis, inbreeding coefficient, and relationship checks
+- [x] Breeding eligibility checks and configurable gestation/incubation cycle aggregate
+- [ ] Full conception-to-birth / egg fertilization, clutch, hatch, and offspring creation workflow
 - [ ] Genetic test observations that reveal but never mutate genotype
 
 ## Milestone 2 — Seven biological simulation modules
@@ -29,10 +30,13 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Pig
 - [ ] Duck
 - [ ] Horse
-- [ ] Nutrition, welfare, disease, growth, reproduction, and production validation per species
+- [ ] Species-validated nutrition, welfare, disease, growth, reproduction, and production profiles
+- [x] Shared individual clinical observation, health-case lifecycle, and intervention record primitives
+- [ ] Species-specific disease catalogs, diagnostic rules, treatment protocols, vaccination schedules, and welfare thresholds
 
 ## Milestone 3 — Farm operations and economy
-- [ ] Feed formulation, inventory, and ration planning
+- [x] Generic feed ingredient nutrient model, ration evaluation, feed stock, and atomic inventory consumption
+- [ ] Validated species / production-stage feed formulation and ration planning
 - [ ] Housing, welfare, capacity, sanitation, and environmental simulation
 - [ ] Production, processing, storage, contracts, and market pricing
 - [ ] Staff, research, machinery, maintenance, logistics, and operating costs
@@ -54,6 +58,13 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
 - [ ] Farm UI, animal inspection, pedigree, production, and market interfaces
 - [ ] Save/load, performance profiling, accessibility, and packaging
+
+## Current implementation limits
+- The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
+- Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
+- Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
+- Reproductive cycles are configurable aggregates. Species-specific biological profiles and the full offspring/hatch workflow remain incomplete.
+- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
