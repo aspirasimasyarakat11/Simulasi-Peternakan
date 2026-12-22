@@ -83,7 +83,8 @@ namespace LivestockDynasty.Tests
             Assert.Equal(BiologicalEvidenceGrade.GovernmentOrUniversity, parameter.EvidenceGrade);
             Assert.False(string.IsNullOrWhiteSpace(parameter.SourceUri));
         }
-\n        private static void AssertParameter(SpeciesBiologyProfileRegistry registry,
+
+        private static void AssertParameter(SpeciesBiologyProfileRegistry registry,
             string speciesCode, string parameterCode, double expectedValue)
         {
             Assert.True(registry.TryGet(speciesCode, out var profile));
