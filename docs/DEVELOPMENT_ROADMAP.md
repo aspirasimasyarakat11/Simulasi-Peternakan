@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #517: Release/net8.0 and netstandard2.1 builds clean; 205 automated tests passed; SQLite and Unity scaffold validators passed
+- [x] Latest verified CI run #561: Release/net8.0 and netstandard2.1 builds clean; 212 automated tests passed; SQLite and Unity scaffold validators passed
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -51,7 +51,9 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Pig
 - [ ] Duck
 - [ ] Horse
-- [x] Versioned, sourced biological parameter schema and independent profile registry for all seven species\n- [x] Starter reproductive-duration references seeded for all seven species, including a separate Muscovy duck incubation variant\n- [ ] Species-validated nutrition, welfare, disease, growth, reproduction, and production data
+- [x] Versioned, sourced biological parameter schema and independent profile registry for all seven species
+- [x] Starter reproductive-duration references seeded for all seven species, including a separate Muscovy duck incubation variant
+- [x] Initial population-level growth-reference coverage for all seven species (Bali cattle, Ross 308 chicken, Kacang/PE goat, Garut sheep, commercial swine, Pekin duck, Thoroughbred horse)\n- [ ] Species-validated nutrition, welfare, disease, growth, reproduction, and production data
 - [x] Shared individual clinical observation, health-case lifecycle, and intervention record primitives
 - [ ] Species-specific disease catalogs, diagnostic rules, treatment protocols, vaccination schedules, and welfare thresholds
 
@@ -71,7 +73,10 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Persistent animal purchase/sale settlement with buyer affordability, seller proceeds, and ownership transfer in one transaction
 - [x] Persistent individual animal condition snapshots and explicit health observations (not diagnosis)
 - [x] Persistent inherited genotype loci and timestamped genetic evaluation history
-- [ ] Staff, research, machinery, maintenance, logistics, and operating costs
+- [x] Farm staff roster, role/skill/wage contracts, accrued daily payroll, and atomic finance settlement
+- [x] One-active-task staff assignments with optional species/building targets and skill-efficiency projection
+- [ ] Connect staff efficiency to production, feeding, cleaning, veterinary, and horse-training workloads
+- [ ] Research, machinery, maintenance, logistics, and recurring operating costs
 - [ ] Money sinks and scalable late-game progression
 
 ## Milestone 4 — Construction and world systems
@@ -103,7 +108,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
-- Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
+- Population-level growth references now cover all seven species; individual-level breed/sex/stage calibration, environmental modifiers, and runtime growth progression are still required.
 - Mammalian gestation is kept separate from avian egg records. Individual bird egg and clutch lifecycle primitives plus profile-driven incubation duration resolution are implemented and tested; mating/fertilization, laying schedules, incubation profiles and sensor assessments, embryo inspection records, hatchling identity/genotype creation, and incubation batch foundations are implemented. Automatic embryo-stage progression, time-weighted exposure estimation, equipment fault simulation, and fully automated batch-wide hatch scheduling remain incomplete.
 - Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, or production-ready 3D assets exist yet. SQLite adapters for animal identity, events, world-clock snapshots, feed stock, farm finance, individual production, condition, health observations, genotype loci, genetic evaluations, horse career, building blueprints, and current ownership have round-trip/integrity tests. SQLite backup/restore and named save slots pass full database round-trip tests. Production lot stock and sales are linked to farm finance transactionally. Placed building instances and state/maintenance history are persisted and verified. Staff contracts and accrued daily payroll now settle into farm finance atomically, with all-or-nothing insufficient-funds behavior. Staff can be assigned to a single active task with optional species and operational-building targets; the assignment lifecycle is auditable and exposes a skill efficiency multiplier. The migration runner applies immutable versioned migrations with SHA-256 checksums. Unity Core, Species, and Persistence now target .NET Standard 2.1-compatible assemblies; a Unity 6 scaffold exists, but Unity Editor verification, native SQLite provider integration, final art, and complete farm-state orchestration remain open.
 
