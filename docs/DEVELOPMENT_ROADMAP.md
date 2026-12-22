@@ -30,7 +30,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Pig
 - [ ] Duck
 - [ ] Horse
-- [x] Versioned, sourced biological parameter schema and independent profile registry for all seven species (empty research profiles only)\n- [ ] Species-validated nutrition, welfare, disease, growth, reproduction, and production data
+- [x] Versioned, sourced biological parameter schema and independent profile registry for all seven species\n- [x] Starter reproductive-duration references seeded for all seven species, including a separate Muscovy duck incubation variant\n- [ ] Species-validated nutrition, welfare, disease, growth, reproduction, and production data
 - [x] Shared individual clinical observation, health-case lifecycle, and intervention record primitives
 - [ ] Species-specific disease catalogs, diagnostic rules, treatment protocols, vaccination schedules, and welfare thresholds
 
@@ -64,7 +64,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
 - Reproductive cycles are configurable aggregates. Species-specific biological profiles and the full offspring/hatch workflow remain incomplete.
-- Seven independent species research profiles now exist as empty placeholders with evidence provenance requirements; no biological values have been populated or validated yet.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
+- Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
