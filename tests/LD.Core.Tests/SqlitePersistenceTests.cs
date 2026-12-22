@@ -13,6 +13,8 @@ namespace LivestockDynasty.Tests
         public async Task PersistsAnimalLineageEventsAndWorldClockAcrossConnections()
         {
             var path = Path.GetTempFileName();
+            var backupPath = Path.GetTempFileName();
+            var restorePath = Path.GetTempFileName();
             try
             {
                 var database = new SqliteDatabase($"Data Source={path}");
@@ -215,10 +217,30 @@ namespace LivestockDynasty.Tests
                     FinanceTransactionType.OtherIncome, 100m, "IDR", "Late import", "old-transaction");
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     financeStore.AppendAsync("farm-test", outOfOrder));
+
+                var backupService = new SqliteDatabaseBackupService(database);
+                await backupService.BackupToAsync($"Data Source={backupPath}");
+                await backupService.ValidateIntegrityAsync();
+
+                var restoredDatabase = new SqliteDatabase($"Data Source={restorePath}");
+                var restoreService = new SqliteDatabaseBackupService(restoredDatabase);
+                await restoreService.RestoreFromAsync($"Data Source={backupPath}");
+                await restoreService.ValidateIntegrityAsync();
+                Assert.Equal(92500m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
+                Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
+                    .ReadByAnimalAsync(damId)).Count);
+                Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
+                    .ReadConditionsByAnimalAsync(damId));
+                Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
+                    .ReadObservationsByAnimalAsync(damId));
+                Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
+                    .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
             }
             finally
             {
                 if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(backupPath)) File.Delete(backupPath);
+                if (File.Exists(restorePath)) File.Delete(restorePath);
             }
         }
     }
