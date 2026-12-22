@@ -47,8 +47,53 @@ namespace LivestockDynasty.Species
             Add(profile, "dairy_dry_period_max_days", 60, "day", MerckTitle, MerckUri,
                 "Merck Veterinary Manual", "Dairy cows",
                 "Upper end of general recommended 6–8 week dry period.");
+            AddPeerReviewed(profile, "holstein_parity1_day15_yield_kg", 26.4, "kg/day",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, first parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean day-15 yield from a large test-day dataset; not an Indonesian herd target.");
+            AddPeerReviewed(profile, "holstein_parity1_peak_yield_kg", 33.1, "kg/day",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, first parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean peak daily yield; population benchmark, not a guaranteed individual output.");
+            AddPeerReviewed(profile, "holstein_parity1_peak_day", 94, "day in milk",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, first parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean day of peak yield.");
+            AddPeerReviewed(profile, "holstein_parity3plus_day15_yield_kg", 38.0, "kg/day",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, third and greater parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean day-15 yield; not a universal breed constant.");
+            AddPeerReviewed(profile, "holstein_parity3plus_peak_yield_kg", 44.3, "kg/day",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, third and greater parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean peak daily yield; population benchmark, not a guaranteed individual output.");
+            AddPeerReviewed(profile, "holstein_parity3plus_peak_day", 51, "day in milk",
+                "Modeling Extended Lactations of Holsteins",
+                "https://www.journalofdairyscience.org/article/S0022-0302%2807%2971849-0/fulltext",
+                "Journal of Dairy Science / USDA AIPL database",
+                "US Holstein cows, third and greater parity, 305-day lactations, calvings 1997–2003",
+                "Observed mean day of peak yield.");
 
             return profile;
+        }
+
+
+        private static void AddPeerReviewed(SpeciesBiologyProfile profile, string code,
+            double value, string unit, string title, string uri, string publisher,
+            string scope, string notes)
+        {
+            profile.AddParameter(new SpeciesBiologyParameter(code, value, unit, title, uri,
+                publisher, BiologicalEvidenceGrade.PeerReviewed, scope, notes));
         }
 
         private static void Add(SpeciesBiologyProfile profile, string code, double value,
