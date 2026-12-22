@@ -48,7 +48,9 @@ namespace LivestockDynasty.Core
         {
             EnsureInProgress();
             if (now < DueAt) throw new InvalidOperationException("Reproductive cycle cannot complete before its due time.");
-            if (actualOffspringCount < 0) throw new ArgumentOutOfRangeException(nameof(actualOffspringCount));
+            if (actualOffspringCount < ExpectedOffspringMinimum || actualOffspringCount > ExpectedOffspringMaximum)
+                throw new ArgumentOutOfRangeException(nameof(actualOffspringCount),
+                    "Actual offspring count must fall within the configured expected range.");
             Status = ReproductiveCycleStatus.Completed;
             OutcomeReason = "completed:" + actualOffspringCount;
         }
