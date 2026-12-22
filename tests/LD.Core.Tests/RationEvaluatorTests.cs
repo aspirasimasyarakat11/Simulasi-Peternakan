@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using LivestockDynasty.Core;
 using Xunit;
 
@@ -30,6 +30,25 @@ namespace LivestockDynasty.Tests
             Assert.False(result.MeetsRequirements);
             Assert.Contains("dry_matter_above_maximum", result.Issues);
             Assert.Contains("protein_below_minimum", result.Issues);
+        }
+
+        [Fact]
+        public void EmptyRationNeverPassesEvenWhenTargetsAreZero()
+        {
+            var requirements = new NutrientRequirements("zero-target-test", 0, 1, 0, 0, 0, 0, 0);
+            var result = new RationEvaluator().Evaluate(Array.Empty<RationLine>(), requirements);
+
+            Assert.False(result.MeetsRequirements);
+            Assert.Contains("ration_empty", result.Issues);
+        }
+
+        [Fact]
+        public void RejectsNonFiniteDryMatterBounds()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new NutrientRequirements("nan-min", double.NaN, 1, 0, 0, 0, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new NutrientRequirements("infinite-max", 0, double.PositiveInfinity, 0, 0, 0, 0, 0));
         }
     }
 }

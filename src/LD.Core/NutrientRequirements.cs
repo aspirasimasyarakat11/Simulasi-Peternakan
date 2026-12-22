@@ -19,8 +19,10 @@ namespace LivestockDynasty.Core
             double minimumCrudeFiberGrams, double minimumCalciumGrams, double minimumPhosphorusGrams)
         {
             if (string.IsNullOrWhiteSpace(profileId)) throw new ArgumentException("Profile ID is required.", nameof(profileId));
-            if (minimumDryMatterKg < 0 || maximumDryMatterKg < minimumDryMatterKg)
-                throw new ArgumentOutOfRangeException(nameof(minimumDryMatterKg));
+            Validate(minimumDryMatterKg, nameof(minimumDryMatterKg));
+            Validate(maximumDryMatterKg, nameof(maximumDryMatterKg));
+            if (maximumDryMatterKg < minimumDryMatterKg)
+                throw new ArgumentOutOfRangeException(nameof(maximumDryMatterKg));
             Validate(minimumEnergyMj, nameof(minimumEnergyMj));
             Validate(minimumCrudeProteinGrams, nameof(minimumCrudeProteinGrams));
             Validate(minimumCrudeFiberGrams, nameof(minimumCrudeFiberGrams));
