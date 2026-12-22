@@ -133,10 +133,17 @@ namespace LivestockDynasty.Species
         public double MinimumVentilationScore { get; }
         public bool RequiresDryBedding { get; }
         public double MinimumShadePercent { get; }
+        public string SourceTitle { get; }
+        public string SourceUri { get; }
+        public string SourcePublisher { get; }
+        public string PopulationOrBreedScope { get; }
+        public BiologicalEvidenceGrade EvidenceGrade { get; }
 
         public HousingRequirementProfile(string speciesCode, double minimumAreaM2,
             double minimumFeederCm, int minimumWaterPoints, double minimumVentilationScore,
-            bool requiresDryBedding, double minimumShadePercent)
+            bool requiresDryBedding, double minimumShadePercent, string sourceTitle,
+            string sourceUri, string sourcePublisher, string populationOrBreedScope,
+            BiologicalEvidenceGrade evidenceGrade)
         {
             if (!SpeciesCodeRules.IsPlayable(speciesCode)) throw new ArgumentException("Playable species code is required.", nameof(speciesCode));
             if (double.IsNaN(minimumAreaM2) || double.IsInfinity(minimumAreaM2) || minimumAreaM2 <= 0)
@@ -150,6 +157,14 @@ namespace LivestockDynasty.Species
             if (double.IsNaN(minimumShadePercent) || double.IsInfinity(minimumShadePercent) ||
                 minimumShadePercent < 0 || minimumShadePercent > 100)
                 throw new ArgumentOutOfRangeException(nameof(minimumShadePercent));
+            if (string.IsNullOrWhiteSpace(sourceTitle) || string.IsNullOrWhiteSpace(sourcePublisher) ||
+                string.IsNullOrWhiteSpace(populationOrBreedScope))
+                throw new ArgumentException("Housing requirement provenance and population scope are required.");
+            if (!Uri.TryCreate(sourceUri, UriKind.Absolute, out var source) ||
+                (source.Scheme != Uri.UriSchemeHttp && source.Scheme != Uri.UriSchemeHttps))
+                throw new ArgumentException("A valid HTTP(S) source URI is required.", nameof(sourceUri));
+            if (!Enum.IsDefined(typeof(BiologicalEvidenceGrade), evidenceGrade))
+                throw new ArgumentOutOfRangeException(nameof(evidenceGrade));
 
             SpeciesCode = speciesCode.Trim().ToLowerInvariant();
             MinimumUsableFloorAreaM2PerAnimal = minimumAreaM2;
@@ -158,6 +173,11 @@ namespace LivestockDynasty.Species
             MinimumVentilationScore = minimumVentilationScore;
             RequiresDryBedding = requiresDryBedding;
             MinimumShadePercent = minimumShadePercent;
+            SourceTitle = sourceTitle.Trim();
+            SourceUri = source.AbsoluteUri;
+            SourcePublisher = sourcePublisher.Trim();
+            PopulationOrBreedScope = populationOrBreedScope.Trim();
+            EvidenceGrade = evidenceGrade;
         }
     }
 
