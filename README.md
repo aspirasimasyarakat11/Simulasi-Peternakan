@@ -12,7 +12,7 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 ## Implemented foundations
 
 - Permanent individual animal identity, lifecycle, simulation clock, event journal coordination, and species registry.
-- SQLite persistence adapters for animal identity/lineage, append-only aggregate events, world-clock snapshots, farm-scoped feed stock with atomic ration consumption, an append-only farm cash ledger with balance validation, and immutable animal-level production records with lot/stage traceability; a transactional migration runner tracks SHA-256 checksums and rejects edits to applied migrations. Database round-trip, stock-underflow, finance integrity, production ownership, and migration idempotency tests are included.
+- SQLite persistence adapters for animal identity/lineage, append-only aggregate events, world-clock snapshots, farm-scoped feed stock with atomic ration consumption, an append-only farm cash ledger with balance validation, immutable animal-level production records and summaries, and longitudinal animal condition/health observations. SQLite online backup/restore validates integrity and foreign keys and is round-trip tested. A transactional migration runner tracks SHA-256 checksums and rejects edits to applied migrations.
 - Genetics, deterministic inheritance foundation, pedigree analysis, and breeding eligibility.
 - Species-specific starter biology profiles and a sourced starter breed catalogue covering all seven species (48 initial breed/line entries).
 - Breed visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
