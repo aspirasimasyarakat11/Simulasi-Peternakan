@@ -9,8 +9,8 @@ namespace LivestockDynasty.Tests
         private static AnimalId Id(int n) => new AnimalId(Guid.Parse($"00000000-0000-0000-0000-{n:000000000000}"));
         private static AnimalIdentity Bird(string species = "chicken", AnimalSex sex = AnimalSex.Female, long birthHour = 0) =>
             new AnimalIdentity(Id(1), species, "test-line", "farm", sex, new SimulationTime(birthHour));
-        private static AnimalConditionSnapshot Condition(double bcs = 3, double health = 90, double hydration = 90, double stress = 10) =>
-            new AnimalConditionSnapshot(Id(1), new SimulationTime(240), 2.0, bcs, health, hydration, stress);
+        private static AnimalConditionSnapshot Condition(double bcs = 3, double health = 90, double hydration = 90, double stress = 10, long observedAt = 240) =>
+            new AnimalConditionSnapshot(Id(1), new SimulationTime(observedAt), 2.0, bcs, health, hydration, stress);
         private static AvianLayingProfile Profile(string species = "chicken") =>
             new AvianLayingProfile(species, 10, 24, 2, 4, 60, 60, 50, 48);
 
@@ -68,7 +68,7 @@ namespace LivestockDynasty.Tests
             var schedule = new AvianLayingSchedule(bird.Id, "chicken", new SimulationTime(240));
             var clutch = new AvianEggClutch(Guid.NewGuid(), bird.Id, "chicken", new SimulationTime(240));
             var result = new AvianLayingService().ProcessDue(bird, AnimalLifecycleStatus.Alive,
-                Condition(), Profile(), schedule, clutch, new SimulationTime(480), 2);
+                Condition(observedAt: 480), Profile(), schedule, clutch, new SimulationTime(480), 2);
 
             Assert.Equal(2, result.EggsLaid.Count);
             Assert.True(result.HasMoreDueAttempts);
