@@ -87,7 +87,7 @@ namespace LivestockDynasty.Species
                 throw new ArgumentOutOfRangeException(nameof(waterAccessPoints));
             if (materials == null) throw new ArgumentNullException(nameof(materials));
             if (labor == null) throw new ArgumentNullException(nameof(labor));
-            if (complexitySurchargeRate < 0 || complexitySurchargeRate > 5)
+            if (complexitySurchargeRate < 0)
                 throw new ArgumentOutOfRangeException(nameof(complexitySurchargeRate));
             if (designFee < 0) throw new ArgumentOutOfRangeException(nameof(designFee));
 
@@ -235,7 +235,10 @@ namespace LivestockDynasty.Species
             decimal labor = blueprint.Labor.Sum(x => x.TotalCost);
             decimal surcharge = decimal.Round((materials + labor) * blueprint.ComplexitySurchargeRate,
                 2, MidpointRounding.AwayFromZero);
-            return new BuildingCostEstimate(materials, labor, surcharge, blueprint.DesignFee);
+            var estimate = new BuildingCostEstimate(materials, labor, surcharge, blueprint.DesignFee);
+            if (estimate.TotalCost <= 0)
+                throw new InvalidOperationException("A building must have a positive construction cost.");
+            return estimate;
         }
     }
 
