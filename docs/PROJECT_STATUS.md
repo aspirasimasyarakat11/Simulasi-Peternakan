@@ -22,7 +22,7 @@ Last updated: 2026-12-22
 - Configurable mammalian/avian reproductive-cycle aggregate and species reproductive profile infrastructure.
 - Individual avian egg lifecycle: parentage, fertility decision, incubation, candling/embryo viability, hatch/failure outcome.
 - Evidence-backed, separately configurable chicken and common-duck incubation profiles; incubator telemetry records and environment-envelope assessment (temperature, relative humidity, ventilation presence, turning frequency).
-- Incubation batch orchestration primitives: configurable capacity, unique tray positions, egg-to-batch traceability, sensor-reading history, and timestamp-validated embryo inspection records.
+- Incubation batch orchestration primitives: configurable capacity, unique tray positions, egg-to-batch traceability, sensor-reading history, timestamp-validated embryo inspection records, chronological telemetry enforcement, and sample-based deviation summaries. The summary counts recorded samples and deviation types; it does not estimate unobserved exposure duration.
 - Avian hatchling creation service: creates permanent chick/duckling identity, links dam/sire and source egg, and inherits the parent's diploid loci through the existing injectable inheritance engine. Sex remains Unknown until separately established.
 - Avian clutch aggregate that groups eggs without collapsing their individual outcomes.
 - Generic feed/ration and feed-inventory primitives.
@@ -35,7 +35,7 @@ Last updated: 2026-12-22
 ## Latest verified CI
 
 - Earlier verified GitHub Actions run: 51103722385 — .NET build passed; 71 tests passed, 0 failed.
-- Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch and hatchling-creation commits are newer and awaiting CI verification.
+- Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch and hatchling-creation foundations passed CI in runs 51105705229 and 51105747604. The latest telemetry-summary and chronological-reading commits are newer and require CI verification.
 
 ## Not implemented or verified yet
 
@@ -44,7 +44,7 @@ Last updated: 2026-12-22
 - No playable vertical slice exists yet.
 - Animal blockout assets exist in a separate earlier package; they are not yet integrated here.
 - Production-quality animal meshes, rigs, animations, and PBR materials are not complete.
-- Individual egg records, clutch grouping, profile-driven chicken/duck/Muscovy incubation duration, per-bird condition-gated laying schedules, and traceable egg production records are implemented. Mating exposure records and deterministic egg fertilization assessment are implemented and covered by automated tests. Incubation profile/telemetry/assessment primitives are implemented, but incubation batch primitives now group eggs and record environment/embryo observations; physical equipment simulation, cumulative exposure scoring, validated embryo-stage reference timelines, and automatic chick/duckling creation remain incomplete.
+- Individual egg records, clutch grouping, profile-driven chicken/duck/Muscovy incubation duration, per-bird condition-gated laying schedules, and traceable egg production records are implemented. Mating exposure records and deterministic egg fertilization assessment are implemented and covered by automated tests. Incubation profiles, telemetry assessments, batch grouping, embryo inspection records, sample-based deviation summaries, and a hatchling creation service are implemented. The batch summary intentionally does not infer exposure duration between sensor readings. Physical equipment simulation, validated embryo-stage reference timelines, fully automated batch-wide hatch orchestration, and validated breed-specific incubation protocols remain incomplete.
 - Mammalian birth workflow and species-specific recovery/cooldown integration remain incomplete.
 - The cash ledger is not yet a full economy: debt schedules, asset valuation, market pricing, budgets, and long-term money sinks remain incomplete.
 
