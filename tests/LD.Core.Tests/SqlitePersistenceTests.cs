@@ -47,8 +47,10 @@ namespace LivestockDynasty.Tests
                 var buildingInstanceMigration = new SqliteMigration("0011_farm_building_instances", buildingInstanceSchema);
                 var staffSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0012_farm_staff_payroll.sql"));
                 var staffMigration = new SqliteMigration("0012_farm_staff_payroll", staffSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration };
-                Assert.Equal(12, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var assignmentSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0013_staff_assignments.sql"));
+                var assignmentMigration = new SqliteMigration("0013_staff_assignments", assignmentSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration };
+                Assert.Equal(13, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -437,6 +439,32 @@ namespace LivestockDynasty.Tests
                     staffStore.UpdateContractAsync(caretakerId, "backdated_role", 85, 800m, true, 30));
                 Assert.Equal(89150m, await financeStore.GetBalanceAsync("farm-test"));
 
+                var assignmentStore = new SqliteFarmStaffAssignmentStore(database);
+                var managerAssignmentId = await assignmentStore.AssignAsync(managerId, "farm-test",
+                    "management", 1600);
+                var caretakerAssignmentId = await assignmentStore.AssignAsync(caretakerId, "farm-test",
+                    "animal_care", 1600, buildingInstanceId, "cattle");
+                var activeAssignments = await assignmentStore.ReadActiveByFarmAsync("farm-test");
+                Assert.Equal(2, activeAssignments.Count);
+                Assert.Equal(1.16, activeAssignments.Single(x => x.StaffId == caretakerId).EfficiencyMultiplier, 6);
+                Assert.Equal(buildingInstanceId,
+                    activeAssignments.Single(x => x.StaffId == caretakerId).BuildingInstanceId);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(caretakerId, "farm-test", "feeding", 1601));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(managerId, "farm-other", "management", 1601));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(managerId, "farm-test", "animal_care", 1601,
+                        null, "bees"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    staffStore.UpdateContractAsync(managerId, "farm_manager", 90, 1000m, false, 1601));
+                await assignmentStore.EndAsync(caretakerAssignmentId, 1700);
+                await assignmentStore.EndAsync(managerAssignmentId, 1700);
+                Assert.Empty(await assignmentStore.ReadActiveByFarmAsync("farm-test"));
+                Assert.Equal(2, (await assignmentStore.ReadHistoryAsync(caretakerAssignmentId)).Count);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    assignmentStore.EndAsync(managerAssignmentId, 1701));
+
                 var buyerLedger = new FarmFinanceLedger("IDR", 50000m, new SimulationTime(0));
                 await financeStore.AppendAsync("farm-other", buyerLedger.Transactions[0]);
                 var buyerStaffOne = await staffStore.HireAsync("farm-other", "Worker One",
@@ -508,6 +536,10 @@ namespace LivestockDynasty.Tests
                     .ReadPayrollHistoryAsync(caretakerId)).Count);
                 Assert.Equal(2, (await new SqliteFarmStaffStore(restoredDatabase)
                     .GetByFarmAsync("farm-other")).Count);
+                Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
+                    .ReadActiveByFarmAsync("farm-test"));
+                Assert.Equal(2, (await new SqliteFarmStaffAssignmentStore(restoredDatabase)
+                    .ReadHistoryAsync(caretakerAssignmentId)).Count);
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
                 Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(damId)).Count);
@@ -540,7 +572,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(12, slotInfo.SchemaMigrationCount);
+                Assert.Equal(13, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
