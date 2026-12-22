@@ -111,6 +111,33 @@ namespace LivestockDynasty.Tests
             AssertParameter(profile, "dairy_dry_period_max_days", 60);
         }
 
+
+        [Fact]
+        public void DairyLactationAssessmentUsesParitySpecificPeakAndStageWindows()
+        {
+            var profile = CattleDairyBiologyProfileFactory.Create();
+            var engine = new CattleDairyLactationAssessmentEngine();
+            var calving = new SimulationTime(24L * 100);
+
+            var firstLactationPeak = engine.Assess(calving,
+                calving.AddHours(24L * 80), profile, 1);
+            Assert.Equal(DairyLactationStage.Early, firstLactationPeak.Stage);
+            Assert.True(firstLactationPeak.IsWithinExpectedPeakWindow);
+
+            var matureCowBeforePeak = engine.Assess(calving,
+                calving.AddHours(24L * 50), profile, 2);
+            Assert.False(matureCowBeforePeak.IsWithinExpectedPeakWindow);
+
+            var midLactation = engine.Assess(calving,
+                calving.AddHours(24L * 150), profile, 2);
+            Assert.Equal(DairyLactationStage.Mid, midLactation.Stage);
+
+            var extended = engine.Assess(calving,
+                calving.AddHours(24L * 306), profile, 2);
+            Assert.Equal(DairyLactationStage.Extended, extended.Stage);
+            Assert.True(extended.IsBeyondReferenceLactationLength);
+        }
+
         private static void AssertParameter(SpeciesBiologyProfile profile, string code, double expected)
         {
             Assert.True(profile.TryGetParameter(code, out var parameter));
