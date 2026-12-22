@@ -71,5 +71,30 @@ namespace LivestockDynasty.Tests
                 AnimalLifecycleStatus.Alive, "farm-c", "farm-b", 500m,
                 new SimulationTime(24), seller, buyer, ownership, "trade-004"));
         }
+
+        [Fact]
+        public void SuccessfulSaleMarksAnimalLifecycleAsSold()
+        {
+            var animal = new AnimalIdentity(AnimalId.NewId(), "goat", "boer", "farm-a",
+                AnimalSex.Female, default);
+            var lifecycle = new AnimalLifecycle();
+            var ownership = new AnimalOwnershipLedger();
+            ownership.RegisterInitialOwner(animal.Id, "farm-a", default);
+            var seller = new FarmFinanceLedger("IDR", 100m, default);
+            var buyer = new FarmFinanceLedger("IDR", 1000m, default);
+
+            new AnimalTradeService().ExecuteSale(animal, lifecycle,
+                "farm-a", "farm-b", 500m, new SimulationTime(24),
+                seller, buyer, ownership, "trade-lifecycle-001");
+
+            Assert.Equal(AnimalLifecycleStatus.Sold, lifecycle.Status);
+            Assert.Equal("farm-b", GetOwner(ownership, animal.Id));
+        }
+
+        private static string GetOwner(AnimalOwnershipLedger ownership, AnimalId animalId)
+        {
+            Assert.True(ownership.TryGetCurrentOwner(animalId, out var owner));
+            return owner;
+        }
     }
 }
