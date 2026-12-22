@@ -20,7 +20,7 @@ namespace LivestockDynasty.Species
         public static SpeciesBiologyProfileRegistry CreateReferenceSeededRegistry()
         {
             var registry = new SpeciesBiologyProfileRegistry();
-            registry.Register(CattleBeefBiologyProfileFactory.Create());
+            registry.Register(CattleBiologyProfileFactory.Create());
             registry.Register(ChickenBiologyProfileFactory.Create());
             registry.Register(GoatBiologyProfileFactory.Create());
             registry.Register(SheepBiologyProfileFactory.Create());
