@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [ ] CI workflow green for the latest health-system commits and code review complete
+- [x] Latest domain CI build and 58 automated tests green
 - [ ] Persistent SQLite adapter and migrations exercised
 
 ## Milestone 1 — Genetic identity and breeding
@@ -19,7 +19,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Deterministic seeded inheritance foundation
 - [x] Pedigree graph analysis, inbreeding coefficient, and relationship checks
 - [x] Breeding eligibility checks and configurable gestation/incubation cycle aggregate
-- [ ] Full conception-to-birth / egg fertilization, clutch, hatch, and offspring creation workflow
+- [x] Individual avian egg and clutch lifecycle primitives (fertility, incubation, candling, hatch/failure)
+- [ ] Full conception-to-birth / automatic egg laying, fertilization, incubation environment, and offspring creation workflow
 - [ ] Genetic test observations that reveal but never mutate genotype
 
 ## Milestone 2 — Seven biological simulation modules
@@ -63,7 +64,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
 - Growth curves and condition snapshots are generic inputs; validated breed/sex/stage datasets are still required.
-- Reproductive cycles are configurable aggregates. Species-specific biological profiles and the full offspring/hatch workflow remain incomplete.
+- Mammalian reproductive cycles are configurable aggregates. Individual bird egg and clutch lifecycle primitives are implemented and tested; automatic mating/fertilization, laying schedules, incubation environment, embryo progression, and offspring creation remain incomplete.
 - Seven independent species profiles now include sourced average gestation/incubation reference values (NMSU Extension and MSD Veterinary Manual). These are starter reference averages, not breed-specific or climate-adjusted values; reproductive gameplay still needs review, uncertainty ranges, breed validation, and biological tests.\n- Farm cash ledger records categorized income and expenses and prevents overspending; debt schedules, assets, market pricing, and full economy simulation remain incomplete.\n- No Unity client, playable build, production-ready 3D assets, or exercised SQLite persistence adapter exists yet.
 
 ## Completion standard
