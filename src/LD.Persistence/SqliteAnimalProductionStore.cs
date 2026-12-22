@@ -49,6 +49,37 @@ namespace LivestockDynasty.Persistence
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Summarizes production without combining incompatible units. Quality is weighted
+        /// by produced quantity; lot count excludes unassigned lots.
+        /// </summary>
+        public async Task<IReadOnlyList<FarmProductionSummary>> GetFarmSummaryAsync(
+            string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var summaries = new List<FarmProductionSummary>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT output_type, unit_code, SUM(quantity),
+                CASE WHEN SUM(quantity) = 0 THEN 0 ELSE SUM(quantity * quality_score) / SUM(quantity) END,
+                COUNT(*), COUNT(DISTINCT lot_id), MIN(simulation_hour), MAX(simulation_hour)
+                FROM animal_production_records WHERE farm_id = $farm
+                GROUP BY output_type, unit_code ORDER BY output_type, unit_code";
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var outputType = (ProductionOutputType)reader.GetInt32(0);
+                if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
+                    throw new InvalidOperationException("Database contains an unknown production output type.");
+                summaries.Add(new FarmProductionSummary(outputType, reader.GetString(1),
+                    reader.GetDouble(2), reader.GetDouble(3), reader.GetInt64(4),
+                    reader.GetInt64(5), reader.GetInt64(6), reader.GetInt64(7)));
+            }
+            return summaries.AsReadOnly();
+        }
+
         public Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadByAnimalAsync(
             AnimalId animalId, CancellationToken cancellationToken = default) =>
             ReadAsync("animal_id", animalId.ToString(), cancellationToken);
