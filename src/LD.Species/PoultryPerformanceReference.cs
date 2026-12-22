@@ -8,16 +8,24 @@ namespace LivestockDynasty.Species
     {
         public int AgeDays { get; }
         public double BodyWeightKg { get; }
+        public double MinimumWeightKg { get; }
+        public double MaximumWeightKg { get; }
         public double? DailyFeedIntakeKg { get; }
         public double? CumulativeFeedIntakeKg { get; }
         public double? FeedConversionRatio { get; }
 
         public PoultryPerformancePoint(int ageDays, double bodyWeightKg,
             double? dailyFeedIntakeKg, double? cumulativeFeedIntakeKg,
-            double? feedConversionRatio)
+            double? feedConversionRatio, double? minimumWeightKg = null,
+            double? maximumWeightKg = null)
         {
             if (ageDays < 0) throw new ArgumentOutOfRangeException(nameof(ageDays));
             if (!IsFinitePositive(bodyWeightKg)) throw new ArgumentOutOfRangeException(nameof(bodyWeightKg));
+            double minimum = minimumWeightKg ?? bodyWeightKg;
+            double maximum = maximumWeightKg ?? bodyWeightKg;
+            if (!IsFinitePositive(minimum) || !IsFinitePositive(maximum) ||
+                minimum > bodyWeightKg || maximum < bodyWeightKg || minimum > maximum)
+                throw new ArgumentOutOfRangeException(nameof(minimumWeightKg), "Weight range must contain the mean body weight.");
             if (dailyFeedIntakeKg.HasValue && !IsFiniteNonNegative(dailyFeedIntakeKg.Value))
                 throw new ArgumentOutOfRangeException(nameof(dailyFeedIntakeKg));
             if (cumulativeFeedIntakeKg.HasValue && !IsFiniteNonNegative(cumulativeFeedIntakeKg.Value))
@@ -26,6 +34,8 @@ namespace LivestockDynasty.Species
                 throw new ArgumentOutOfRangeException(nameof(feedConversionRatio));
             AgeDays = ageDays;
             BodyWeightKg = bodyWeightKg;
+            MinimumWeightKg = minimum;
+            MaximumWeightKg = maximum;
             DailyFeedIntakeKg = dailyFeedIntakeKg;
             CumulativeFeedIntakeKg = cumulativeFeedIntakeKg;
             FeedConversionRatio = feedConversionRatio;
@@ -93,6 +103,37 @@ namespace LivestockDynasty.Species
         {
             if (ageDays < 0) throw new ArgumentOutOfRangeException(nameof(ageDays));
             return _points.FirstOrDefault(x => x.AgeDays == ageDays);
+        }
+    }
+
+    /// <summary>
+    /// Seasonal weight targets for Pekin ducks, averaging the Cherry Valley and Orvia strains.
+    /// The mean is calculated across four seasonal curves; the min/max retain the published
+    /// seasonal range instead of disguising it as a statistical standard deviation.
+    /// </summary>
+    public static class PekinDuckGrowthReferenceFactory
+    {
+        private const string SourceTitle = "Peking Duck Fattening — Weight Development Over the Year";
+        private const string SourceUri = "https://www.fokus-tierwohl.de/en/gefluegel/fachinformationen-wassergefluegel/01-pekingentenmast/druckversion";
+        private const string PopulationScope = "Seasonal average weight targets for Cherry Valley and Orvia Pekin strains, Duck-Tec Brüterei GmbH data (May 2023); mixed-sex strain/season summary, not a single-farm individual growth curve.";
+
+        public static PoultryPerformanceReference Create()
+        {
+            var points = new[]
+            {
+                new PoultryPerformancePoint(0, 0.05525, null, null, null, 0.055, 0.056),
+                new PoultryPerformancePoint(7, 0.24825, null, null, null, 0.238, 0.264),
+                new PoultryPerformancePoint(14, 0.71575, null, null, null, 0.702, 0.730),
+                new PoultryPerformancePoint(21, 1.36250, null, null, null, 1.335, 1.386),
+                new PoultryPerformancePoint(28, 2.10600, null, null, null, 2.085, 2.130),
+                new PoultryPerformancePoint(32, 2.45250, null, null, null, 2.350, 2.500),
+                new PoultryPerformancePoint(35, 2.76575, null, null, null, 2.678, 2.807),
+                new PoultryPerformancePoint(42, 3.21750, null, null, null, 3.082, 3.331)
+            };
+            return new PoultryPerformanceReference("duck", "pekin",
+                "Mixed-sex seasonal strain targets", points, SourceTitle, SourceUri,
+                "Netzwerk Fokus Tierwohl; underlying data from Duck-Tec Brüterei GmbH (May 2023)",
+                PopulationScope, BiologicalEvidenceGrade.IndustryReference);
         }
     }
 
