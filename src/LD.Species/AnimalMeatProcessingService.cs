@@ -44,6 +44,8 @@ namespace LivestockDynasty.Species
                 throw new InvalidOperationException("Species is not enabled for meat processing.");
             if (ledger.AnimalId != animal.Id)
                 throw new InvalidOperationException("Production ledger belongs to another animal.");
+            if (processedAt < animal.BirthTime)
+                throw new ArgumentException("Processing time cannot precede animal birth.", nameof(processedAt));
             if (string.IsNullOrWhiteSpace(lotId))
                 throw new ArgumentException("A traceable carcass lot ID is required.", nameof(lotId));
             ValidatePositive(liveWeightKg, nameof(liveWeightKg));
