@@ -17,7 +17,12 @@ namespace LivestockDynasty.Tests
             {
                 var database = new SqliteDatabase($"Data Source={path}");
                 var schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0001_core_schema.sql"));
-                await database.InitializeAsync(schema);
+                var migrationRunner = new SqliteMigrationRunner(database);
+                var migration = new SqliteMigration("0001_core_schema", schema);
+                Assert.Single(await migrationRunner.ApplyAsync(new[] { migration }));
+                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration }));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
+                    new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
 
                 await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
                 {
