@@ -23,8 +23,11 @@ namespace LivestockDynasty.Tests
                 var feedMigration = new SqliteMigration("0002_farm_feed_stock", feedSchema);
                 var financeSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0003_farm_finance_ledger.sql"));
                 var financeMigration = new SqliteMigration("0003_farm_finance_ledger", financeSchema);
-                Assert.Equal(3, (await migrationRunner.ApplyAsync(new[] { migration, feedMigration, financeMigration })).Count);
-                Assert.Empty(await migrationRunner.ApplyAsync(new[] { migration, feedMigration, financeMigration }));
+                var productionSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0004_animal_production_records.sql"));
+                var productionMigration = new SqliteMigration("0004_animal_production_records", productionSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration };
+                Assert.Equal(4, (await migrationRunner.ApplyAsync(migrations)).Count);
+                Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
 
@@ -34,6 +37,8 @@ namespace LivestockDynasty.Tests
                     await using var seed = connection.CreateCommand();
                     seed.CommandText = @"INSERT INTO farms (farm_id, farm_name, created_at_utc)
                         VALUES ('farm-test', 'Test Farm', '2026-12-23T00:00:00Z');
+                        INSERT INTO farms (farm_id, farm_name, created_at_utc)
+                        VALUES ('farm-other', 'Other Farm', '2026-12-23T00:00:00Z');
                         INSERT INTO breeds (breed_id, species_code, display_name)
                         VALUES ('bali-test', 'cattle', 'Bali Test');";
                     await seed.ExecuteNonQueryAsync();
@@ -107,6 +112,34 @@ namespace LivestockDynasty.Tests
                 });
                 Assert.Equal(107.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 Assert.Equal(40, await feed.GetAvailableAsync("farm-test", "corn"), 6);
+
+                var productionStore = new SqliteAnimalProductionStore(database);
+                var milkRecord = new AnimalProductionRecord(damId, new SimulationTime(1200),
+                    ProductionOutputType.Milk, 12.5, "L", 86.5, "milk-2026-001",
+                    "mid-lactation", "Morning milking");
+                await productionStore.AppendAsync("farm-test", milkRecord);
+                var animalProduction = await productionStore.ReadByAnimalAsync(damId);
+                Assert.Single(animalProduction);
+                Assert.Equal(milkRecord.RecordId, animalProduction[0].RecordId);
+                Assert.Equal(12.5, animalProduction[0].Quantity, 6);
+                Assert.Equal("milk-2026-001", animalProduction[0].LotId);
+                Assert.Equal("mid-lactation", animalProduction[0].ProductionStageCode);
+                Assert.Equal("L", animalProduction[0].UnitCode);
+                Assert.Single(await productionStore.ReadByFarmAsync("farm-test"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    productionStore.AppendAsync("farm-other", new AnimalProductionRecord(damId,
+                        new SimulationTime(1201), ProductionOutputType.Milk, 11, "L", 85,
+                        "milk-2026-002")));
+
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutable = connection.CreateCommand();
+                    immutable.CommandText = @"UPDATE animal_production_records
+                        SET quantity = 99 WHERE record_id = $id";
+                    immutable.Parameters.AddWithValue("$id", milkRecord.RecordId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => immutable.ExecuteNonQueryAsync());
+                }
 
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
