@@ -18,6 +18,9 @@ namespace LivestockDynasty.Species
             var profile = new SpeciesBiologyProfile(
                 "cattle", 2, "reference-seeded-beef-herd-needs-breed-and-system-validation");
 
+            Add(profile, "gestation_duration_average_days", 283, "day", NebraskaTitle, NebraskaUri,
+                "University of Nebraska–Lincoln Extension", "Most common cattle breeds",
+                "Backward-compatible reference key; common average, not a breed constant.");
             Add(profile, "gestation_average_days", 283, "day", NebraskaTitle, NebraskaUri,
                 "University of Nebraska–Lincoln Extension", "Most common cattle breeds",
                 "Common reference average; gestation varies by breed and calf sex.");
