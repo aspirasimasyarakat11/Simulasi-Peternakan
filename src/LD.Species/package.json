@@ -1,0 +1,10 @@
+{
+  "name": "com.livestockdynasty.species",
+  "displayName": "Livestock Dynasty Species",
+  "version": "0.1.0",
+  "description": "Species biology, breeding, genetics, production, and construction domain models.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.livestockdynasty.core": "0.1.0"
+  }
+}
