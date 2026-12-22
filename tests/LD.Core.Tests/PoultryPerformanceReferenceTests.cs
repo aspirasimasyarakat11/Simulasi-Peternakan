@@ -45,6 +45,25 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void PekinDuckReferencePreservesSeasonalMeanAndObservedRange()
+        {
+            var reference = PekinDuckGrowthReferenceFactory.Create();
+
+            Assert.Equal("duck", reference.SpeciesCode);
+            Assert.Equal("pekin", reference.BreedId);
+            Assert.Equal(8, reference.Points.Count);
+            var day7 = reference.FindPoint(7);
+            Assert.Equal(0.24825, day7.BodyWeightKg, 6);
+            Assert.Equal(0.238, day7.MinimumWeightKg, 6);
+            Assert.Equal(0.264, day7.MaximumWeightKg, 6);
+            var day42 = reference.FindPoint(42);
+            Assert.Equal(3.2175, day42.BodyWeightKg, 6);
+            Assert.Equal(3.082, day42.MinimumWeightKg, 6);
+            Assert.Equal(3.331, day42.MaximumWeightKg, 6);
+            Assert.Null(reference.FindPoint(33));
+        }
+
+        [Fact]
         public void PoultryPerformancePointRejectsNegativeOrInvalidMeasurements()
         {
             Assert.Throws<System.ArgumentOutOfRangeException>(() =>
