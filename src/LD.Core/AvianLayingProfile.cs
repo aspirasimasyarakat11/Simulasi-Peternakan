@@ -21,11 +21,16 @@ namespace LivestockDynasty.Core
             double minimumHydrationScore, double maximumStressScore,
             long maximumConditionAgeHours)
         {
+            if (string.IsNullOrWhiteSpace(speciesCode))
+                throw new ArgumentException("Species code is required.", nameof(speciesCode));
+            speciesCode = speciesCode.Trim().ToLowerInvariant();
             if (speciesCode != "chicken" && speciesCode != "duck")
                 throw new ArgumentException("Avian laying profile supports chicken and duck only.", nameof(speciesCode));
             if (minimumLayingAgeDays < 1) throw new ArgumentOutOfRangeException(nameof(minimumLayingAgeDays));
             if (layingIntervalHours < 1) throw new ArgumentOutOfRangeException(nameof(layingIntervalHours));
-            if (minimumBodyConditionScore < 0 || maximumBodyConditionScore > 5 ||
+            if (double.IsNaN(minimumBodyConditionScore) || double.IsInfinity(minimumBodyConditionScore) ||
+                double.IsNaN(maximumBodyConditionScore) || double.IsInfinity(maximumBodyConditionScore) ||
+                minimumBodyConditionScore < 0 || maximumBodyConditionScore > 5 ||
                 minimumBodyConditionScore > maximumBodyConditionScore)
                 throw new ArgumentOutOfRangeException(nameof(minimumBodyConditionScore));
             ValidateScore(minimumHealthScore, nameof(minimumHealthScore));
