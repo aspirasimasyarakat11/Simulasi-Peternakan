@@ -11,6 +11,9 @@ namespace LivestockDynasty.Core
             if (dam == null) throw new ArgumentNullException(nameof(dam));
             if (sire == null) throw new ArgumentNullException(nameof(sire));
             if (profile == null) throw new ArgumentNullException(nameof(profile));
+            if (profile.CycleType != ReproductiveCycleType.Gestation ||
+                profile.SpeciesCode == "chicken" || profile.SpeciesCode == "duck")
+                throw new InvalidOperationException("Bird reproduction uses individual AvianEgg records, not mammalian gestation cycles.");
             if (dam.Identity.Sex != AnimalSex.Female || sire.Identity.Sex != AnimalSex.Male)
                 throw new InvalidOperationException("Reproduction requires a female dam and male sire.");
             if (!string.Equals(dam.Identity.SpeciesCode, profile.SpeciesCode, StringComparison.Ordinal) ||
