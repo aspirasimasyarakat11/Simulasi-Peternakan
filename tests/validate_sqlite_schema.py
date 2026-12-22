@@ -6,6 +6,7 @@ import sqlite3
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "database" / "migrations" / "0001_core_schema.sql"
 FEED_MIGRATION = ROOT / "database" / "migrations" / "0002_farm_feed_stock.sql"
+FINANCE_MIGRATION = ROOT / "database" / "migrations" / "0003_farm_finance_ledger.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -19,6 +20,7 @@ def main():
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript(MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(FINANCE_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -77,8 +79,28 @@ def main():
         VALUES ('missing-farm', 'hay', 1, '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """INSERT INTO farm_feed_stock
         VALUES ('farm-1', 'bad-negative', -1, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 1, 'finance-1', 0, 0, '100000', 'IDR',
+                'Opening balance', NULL, '100000')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 2, 'finance-2', 1, 3, '12500', 'IDR',
+                'Feed purchase', 'invoice-1', '87500')""")
+    expect_integrity_error(connection, """INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 3, 'finance-3', 2, 3, '100', 'IDR',
+                'Duplicate reference', 'invoice-1', '87400')""")
+    expect_integrity_error(connection, """INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 3, 'finance-4', 2, 3, '100', 'IDR',
+                'Negative balance', 'invoice-2', '-100')""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, durable feed stock.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, feed stock, and finance ledger.")
     connection.close()
 
 if __name__ == "__main__":
