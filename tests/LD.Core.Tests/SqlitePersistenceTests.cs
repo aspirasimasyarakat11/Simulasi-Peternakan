@@ -207,7 +207,7 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     geneticsStore.SaveGenotypeAsync(genotype));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
-                    geneticsStore.SaveGenotypeAsync(new GenotypeProfile(damId, "chicken",
+                    geneticsStore.SaveGenotypeAsync(new GenotypeProfile(calf.Id, "chicken",
                         new[] { new LocusGenotype("feather", "A", "B") })));
 
                 var evaluation = new GeneticEvaluation(damId, "cattle",
