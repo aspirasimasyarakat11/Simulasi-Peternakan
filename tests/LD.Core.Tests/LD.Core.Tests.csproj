@@ -25,5 +25,6 @@
     <None Include="../../database/migrations/0006_animal_genetics.sql" Link="0006_animal_genetics.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0007_horse_career_results.sql" Link="0007_horse_career_results.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0008_building_blueprints.sql" Link="0008_building_blueprints.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0009_animal_ownership.sql" Link="0009_animal_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
