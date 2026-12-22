@@ -28,6 +28,25 @@ namespace LivestockDynasty.Tests
             Assert.Contains("US Holstein", assessment.PopulationScope);
         }
 
+
+        [Theory]
+        [InlineData(1, 180, 33.2)]
+        [InlineData(2, 120, 42.4)]
+        [InlineData(2, 270, 32.2)]
+        public void UsesParitySpecificFiftyDayTestDayYieldIntervals(
+            int parity, long dayInMilk, double referenceYield)
+        {
+            var cow = new AnimalIdentity(AnimalId.NewId(), "cattle", "holstein", "farm-1",
+                AnimalSex.Female, default);
+            var profile = CattleBiologyProfileFactory.Create();
+            var assessment = new DairyMilkBenchmarkAssessmentEngine().Assess(
+                cow, parity, dayInMilk, referenceYield, profile);
+
+            Assert.NotNull(assessment);
+            Assert.Equal(referenceYield, assessment.ReferenceYieldKg);
+            Assert.Contains("US Holstein", assessment.PopulationScope);
+        }
+
         [Fact]
         public void DoesNotExtrapolateBenchmarksToOtherParityOrDays()
         {
