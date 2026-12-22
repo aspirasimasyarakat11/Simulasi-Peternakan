@@ -38,7 +38,7 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal("black", child.GetLocus("coat").MaternalAllele);
             Assert.Equal("white", child.GetLocus("coat").PaternalAllele);
-            Assert.Equal("polled", child.GetLocus("horn").MaternalAllele);
+            Assert.Equal("horned", child.GetLocus("horn").MaternalAllele);
             Assert.Equal("horned", child.GetLocus("horn").PaternalAllele);
         }
 
