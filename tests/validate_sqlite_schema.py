@@ -12,6 +12,7 @@ HEALTH_MIGRATION = ROOT / "database" / "migrations" / "0005_animal_health_histor
 GENETICS_MIGRATION = ROOT / "database" / "migrations" / "0006_animal_genetics.sql"
 HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.sql"
 BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprints.sql"
+OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -31,6 +32,7 @@ def main():
     connection.executescript(GENETICS_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(HORSE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(BUILDING_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -210,8 +212,30 @@ def main():
          complexity_surcharge_rate, design_fee, saved_at_utc)
         VALUES ('blueprint-bad', 'farm-1', 'Bad Species', 'bees', 0,
                 100, 100, 4, 50, 1, 50, 10, '0', '0', '2026-12-23T00:00:00Z')""")
+    assert connection.execute("SELECT farm_id FROM animal_current_ownership WHERE animal_id='animal-2'").fetchone()[0] == "farm-1"
+    connection.execute("""INSERT INTO animal_ownership_transfers
+        (transfer_id, animal_id, previous_owner_farm_id, new_owner_farm_id,
+         simulation_hour, reference_code, recorded_at_utc)
+        VALUES ('transfer-1', 'animal-2', 'farm-1', 'farm-other', 60,
+                'sale-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE animal_current_ownership SET farm_id='farm-other'
+        WHERE animal_id='animal-2' AND farm_id='farm-1'""")
+    assert connection.execute("SELECT farm_id FROM animal_current_ownership WHERE animal_id='animal-2'").fetchone()[0] == "farm-other"
+    assert connection.execute("SELECT farm_id FROM animals WHERE animal_id='animal-2'").fetchone()[0] == "farm-1"
+    expect_integrity_error(connection, """INSERT INTO animal_ownership_transfers
+        (transfer_id, animal_id, previous_owner_farm_id, new_owner_farm_id,
+         simulation_hour, reference_code, recorded_at_utc)
+        VALUES ('transfer-wrong-owner', 'animal-2', 'farm-1', 'farm-other', 61,
+                'sale-2', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_ownership_transfers
+        SET reference_code='edited' WHERE transfer_id='transfer-1'""")
+    expect_integrity_error(connection, """INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, recorded_at_utc)
+        VALUES ('production-old-owner', 'farm-1', 'animal-2', 62, 3, 5, 'kg', 70,
+                '2026-12-23T00:00:00Z')""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, and building blueprints.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production, health, genetics, horse career, blueprints, and ownership history.")
     connection.close()
 
 if __name__ == "__main__":
