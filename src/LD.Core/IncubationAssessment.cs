@@ -42,7 +42,8 @@ namespace LivestockDynasty.Core
 
             if (reading.TemperatureC < minTemp || reading.TemperatureC > maxTemp)
                 deviations.Add("Temperature outside configured range.");
-            if (reading.RelativeHumidity < minHumidity || reading.RelativeHumidity > maxHumidity)
+            if (minHumidity.HasValue && maxHumidity.HasValue &&
+                (reading.RelativeHumidity < minHumidity.Value || reading.RelativeHumidity > maxHumidity.Value))
                 deviations.Add("Relative humidity outside configured range.");
             if (reading.VentilationIndex <= 0)
                 deviations.Add("Ventilation reading indicates no air exchange.");
