@@ -8,5 +8,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <ProjectReference Include="../LD.Core/LD.Core.csproj" />
+    <ProjectReference Include="../LD.Species/LD.Species.csproj" />
   </ItemGroup>
 </Project>
