@@ -236,6 +236,32 @@ namespace LivestockDynasty.Species
             Add(catalog, "pietrain", "pig", "Pietrain", null,
                 new[] { "terminal", "meat", "carcass" }, PigTitle, PigUri,
                 "Penn State Extension", "Classified as a terminal breed type.");
+            Add(catalog, "bali-local", "pig", "Babi Bali", "Indonesia (Bali)",
+                new[] { "meat", "local-genetic-resource" },
+                "Petunjuk Teknis Pengumpulan dan Penyajian Data Peternakan dan Kesehatan Hewan",
+                "https://ditjenpkh.pertanian.go.id/storage/photos/shares/konten/publikasi/files/Juknis%20Data%20Pokok%20PKH%20Baru.pdf",
+                "Direktorat Jenderal Peternakan dan Kesehatan Hewan, Kementerian Pertanian",
+                "Recognized Indonesian local pig population.");
+            Add(catalog, "nias-local", "pig", "Babi Nias", "Indonesia (Nias)",
+                new[] { "meat", "local-genetic-resource" },
+                "Petunjuk Teknis Pengumpulan dan Penyajian Data Peternakan dan Kesehatan Hewan",
+                "https://jdih.pertanian.go.id/jdih-ops/download/ab9JViMhcpAIBv9zLY2yJ85cSPMKN2gbzBlntlXW.pdf",
+                "Kementerian Pertanian", "Recognized Indonesian local pig population.");
+            Add(catalog, "toba-local", "pig", "Babi Toba", "Indonesia (North Sumatra)",
+                new[] { "meat", "local-genetic-resource" },
+                "Peraturan Menteri Pertanian Nomor 34 Tahun 2025 — Pembibitan dan Budi Daya Babi",
+                "https://jdih.pertanian.go.id/jdih-ops/download/ab9JViMhcpAIBv9zLY2yJ85cSPMKN2gbzBlntlXW.pdf",
+                "Kementerian Pertanian", "Recognized Indonesian local pig population.");
+            Add(catalog, "toraja-local", "pig", "Babi Toraja", "Indonesia (South Sulawesi)",
+                new[] { "meat", "local-genetic-resource" },
+                "Peraturan Menteri Pertanian Nomor 34 Tahun 2025 — Pembibitan dan Budi Daya Babi",
+                "https://jdih.pertanian.go.id/jdih-ops/download/ab9JViMhcpAIBv9zLY2yJ85cSPMKN2gbzBlntlXW.pdf",
+                "Kementerian Pertanian", "Recognized Indonesian local pig population.");
+            Add(catalog, "timor-local", "pig", "Babi Timor", "Indonesia (Timor)",
+                new[] { "meat", "local-genetic-resource" },
+                "Peraturan Menteri Pertanian Nomor 34 Tahun 2025 — Pembibitan dan Budi Daya Babi",
+                "https://jdih.pertanian.go.id/jdih-ops/download/ab9JViMhcpAIBv9zLY2yJ85cSPMKN2gbzBlntlXW.pdf",
+                "Kementerian Pertanian", "Recognized Indonesian local pig population.");
 
             Add(catalog, "pekin", "duck", "Pekin", "China",
                 new[] { "meat", "dual-purpose" }, DuckTitle, DuckUri,
@@ -283,6 +309,12 @@ namespace LivestockDynasty.Species
             Add(catalog, "quarter-horse", "horse", "American Quarter Horse", null,
                 new[] { "speed", "agility", "working-cattle" }, HorseTitle, HorseUri,
                 "Penn State Extension", "Recognized for speed, agility, and cattle-working aptitude.");
+            Add(catalog, "sumbawa", "horse", "Kuda Sumbawa", "Indonesia (West Nusa Tenggara)",
+                new[] { "local-genetic-resource", "riding", "work" },
+                "Penetapan Rumpun atau Galur Ternak",
+                "https://ditjenpkh.pertanian.go.id/artikel/penetapan-rumpun-atau-galur-ternak",
+                "Direktorat Jenderal Peternakan dan Kesehatan Hewan, Kementerian Pertanian",
+                "Officially recognized Indonesian local horse population.");
 
             return catalog;
         }
