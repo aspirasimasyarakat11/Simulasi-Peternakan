@@ -34,6 +34,34 @@ namespace LivestockDynasty.Tests
             Assert.Null(reference.FindBenchmark(170));
         }
 
+        [Theory]
+        [InlineData(AnimalSex.Male, 53.8, 243.8, 337.2, 432.7, 102.2, 154.2)]
+        [InlineData(AnimalSex.Female, 56.6, 248.2, 343.6, 445.5, 103.6, 155.5)]
+        public void ThoroughbredGrowthBenchmarksKeepSexSpecificWeightAndHeight(
+            AnimalSex sex, double birthWeight, double sixMonthWeight, double twelveMonthWeight,
+            double eighteenMonthWeight, double birthHeight, double eighteenMonthHeight)
+        {
+            var reference = ThoroughbredGrowthReferenceFactory.Create(sex);
+
+            Assert.Equal("horse", reference.SpeciesCode);
+            Assert.Equal("thoroughbred", reference.BreedId);
+            Assert.Equal(birthWeight, reference.FindBenchmark(0).MeanWeightKg);
+            Assert.Equal(sixMonthWeight, reference.FindBenchmark(183).MeanWeightKg);
+            Assert.Equal(twelveMonthWeight, reference.FindBenchmark(365).MeanWeightKg);
+            Assert.Equal(eighteenMonthWeight, reference.FindBenchmark(548).MeanWeightKg);
+            Assert.Equal(birthHeight, reference.FindBenchmark(0).MeanWithersHeightCm);
+            Assert.Equal(eighteenMonthHeight, reference.FindBenchmark(548).MeanWithersHeightCm);
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, reference.EvidenceGrade);
+            Assert.Null(reference.FindBenchmark(90));
+        }
+
+        [Fact]
+        public void ThoroughbredGrowthReferenceRejectsUnknownSex()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Unknown));
+        }
+
         [Fact]
         public void GarutSheepBenchmarksRetainExactAgePointsWithoutInventedInterpolation()
         {
