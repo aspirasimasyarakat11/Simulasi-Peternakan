@@ -48,7 +48,7 @@ namespace LivestockDynasty.Tests
                 inventory, finances, "feed-001"));
 
             Assert.Equal(1000m, finances.Balance);
-            Assert.Empty(finances.Transactions);
+            Assert.Single(finances.Transactions);
             Assert.Equal(10, inventory.GetAvailable("hay"), 6);
             Assert.Equal(1, inventory.GetAvailable("grain"), 6);
         }
