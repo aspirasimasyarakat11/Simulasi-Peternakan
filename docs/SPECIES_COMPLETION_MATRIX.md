@@ -27,7 +27,7 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 
 | Species | Current implemented foundations | Status |
 |---|---|---|
-| Cattle | Shared genetics, pedigree, breeding eligibility, generic gestation cycle, individual condition/growth/feed/health/production primitives. Sourced beef-cattle reproductive reference profile, runtime gestation-profile adapter, heifer mature-weight readiness assessment, traceable mammalian birth/offspring genotype workflow, and a separate sourced dairy lactation/dry-period reference profile added. | IN PROGRESS |
+| Cattle | Shared genetics, pedigree, breeding eligibility, generic gestation cycle, individual condition/growth/feed/health/production primitives. Sourced beef-cattle reproductive reference profile, runtime gestation-profile adapter, heifer mature-weight readiness assessment, traceable mammalian birth/offspring genotype workflow, a separate sourced dairy lactation/dry-period reference profile, and a parity-aware dairy lactation-stage assessment engine added. | IN PROGRESS |
 | Chicken | Individual egg lifecycle, laying schedule, mating/fertilization, incubation profiles, batch telemetry, hatchling identity and genotype inheritance. | IN PROGRESS |
 | Goat | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. | IN PROGRESS |
 | Sheep | Shared genetics, pedigree, generic mammalian gestation, and common condition/feed/health/production primitives; starter gestation reference only. | IN PROGRESS |
@@ -38,7 +38,7 @@ Evidence policy: every numeric biological parameter used as a gameplay default m
 ## Explicit non-completion notes
 
 - No species currently passes all completion gates.
-- Beef and dairy cattle now have separate starter reference profiles. Neither is a complete breed-specific production model; dairy milk-yield curves and breed/parity-specific feed requirements remain unimplemented.
+- Beef and dairy cattle now have separate starter reference profiles. Neither is a complete breed-specific production model; actual dairy milk-yield curves, breed-specific yield parameters, and production-stage feed requirements remain unimplemented.
 - Chicken and duck hatchery foundations are not yet a complete poultry production business simulation.
 - Goat, sheep, pig, and horse still need species-specific biological and production modules.
 - Horse racing is a required species-specific gate.
