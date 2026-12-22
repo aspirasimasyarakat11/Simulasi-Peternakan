@@ -94,5 +94,51 @@ namespace LivestockDynasty.Tests
             Assert.True(assessment.MeetsMinimumRoughage);
             Assert.False(assessment.MeetsTypicalRoughageTarget);
         }
+
+        [Fact]
+        public void RaceSimulationRanksByProjectedSpeedAndPaysConfiguredPrizeShares()
+        {
+            var fast = new AnimalIdentity(AnimalId.NewId(), "horse", "Thoroughbred", "farm-1",
+                AnimalSex.Male, default);
+            var slow = new AnimalIdentity(AnimalId.NewId(), "horse", "Thoroughbred", "farm-1",
+                AnimalSex.Female, default);
+            var race = new HorseRaceDefinition(Guid.NewGuid(), 1200,
+                HorseRaceDistanceCategory.Sprint, 70, 75, 100000m,
+                new[] { 60m, 30m, 10m });
+            var entrants = new[]
+            {
+                new HorseRaceEntrant(slow, AnimalLifecycleStatus.Alive, 90, 85, 12),
+                new HorseRaceEntrant(fast, AnimalLifecycleStatus.Alive, 90, 85, 15)
+            };
+
+            var results = new HorseRaceSimulationService().Run(race, entrants);
+            Assert.Equal(2, results.Count);
+            Assert.Equal(fast.Id, results[0].HorseId);
+            Assert.Equal(1, results[0].Placing);
+            Assert.Equal(80000m, results[0].PrizeMoney);
+            Assert.Equal(slow.Id, results[1].HorseId);
+            Assert.Equal(2, results[1].Placing);
+            Assert.Equal(40000m, results[1].PrizeMoney);
+        }
+
+        [Fact]
+        public void RaceSimulationRejectsUnfitEntrantsAndInvalidPrizeAllocation()
+        {
+            Assert.Throws<ArgumentException>(() => new HorseRaceDefinition(Guid.NewGuid(), 1000,
+                HorseRaceDistanceCategory.Sprint, 50, 50, 100m, new[] { 80m, 30m }));
+
+            var race = new HorseRaceDefinition(Guid.NewGuid(), 1000,
+                HorseRaceDistanceCategory.Stamina, 70, 70, 1000m, new[] { 100m });
+            var horseA = new AnimalIdentity(AnimalId.NewId(), "horse", "Arabian", "farm-1",
+                AnimalSex.Male, default);
+            var horseB = new AnimalIdentity(AnimalId.NewId(), "horse", "Arabian", "farm-1",
+                AnimalSex.Female, default);
+            var entrants = new[]
+            {
+                new HorseRaceEntrant(horseA, AnimalLifecycleStatus.Alive, 90, 90, 10),
+                new HorseRaceEntrant(horseB, AnimalLifecycleStatus.Alive, 90, 40, 9)
+            };
+            Assert.Throws<InvalidOperationException>(() => new HorseRaceSimulationService().Run(race, entrants));
+        }
     }
 }
