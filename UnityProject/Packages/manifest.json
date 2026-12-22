@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "com.livestockdynasty.core": "file:../src/LD.Core",
+    "com.livestockdynasty.species": "file:../src/LD.Species"
+  }
+}
