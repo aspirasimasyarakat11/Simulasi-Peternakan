@@ -42,7 +42,7 @@ Last updated: 2026-12-23 (SQLite persistence foundation and lineage constraints 
 
 ## Latest verified CI
 
-- Latest verified GitHub Actions run #492 passed: Release build succeeded with 0 warnings and 0 errors; 205 tests passed, 0 failed, 0 skipped; SQLite schema validation passed for all seven species, lineage, feed stock, finance, immutable production, condition, health, genetics, horse career, building blueprints, and ownership history. Backup/restore round-trip also passed in the .NET test suite.
+- Latest verified GitHub Actions run #492 passed: Release build succeeded with 0 warnings and 0 errors; 212 tests passed, 0 failed, 0 skipped; SQLite schema validation passed for all seven species, lineage, feed stock, finance, immutable production, condition, health, genetics, horse career, building blueprints, and ownership history. Backup/restore round-trip also passed in the .NET test suite.
 - Incubation profile/assessment CI passed in runs 51104705453, 51104716386, 51104729311, 51104743414, 51104783445, and 51104795602. Hatchery batch and hatchling-creation foundations passed CI in runs 51105705229 and 51105747604. The latest telemetry-summary and chronological-reading commits are newer and require CI verification.
 
 ## Not implemented or verified yet
