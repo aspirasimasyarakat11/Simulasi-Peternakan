@@ -1,5 +1,6 @@
 using System;
 using LivestockDynasty.Species;
+using LivestockDynasty.Core;
 using Xunit;
 
 namespace LivestockDynasty.Tests
@@ -74,6 +75,25 @@ namespace LivestockDynasty.Tests
             AssertParameter(profile, "postpartum_first_estrus_average_days", 45);
             AssertParameter(profile, "heifer_target_mature_weight_min_percent", 60);
             AssertParameter(profile, "heifer_target_mature_weight_max_percent", 65);
+        }
+
+
+        [Fact]
+        public void BeefCattleRuntimeProfileUsesSourcedGestationAndExplicitManagementInputs()
+        {
+            var runtime = CattleBeefReproductionProfileFactory.CreateGestationProfile(
+                minimumFemaleAgeHours: 24L * 365L * 2L,
+                minimumMaleAgeHours: 24L * 365L,
+                recoveryHours: 24L * 45L,
+                expectedOffspringMinimum: 1,
+                expectedOffspringMaximum: 1);
+
+            Assert.Equal("cattle", runtime.SpeciesCode);
+            Assert.Equal(ReproductiveCycleType.Gestation, runtime.CycleType);
+            Assert.Equal(283L * 24L, runtime.DurationHours);
+            Assert.Equal(24L * 45L, runtime.RecoveryHours);
+            Assert.Equal(1, runtime.ExpectedOffspringMinimum);
+            Assert.Equal(1, runtime.ExpectedOffspringMaximum);
         }
 
         private static void AssertParameter(SpeciesBiologyProfile profile, string code, double expected)
