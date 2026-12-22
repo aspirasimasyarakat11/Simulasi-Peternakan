@@ -19,8 +19,8 @@ namespace LivestockDynasty.Core
         public double SettingMaxRelativeHumidity { get; }
         public double LockdownMinTemperatureC { get; }
         public double LockdownMaxTemperatureC { get; }
-        public double LockdownMinRelativeHumidity { get; }
-        public double LockdownMaxRelativeHumidity { get; }
+        public double? LockdownMinRelativeHumidity { get; }
+        public double? LockdownMaxRelativeHumidity { get; }
         public int MinimumTurnsPerDay { get; }
         public int MaximumTurnsPerDay { get; }
         public int StopTurningOnDay { get; }
@@ -33,7 +33,7 @@ namespace LivestockDynasty.Core
             int incubationDays, double settingMinTemperatureC, double settingMaxTemperatureC,
             double settingMinRelativeHumidity, double settingMaxRelativeHumidity,
             double lockdownMinTemperatureC, double lockdownMaxTemperatureC,
-            double lockdownMinRelativeHumidity, double lockdownMaxRelativeHumidity,
+            double? lockdownMinRelativeHumidity, double? lockdownMaxRelativeHumidity,
             int minimumTurnsPerDay, int maximumTurnsPerDay, int stopTurningOnDay,
             int lockdownStartsOnDay, string sourceTitle, string sourceUri, string sourcePublisher)
         {
@@ -44,7 +44,8 @@ namespace LivestockDynasty.Core
             ValidateRange(settingMinTemperatureC, settingMaxTemperatureC, 30, 42, nameof(settingMinTemperatureC));
             ValidateRange(lockdownMinTemperatureC, lockdownMaxTemperatureC, 30, 42, nameof(lockdownMinTemperatureC));
             ValidateRange(settingMinRelativeHumidity, settingMaxRelativeHumidity, 0, 100, nameof(settingMinRelativeHumidity));
-            ValidateRange(lockdownMinRelativeHumidity, lockdownMaxRelativeHumidity, 0, 100, nameof(lockdownMinRelativeHumidity));
+            if (lockdownMinRelativeHumidity.HasValue != lockdownMaxRelativeHumidity.HasValue) throw new ArgumentException("Both lockdown humidity bounds must be supplied together.");
+            if (lockdownMinRelativeHumidity.HasValue) ValidateRange(lockdownMinRelativeHumidity.Value, lockdownMaxRelativeHumidity.Value, 0, 100, nameof(lockdownMinRelativeHumidity));
             if (minimumTurnsPerDay < 0 || maximumTurnsPerDay < minimumTurnsPerDay) throw new ArgumentOutOfRangeException(nameof(minimumTurnsPerDay));
             if (stopTurningOnDay < 1 || stopTurningOnDay > incubationDays) throw new ArgumentOutOfRangeException(nameof(stopTurningOnDay));
             if (lockdownStartsOnDay < 1 || lockdownStartsOnDay > incubationDays) throw new ArgumentOutOfRangeException(nameof(lockdownStartsOnDay));
