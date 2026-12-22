@@ -85,6 +85,26 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(112.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
                     feed.ReceiveAsync("farm-test", "corn", double.NaN));
+
+                var hay = new FeedIngredient("alfalfa-hay", 0.9, 8, 100, 300, 5, 2, 1m);
+                var corn = new FeedIngredient("corn", 0.88, 13, 90, 20, 1, 3, 2m);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => feed.ConsumeRationAsync(
+                    "farm-test", new[]
+                    {
+                        new RationLine(hay, 5),
+                        new RationLine(corn, 60)
+                    }));
+                Assert.Equal(112.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                Assert.Equal(50, await feed.GetAvailableAsync("farm-test", "corn"), 6);
+
+                await feed.ConsumeRationAsync("farm-test", new[]
+                {
+                    new RationLine(hay, 2),
+                    new RationLine(hay, 3),
+                    new RationLine(corn, 10)
+                });
+                Assert.Equal(107.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                Assert.Equal(40, await feed.GetAvailableAsync("farm-test", "corn"), 6);
             }
             finally
             {
