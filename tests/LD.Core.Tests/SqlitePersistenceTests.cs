@@ -37,8 +37,10 @@ namespace LivestockDynasty.Tests
                 var horseMigration = new SqliteMigration("0007_horse_career_results", horseSchema);
                 var buildingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0008_building_blueprints.sql"));
                 var buildingMigration = new SqliteMigration("0008_building_blueprints", buildingSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration };
-                Assert.Equal(8, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var ownershipSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0009_animal_ownership.sql"));
+                var ownershipMigration = new SqliteMigration("0009_animal_ownership", ownershipSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration };
+                Assert.Equal(9, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -334,6 +336,27 @@ namespace LivestockDynasty.Tests
                     ownershipStore.TransferAsync(calf.Id, "farm-other", "farm-test",
                         new SimulationTime(1710), "animal-sale-calf-001"));
 
+                var ownershipStore = new SqliteAnimalOwnershipStore(database);
+                Assert.Equal("farm-test", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
+                var transfer = await ownershipStore.TransferAsync(calf.Id, "farm-test", "farm-other",
+                    new SimulationTime(1700), "animal-sale-calf-001");
+                Assert.Equal("farm-test", transfer.PreviousOwnerFarmId);
+                Assert.Equal("farm-other", transfer.NewOwnerFarmId);
+                Assert.Equal("farm-other", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
+                Assert.Single(await ownershipStore.ReadHistoryAsync(calf.Id));
+                Assert.Equal(3, (await animals.GetByFarmAsync("farm-test")).Count);
+                Assert.Contains((await animals.GetByFarmAsync("farm-other")), x => x.Id == calf.Id);
+                Assert.Equal("farm-test", (await animals.GetAsync(calf.Id)).FarmId);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-test", "farm-other",
+                        new SimulationTime(1710), "wrong-current-owner"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-other", "farm-test",
+                        new SimulationTime(1699), "out-of-order-transfer"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-other", "farm-test",
+                        new SimulationTime(1710), "animal-sale-calf-001"));
+
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
                 await financeStore.AppendAsync("farm-test", ledger.Transactions[0]);
@@ -380,6 +403,8 @@ namespace LivestockDynasty.Tests
                     .ReadObservationsByAnimalAsync(damId));
                 Assert.Equal(1, (await new SqliteHorseCareerStore(restoredDatabase)
                     .GetCareerSummaryAsync(horse1.Id)).Starts);
+                Assert.Equal("farm-other", await new SqliteAnimalOwnershipStore(restoredDatabase)
+                    .GetCurrentOwnerAsync(calf.Id));
                 Assert.NotNull(await new SqliteBuildingBlueprintStore(restoredDatabase)
                     .GetAsync("farm-test", blueprint.BlueprintId));
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
