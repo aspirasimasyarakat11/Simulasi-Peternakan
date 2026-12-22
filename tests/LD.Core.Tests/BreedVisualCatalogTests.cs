@@ -9,7 +9,7 @@ namespace LivestockDynasty.Tests
         public void VisualCatalogContainsOnlySourceBackedBreedDescriptors()
         {
             var catalog = DefaultBreedVisualCatalog.Create();
-            Assert.Equal(15, catalog.Count);
+            Assert.Equal(16, catalog.Count);
 
             Assert.True(catalog.TryGet("cattle", "bali", out var bali));
             Assert.Contains("reddish-brown", bali.PatternDescription);
@@ -23,6 +23,8 @@ namespace LivestockDynasty.Tests
 
             Assert.True(catalog.TryGet("horse", "thoroughbred", out var thoroughbred));
             Assert.Contains("65 in", thoroughbred.BodyTypeDescription);
+            Assert.True(catalog.TryGet("horse", "sumbawa", out var sumbawa));
+            Assert.Contains("Compact", sumbawa.BodyTypeDescription);
 
             Assert.True(catalog.TryGet("pig", "timor-local", out var timor));
             Assert.Contains("black", timor.PatternDescription);
@@ -32,7 +34,7 @@ namespace LivestockDynasty.Tests
         public void DoesNotInventVisualProfileWhenBreedEvidenceIsMissing()
         {
             var catalog = DefaultBreedVisualCatalog.Create();
-            Assert.False(catalog.TryGet("horse", "sumbawa", out _));
+            Assert.False(catalog.TryGet("horse", "quarter-horse", out _));
         }
     }
 }
