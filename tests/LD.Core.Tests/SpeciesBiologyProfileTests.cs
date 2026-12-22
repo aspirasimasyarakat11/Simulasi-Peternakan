@@ -96,6 +96,21 @@ namespace LivestockDynasty.Tests
             Assert.Equal(1, runtime.ExpectedOffspringMaximum);
         }
 
+
+        [Fact]
+        public void DairyCattleProfileSeparatesLactationAndDryPeriodFromBeefReproduction()
+        {
+            var profile = CattleDairyBiologyProfileFactory.Create();
+
+            Assert.Equal("cattle", profile.SpeciesCode);
+            Assert.Equal("reference-seeded-dairy-lactation-needs-breed-parity-and-system-validation", profile.ReviewStatus);
+            AssertParameter(profile, "dairy_lactation_reference_days", 305);
+            AssertParameter(profile, "dairy_peak_milk_day_min", 40);
+            AssertParameter(profile, "dairy_peak_milk_day_max", 70);
+            AssertParameter(profile, "dairy_dry_period_min_days", 45);
+            AssertParameter(profile, "dairy_dry_period_max_days", 60);
+        }
+
         private static void AssertParameter(SpeciesBiologyProfile profile, string code, double expected)
         {
             Assert.True(profile.TryGetParameter(code, out var parameter));
