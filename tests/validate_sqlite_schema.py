@@ -32,7 +32,6 @@ def main():
     connection.executescript(GENETICS_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(HORSE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(BUILDING_MIGRATION.read_text(encoding="utf-8"))
-    connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -51,6 +50,7 @@ def main():
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('horse-1', 'horse', 'thoroughbred', 'farm-1', 2, 1, '2026-12-23T00:00:00Z')""")
+    connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
 
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
