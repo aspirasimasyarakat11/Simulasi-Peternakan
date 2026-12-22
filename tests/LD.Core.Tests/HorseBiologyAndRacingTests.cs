@@ -140,5 +140,31 @@ namespace LivestockDynasty.Tests
             };
             Assert.Throws<InvalidOperationException>(() => new HorseRaceSimulationService().Run(race, entrants));
         }
+
+        [Fact]
+        public void HorseRacePrizePayoutsFlowIntoFarmCashLedger()
+        {
+            var first = new AnimalIdentity(AnimalId.NewId(), "horse", "Thoroughbred", "farm-1",
+                AnimalSex.Male, default);
+            var second = new AnimalIdentity(AnimalId.NewId(), "horse", "Thoroughbred", "farm-1",
+                AnimalSex.Female, default);
+            var race = new HorseRaceDefinition(Guid.NewGuid(), 1000,
+                HorseRaceDistanceCategory.MiddleDistance, 60, 60, 50000m,
+                new[] { 70m, 30m });
+            var entrants = new[]
+            {
+                new HorseRaceEntrant(first, AnimalLifecycleStatus.Alive, 90, 90, 14),
+                new HorseRaceEntrant(second, AnimalLifecycleStatus.Alive, 90, 90, 12)
+            };
+            var ledger = new FarmFinanceLedger("IDR", 100000m, default);
+
+            var results = new HorseRaceSimulationService().RunAndSettle(
+                race, entrants, ledger, new SimulationTime(24));
+
+            Assert.Equal(150000m, ledger.Balance);
+            Assert.Equal(2, ledger.Transactions.Count);
+            Assert.Equal(35000m, results[0].PrizeMoney);
+            Assert.Equal(15000m, results[1].PrizeMoney);
+        }
     }
 }
