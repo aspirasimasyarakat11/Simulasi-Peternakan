@@ -7,13 +7,13 @@ namespace LivestockDynasty.Core.Tests
     {
         private static AvianIncubationProfile Chicken() => new AvianIncubationProfile(
             "chicken.general.forced-air", "chicken", "General chicken; forced-air incubator",
-            21, 37.5, 37.8, 55, 60, 37.2, 37.8, 65, 70,
+            21, 37.5, 38.1, 55, 60, 37.5, 38.1, 65, 70,
             3, 5, 18, 18, "Tips for a Successful Hatch", "https://poultry.tamu.edu/wp-content/uploads/sites/14/2023/07/EPS-003-Tips-for-a-Successful-Hatch.pdf",
             "Texas A&M AgriLife Extension");
 
         private static AvianIncubationProfile Duck() => new AvianIncubationProfile(
             "duck.common.forced-air", "duck", "Common domestic duck; Cornell Duck Research Lab",
-            28, 37.5, 37.5, 55, 55, 37.2, 37.5, 65, 70,
+            28, 37.5, 37.5, 55, 55, 37.5, 37.5, null, null,
             4, 24, 25, 25, "Hatching Duck Eggs", "https://www.vet.cornell.edu/animal-health-diagnostic-center/programs/duck-research-laboratory/hatching-duck-eggs",
             "Cornell University College of Veterinary Medicine");
 
