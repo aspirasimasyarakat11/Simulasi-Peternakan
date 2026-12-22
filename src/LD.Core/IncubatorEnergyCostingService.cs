@@ -19,6 +19,11 @@ namespace LivestockDynasty.Core
         {
             if (equipment == null) throw new ArgumentNullException(nameof(equipment));
             if (ledger == null) throw new ArgumentNullException(nameof(ledger));
+            if (at < equipment.LastStateChangeAt)
+                throw new ArgumentOutOfRangeException(nameof(at), "Billing time cannot precede the latest equipment event.");
+            if (equipment.Status == IncubatorEquipmentStatus.Running ||
+                equipment.Status == IncubatorEquipmentStatus.PowerInterrupted)
+                throw new InvalidOperationException("Stop the incubator run before billing so all operating hours are finalized.");
             if (string.IsNullOrWhiteSpace(referenceCode))
                 throw new ArgumentException("A unique billing reference code is required.", nameof(referenceCode));
             if (previouslyBilledOperatingHours < 0 ||
