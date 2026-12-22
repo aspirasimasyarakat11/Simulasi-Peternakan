@@ -199,6 +199,10 @@ def main():
         VALUES ('blueprint-1', 0, 'masonry', '12', '80000')""")
     expect_integrity_error(connection, """UPDATE building_blueprints
         SET design_capacity_limit = 1 WHERE blueprint_id = 'blueprint-1'""")
+    expect_integrity_error(connection, """UPDATE building_blueprint_materials
+        SET quantity_decimal = '1' WHERE blueprint_id = 'blueprint-1'""")
+    expect_integrity_error(connection, """DELETE FROM building_blueprint_labor
+        WHERE blueprint_id = 'blueprint-1'""")
     expect_integrity_error(connection, """INSERT INTO building_blueprints
         (blueprint_id, farm_id, name, species_code, construction_mode,
          usable_floor_area_m2, feeder_length_cm, water_access_points, ventilation_score,
