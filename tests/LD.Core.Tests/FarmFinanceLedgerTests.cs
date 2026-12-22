@@ -26,7 +26,8 @@ namespace LivestockDynasty.Tests
             Assert.Throws<InvalidOperationException>(() =>
                 ledger.Spend(default, FinanceTransactionType.FeedPurchase, 101m, "Too expensive"));
             Assert.Equal(100m, ledger.Balance);
-            Assert.Empty(ledger.Transactions);
+            Assert.Single(ledger.Transactions);
+            Assert.Equal(FinanceTransactionType.OpeningBalance, ledger.Transactions[0].Type);
         }
 
         [Fact]
