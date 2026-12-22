@@ -340,6 +340,23 @@ def main():
     expect_integrity_error(connection, """UPDATE farm_staff_payroll
         SET amount_decimal='1' WHERE payroll_id='payroll-1'""")
     expect_integrity_error(connection, """DELETE FROM farm_staff_members WHERE staff_id='staff-1'""")
+    connection.execute("""INSERT INTO farm_staff_members
+        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+        VALUES ('staff-3', 'farm-1', 'Seasonal Worker', 'seasonal', 55, '200',
+                0, 1, NULL, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_finance_transactions
+        (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+         amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+        VALUES ('farm-1', 7, 'staff-finance-3', 48, 7, '400', 'IDR',
+                'Daily wages: Seasonal Worker', 'payroll-staff-3', '94900')""")
+    connection.execute("""INSERT INTO farm_staff_payroll
+        (payroll_id, staff_id, farm_id, paid_at_hour, amount_decimal, days_paid,
+         currency_code, finance_transaction_id, reference_code, recorded_at_utc)
+        VALUES ('payroll-3', 'staff-3', 'farm-1', 48, '400', 2, 'IDR',
+                'staff-finance-3', 'payroll-staff-3', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE farm_staff_members
+        SET role_code='backdated', last_updated_hour=30 WHERE staff_id='staff-3'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, and staff payroll.")
     connection.close()
