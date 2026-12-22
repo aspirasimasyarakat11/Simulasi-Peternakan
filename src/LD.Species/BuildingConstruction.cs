@@ -288,12 +288,29 @@ namespace LivestockDynasty.Species
         }
     }
 
+    public sealed class ConstructedFacility
+    {
+        public BuildingBlueprint Blueprint { get; }
+        public SimulationTime BuiltAt { get; }
+        public int MaximumSafeCapacity { get; }
+        public BuildingCostEstimate Cost { get; }
+
+        internal ConstructedFacility(BuildingBlueprint blueprint, SimulationTime builtAt,
+            int maximumSafeCapacity, BuildingCostEstimate cost)
+        {
+            Blueprint = blueprint;
+            BuiltAt = builtAt;
+            MaximumSafeCapacity = maximumSafeCapacity;
+            Cost = cost;
+        }
+    }
+
     public sealed class BuildingConstructionService
     {
         private readonly HousingComplianceEngine _compliance = new HousingComplianceEngine();
         private readonly BuildingCostEstimator _costs = new BuildingCostEstimator();
 
-        public BuildingCostEstimate Build(BuildingBlueprint blueprint,
+        public ConstructedFacility Build(BuildingBlueprint blueprint,
             HousingRequirementProfile requirements, FarmFinanceLedger farmLedger,
             SimulationTime builtAt, string referenceCode)
         {
@@ -311,7 +328,8 @@ namespace LivestockDynasty.Species
             farmLedger.Spend(builtAt, FinanceTransactionType.Construction,
                 estimate.TotalCost, "Build " + blueprint.Name + " (" + blueprint.Mode + ")",
                 referenceCode);
-            return estimate;
+            return new ConstructedFacility(blueprint, builtAt,
+                assessment.MaximumSafeCapacity, estimate);
         }
     }
 }
