@@ -35,8 +35,10 @@ namespace LivestockDynasty.Tests
                 var geneticsMigration = new SqliteMigration("0006_animal_genetics", geneticsSchema);
                 var horseSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0007_horse_career_results.sql"));
                 var horseMigration = new SqliteMigration("0007_horse_career_results", horseSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration };
-                Assert.Equal(7, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var buildingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0008_building_blueprints.sql"));
+                var buildingMigration = new SqliteMigration("0008_building_blueprints", buildingSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration };
+                Assert.Equal(8, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -266,6 +268,40 @@ namespace LivestockDynasty.Tests
                     horseCareerStore.AppendResultAsync("farm-other", Guid.NewGuid(), horse1.Id,
                         new SimulationTime(1610), 1, 66.5, 500m));
 
+                var blueprintStore = new SqliteBuildingBlueprintStore(database);
+                var blueprint = new BuildingBlueprint(Guid.NewGuid(), "Dairy Barn — Modified",
+                    "cattle", ConstructionMode.ModifiedTemplate, 120, 150, 8, 75,
+                    true, 60, 30,
+                    new[]
+                    {
+                        new ConstructionMaterialLine("concrete", 20m, 50000m),
+                        new ConstructionMaterialLine("steel", 10m, 100000m)
+                    },
+                    new[]
+                    {
+                        new ConstructionLaborLine("carpentry", 16m, 75000m),
+                        new ConstructionLaborLine("masonry", 12m, 80000m)
+                    }, 0.15m, 500000m);
+                await blueprintStore.SaveAsync("farm-test", blueprint);
+                var savedBlueprint = await blueprintStore.GetAsync("farm-test", blueprint.BlueprintId);
+                Assert.NotNull(savedBlueprint);
+                Assert.Equal(blueprint.BlueprintId, savedBlueprint.Blueprint.BlueprintId);
+                Assert.Equal("cattle", savedBlueprint.Blueprint.SpeciesCode);
+                Assert.Equal(ConstructionMode.ModifiedTemplate, savedBlueprint.Blueprint.Mode);
+                Assert.Equal(120, savedBlueprint.Blueprint.UsableFloorAreaM2, 6);
+                Assert.Equal(150, savedBlueprint.Blueprint.FeederLengthCm, 6);
+                Assert.Equal(30, savedBlueprint.Blueprint.DesignCapacityLimit);
+                Assert.Equal(0.15m, savedBlueprint.Blueprint.ComplexitySurchargeRate);
+                Assert.Equal(500000m, savedBlueprint.Blueprint.DesignFee);
+                Assert.Equal(2, savedBlueprint.Blueprint.Materials.Count);
+                Assert.Equal("concrete", savedBlueprint.Blueprint.Materials[0].MaterialCode);
+                Assert.Equal(20m, savedBlueprint.Blueprint.Materials[0].Quantity);
+                Assert.Equal(2, savedBlueprint.Blueprint.Labor.Count);
+                Assert.Equal("masonry", savedBlueprint.Blueprint.Labor[1].SkillCode);
+                Assert.Null(await blueprintStore.GetAsync("farm-other", blueprint.BlueprintId));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    blueprintStore.SaveAsync("farm-test", blueprint));
+
                 var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
                 var financeStore = new SqliteFarmFinanceStore(database);
                 await financeStore.AppendAsync("farm-test", ledger.Transactions[0]);
@@ -312,6 +348,8 @@ namespace LivestockDynasty.Tests
                     .ReadObservationsByAnimalAsync(damId));
                 Assert.Equal(1, (await new SqliteHorseCareerStore(restoredDatabase)
                     .GetCareerSummaryAsync(horse1.Id)).Starts);
+                Assert.NotNull(await new SqliteBuildingBlueprintStore(restoredDatabase)
+                    .GetAsync("farm-test", blueprint.BlueprintId));
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
             }
