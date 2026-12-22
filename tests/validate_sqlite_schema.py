@@ -5,6 +5,7 @@ import sqlite3
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "database" / "migrations" / "0001_core_schema.sql"
+FEED_MIGRATION = ROOT / "database" / "migrations" / "0002_farm_feed_stock.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -17,6 +18,7 @@ def main():
     connection = sqlite3.connect(":memory:")
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript(MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(FEED_MIGRATION.read_text(encoding="utf-8"))
     species = {row[0] for row in connection.execute(
         "SELECT species_code FROM species WHERE is_playable = 1"
     )}
@@ -67,8 +69,16 @@ def main():
          schema_version, simulation_hour, recorded_at_utc, payload_json)
         VALUES ('event-2', 'animal', 'animal-1', 1, 'DuplicateSequence', 1, 1,
                 '2026-12-23T00:00:00Z', '{}')""")
+    connection.execute("INSERT INTO farm_feed_stock VALUES ('farm-1', 'hay', 125.5, '2026-12-23T00:00:00Z')")
+    connection.execute("""UPDATE farm_feed_stock SET quantity_kg_as_fed = quantity_kg_as_fed - 25
+        WHERE farm_id = 'farm-1' AND ingredient_id = 'hay'""")
+    assert connection.execute("SELECT quantity_kg_as_fed FROM farm_feed_stock WHERE farm_id='farm-1' AND ingredient_id='hay'").fetchone()[0] == 100.5
+    expect_integrity_error(connection, """INSERT INTO farm_feed_stock
+        VALUES ('missing-farm', 'hay', 1, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO farm_feed_stock
+        VALUES ('farm-1', 'bad-negative', -1, '2026-12-23T00:00:00Z')""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, CHECK constraints, event ordering, durable feed stock.")
     connection.close()
 
 if __name__ == "__main__":
