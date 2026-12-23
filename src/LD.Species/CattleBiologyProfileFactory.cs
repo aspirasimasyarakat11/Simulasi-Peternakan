@@ -5,7 +5,7 @@ namespace LivestockDynasty.Species
     {
         public static SpeciesBiologyProfile Create()
         {
-            var combined = new SpeciesBiologyProfile("cattle", 1,
+            var combined = new SpeciesBiologyProfile("cattle", 2,
                 "combined-beef-and-dairy-reference-seeds-needs-breed-system-validation");
             CopyParameters(CattleBeefBiologyProfileFactory.Create(), combined);
             CopyParameters(CattleDairyBiologyProfileFactory.Create(), combined);
