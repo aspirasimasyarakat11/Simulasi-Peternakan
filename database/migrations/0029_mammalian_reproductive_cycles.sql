@@ -45,12 +45,12 @@ BEGIN
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM animals
         WHERE animal_id = NEW.dam_id AND species_code = NEW.species_code
-          AND sex = 1 AND lifecycle_status = 0 AND birth_hour <= NEW.started_hour
+          AND sex = 1 AND lifecycle_status = 0 AND birth_time_known = 1 AND birth_hour <= NEW.started_hour
     ) THEN RAISE(ABORT, 'gestation dam must be an alive female of the same species and born before cycle start') END;
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM animals
         WHERE animal_id = NEW.sire_id AND species_code = NEW.species_code
-          AND sex = 2 AND lifecycle_status = 0 AND birth_hour <= NEW.started_hour
+          AND sex = 2 AND lifecycle_status = 0 AND birth_time_known = 1 AND birth_hour <= NEW.started_hour
     ) THEN RAISE(ABORT, 'gestation sire must be an alive male of the same species and born before cycle start') END;
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM animal_current_ownership
