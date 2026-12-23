@@ -55,7 +55,7 @@ assert "scene.cycles.samples = 32" in source
 assert "LD_Cattle_Studio_Camera" in source
 assert "LD_Key_Light" in source
 assert "cattle_lod0_studio_preview.png" in source
-assert "def upstream_image_names(socket):" in source
+assert "def upstream_image_details(socket):" in source
 assert "principled_bsdf" in source
 assert "base_color_texture_images" in source
 assert "upstream_image_details(socket)" in source
