@@ -61,8 +61,10 @@ def download(url, destination):
 
 
 def clear_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
+    # Select/delete can leave hidden imported objects behind between LODs.
+    # Remove every datablock object explicitly so LODs never accumulate geometry.
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
     for datablocks in (bpy.data.meshes, bpy.data.armatures, bpy.data.actions, bpy.data.materials):
         for datablock in list(datablocks):
             if datablock.users == 0:
@@ -73,6 +75,25 @@ def import_glb(path):
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=str(path))
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    excluded_helpers = []
+    for mesh in list(meshes):
+        is_unbound_icosphere_helper = (
+            mesh.name.lower().startswith("icosphere")
+            and mesh.parent is None
+            and not mesh.material_slots
+            and not mesh.vertex_groups
+            and not mesh.modifiers
+        )
+        if is_unbound_icosphere_helper:
+            excluded_helpers.append({
+                "name": mesh.name,
+                "vertex_count": len(mesh.data.vertices),
+                "reason": "unparented, unmaterialed, unskinned source helper mesh",
+            })
+            bpy.data.objects.remove(mesh, do_unlink=True)
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    if len(excluded_helpers) != 1:
+        raise RuntimeError("Expected exactly one unbound Icosphere helper per pinned LOD; found " + str(len(excluded_helpers)))
     armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
     if not meshes:
         raise RuntimeError("GLB contains no mesh objects: " + str(path))
@@ -87,7 +108,7 @@ def import_glb(path):
         mesh.data.calc_loop_triangles()
         triangle_count += len(mesh.data.loop_triangles)
     actions = sorted(action.name for action in bpy.data.actions)
-    return meshes, armature, bone_names, actions, triangle_count
+    return meshes, armature, bone_names, actions, triangle_count, excluded_helpers
 
 
 def calculate_evaluated_world_bounds(meshes):
@@ -220,9 +241,10 @@ def main():
     lod_reports = {}
     canonical_bones = None
     canonical_actions = None
+    canonical_dimensions = None
     for lod in ("LOD0", "LOD1", "LOD2"):
         source_path = source_dir / (lod.lower() + ".glb")
-        meshes, armature, bones, actions, triangles = import_glb(source_path)
+        meshes, armature, bones, actions, triangles, excluded_helpers = import_glb(source_path)
         pivot_report = normalize_root_to_ground(meshes)
         if canonical_bones is None:
             canonical_bones = bones
@@ -234,6 +256,11 @@ def main():
                 raise RuntimeError("LOD0 is missing required animation clips: " + ", ".join(missing_clips))
         elif bones != canonical_bones:
             raise RuntimeError(lod + " skeleton differs from LOD0; cannot safely build one Unity LODGroup.")
+        dimensions = pivot_report["dimensions_m"]
+        if canonical_dimensions is None:
+            canonical_dimensions = dimensions
+        bounds_delta = [abs(dimensions[index] - canonical_dimensions[index]) for index in range(3)]
+        bounds_match_lod0 = max(bounds_delta) <= 0.05
         export_path = export_dir / OUTPUT_NAMES[lod]
         export_fbx(export_path, meshes, armature, include_animations=(lod == "LOD0"))
         lod_reports[lod] = {
@@ -241,6 +268,9 @@ def main():
             "pivot": pivot_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
+            "bounds_delta_from_lod0_m": bounds_delta,
+            "bounds_match_lod0": bounds_match_lod0,
+            "excluded_helper_meshes": excluded_helpers,
             "armature_name": armature.name,
             "bone_count": len(bones),
             "action_names": actions,
@@ -263,6 +293,8 @@ def main():
         "validation": {
             "all_lods_have_matching_skeleton": True,
             "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
+            "all_lods_match_lod0_bounds": all(record["bounds_match_lod0"] for record in lod_reports.values()),
+            "all_lods_match_published_triangle_counts": all(record["triangle_count_matches_published"] for record in lod_reports.values()),
             "lod0_has_required_animation_actions": all(clip in " ".join(canonical_actions).lower() for clip in ("idle", "graze", "trot", "walk")),
             "unity_editor_import_verified": False,
             "visual_review_verified": False,
