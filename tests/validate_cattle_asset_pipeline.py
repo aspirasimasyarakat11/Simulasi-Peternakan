@@ -37,6 +37,9 @@ assert "export_path.relative_to(root)" in source
 assert "normalize_root_to_ground" in source
 assert "calculate_evaluated_world_bounds" in source
 assert "mesh_transform_diagnostics" in source
+assert "material_names" in source
+assert "vertex_group_names" in source
+assert "modifiers" in source
 assert "normalized_bounds_min" in source
 assert "evaluated_vertex_count" in source
 assert "ground_plane_y_after_offset" in source
