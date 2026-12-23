@@ -1,6 +1,6 @@
 # Astra Architecture — Livestock Dynasty
 
-Status: architecture baseline for implementation
+Status: architecture baseline; first deterministic care-priority primitive implemented, integration in progress
 Last reviewed: 2026-12-23
 
 ## Purpose
@@ -60,6 +60,14 @@ Deterministic Simulation Core
 - Save/load must restore the same authoritative state and simulation clock.
 - AI-generated text is never accepted as a biological parameter or a persisted fact without validation and provenance.
 - Recommendations expose assumptions, evidence quality, and uncertainty.
+
+## Implemented runtime foundation
+
+- `LD.Core/AstraCarePriorityEngine` is the first executable Astra orchestration primitive. It ranks proposed animal-care actions using validated normalized inputs in a deterministic order: welfare risk, time urgency, evidence confidence, then stable species/animal/action keys.
+- Each candidate requires a permanent animal ID and a source-assessment reference. Invalid, non-finite, out-of-range, null, and duplicate animal/action inputs are rejected.
+- The engine does not diagnose, prescribe treatment, create biological thresholds, or mutate persistence. It only orders candidate actions supplied by validated domain assessments.
+- Automated coverage exercises precedence, stable tie-breaking, provenance, input validation, duplicate rejection, and empty queues. The PR workflow passed build, Unity-compatible persistence build, tests, SQLite schema validation, and Unity scaffold validation.
+- Remaining integration work: connect domain/species assessments to care candidates, persist explainable decision traces where appropriate, and expose the queue in the Unity client.
 
 ## Runtime modes
 
