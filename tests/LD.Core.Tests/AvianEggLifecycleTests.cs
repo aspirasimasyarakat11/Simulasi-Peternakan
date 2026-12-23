@@ -27,6 +27,34 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RestoresValidatedFertilizedAndIncubatingEggStates()
+        {
+            var egg = new AvianEgg(Guid.NewGuid(), Id(1), "duck", new SimulationTime(100));
+            egg.MarkFertilized(Id(2));
+            egg.BeginIncubation(new SimulationTime(120), 28 * 24);
+            egg.RecordCandling(new SimulationTime(200), true);
+
+            var restored = AvianEgg.Restore(egg.EggId, egg.DamId, egg.SpeciesCode,
+                egg.LaidAt, egg.SireId, egg.Status, egg.IncubationStartedAt,
+                egg.DueAt, egg.LastCandledAt, egg.LastEmbryoViability,
+                egg.HatchlingId, egg.OutcomeReason);
+
+            Assert.Equal(AvianEggStatus.Incubating, restored.Status);
+            Assert.Equal(Id(2), restored.SireId.Value);
+            Assert.Equal(new SimulationTime(120), restored.IncubationStartedAt.Value);
+            Assert.Equal(new SimulationTime(792), restored.DueAt.Value);
+            Assert.True(restored.LastEmbryoViability);
+        }
+
+        [Fact]
+        public void RestoreRejectsInconsistentLifecycleFields()
+        {
+            Assert.Throws<ArgumentException>(() => AvianEgg.Restore(Guid.NewGuid(),
+                Id(1), "chicken", new SimulationTime(10), null, AvianEggStatus.Hatched,
+                null, null, null, null, null, null));
+        }
+
+        [Fact]
         public void InfertileEggCannotEnterIncubation()
         {
             var egg = new AvianEgg(Guid.NewGuid(), Id(1), "duck", new SimulationTime(10));
