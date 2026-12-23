@@ -160,6 +160,9 @@ assert "SqliteHorseTrainingStore" in horse_training_workbench
 assert "AppendWithStaffWorkAsync" in horse_training_workbench
 assert "SqliteHorseTrainingRecoveryStore" in horse_training_workbench
 assert "RecordRecoveryObservation" in horse_training_workbench
+assert "HorseTrainingWorkloadTrendAssessmentEngine" in horse_training_workbench
+assert "TRAINING VOLUME" in horse_training_workbench
+assert "not a fitness score" in horse_training_workbench
 assert "same protocol and minute mark" in horse_training_workbench
 assert "Record completed training session" in horse_training_workbench
 assert "GUILayout.BeginScrollView" in horse_training_workbench
