@@ -40,8 +40,8 @@ jobs:
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD1.fbx"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD2.fbx"
           test -s "$MANIFEST"
-          python3 - "$MANIFEST" <<'PY'
-          import json, pathlib, sys
+          python3 - "$MANIFEST" "$PREVIEW" <<'PY'
+          import hashlib, json, pathlib, sys
           report = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
           assert report.get("license") == "CC0-1.0"
           assert report.get("breed_id") is None
