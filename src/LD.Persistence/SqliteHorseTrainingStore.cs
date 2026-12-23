@@ -43,6 +43,26 @@ namespace LivestockDynasty.Persistence
         }
     }
 
+
+    public sealed class PersistedHorseTrainingStaffWork
+    {
+        public Guid AssignmentId { get; }
+        public Guid TrainingRecordId { get; }
+        public long SimulationHour { get; }
+        public double WorkUnits { get; }
+        public double HoursUsed { get; }
+
+        internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
+            long simulationHour, double workUnits, double hoursUsed)
+        {
+            AssignmentId = assignmentId;
+            TrainingRecordId = trainingRecordId;
+            SimulationHour = simulationHour;
+            WorkUnits = workUnits;
+            HoursUsed = hoursUsed;
+        }
+    }
+
     /// <summary>SQLite append-only persistence for measured horse training sessions.</summary>
     public sealed class SqliteHorseTrainingStore
     {
@@ -83,6 +103,129 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$notes", (object)record.Notes ?? DBNull.Value);
             command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+
+        /// <summary>
+        /// Atomically stores a training session and the trainer's measured work against a
+        /// matching horse-training assignment. Work hours are the recorded session duration.
+        /// </summary>
+        public async Task AppendWithStaffWorkAsync(string farmId, HorseTrainingSessionRecord record,
+            Guid staffAssignmentId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            if (!record.TrainerStaffId.HasValue)
+                throw new ArgumentException("A staff-linked training session must identify its trainer.", nameof(record));
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            Guid assignedStaffId;
+            long assignedHour;
+            long? endedHour;
+            string taskCode;
+            string speciesCode;
+            string assignedFarmId;
+            await using (var assignmentCheck = connection.CreateCommand())
+            {
+                assignmentCheck.Transaction = (SqliteTransaction)transaction;
+                assignmentCheck.CommandText = @"SELECT a.staff_id, a.assigned_hour, a.ended_hour,
+                    a.task_code, a.species_code, a.farm_id
+                    FROM farm_staff_assignments a WHERE a.assignment_id = $assignment";
+                assignmentCheck.Parameters.AddWithValue("$assignment", staffAssignmentId.ToString("D"));
+                await using var reader = await assignmentCheck.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("Horse training staff assignment was not found.");
+                assignedStaffId = Guid.Parse(reader.GetString(0));
+                assignedHour = reader.GetInt64(1);
+                endedHour = reader.IsDBNull(2) ? (long?)null : reader.GetInt64(2);
+                taskCode = reader.GetString(3);
+                speciesCode = reader.IsDBNull(4) ? null : reader.GetString(4);
+                assignedFarmId = reader.GetString(5);
+            }
+
+            if (assignedStaffId != record.TrainerStaffId.Value ||
+                !string.Equals(assignedFarmId, farmId.Trim(), StringComparison.Ordinal) ||
+                !string.Equals(taskCode, "horse_training", StringComparison.Ordinal) ||
+                (speciesCode != null && !string.Equals(speciesCode, "horse", StringComparison.Ordinal)))
+                throw new InvalidOperationException("The selected assignment is not a horse-training assignment for this trainer and farm.");
+            if (assignedHour > record.StartedAt.TotalHours ||
+                (endedHour.HasValue && endedHour.Value < record.EndedAt.TotalHours))
+                throw new InvalidOperationException("The training session must fit inside the staff assignment period.");
+
+            await using (var capacityCheck = connection.CreateCommand())
+            {
+                capacityCheck.Transaction = (SqliteTransaction)transaction;
+                capacityCheck.CommandText = @"SELECT COALESCE(SUM(hours_used), 0)
+                    FROM horse_training_staff_work WHERE assignment_id = $assignment";
+                capacityCheck.Parameters.AddWithValue("$assignment", staffAssignmentId.ToString("D"));
+                var used = Convert.ToDouble(await capacityCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    System.Globalization.CultureInfo.InvariantCulture);
+                var elapsed = record.EndedAt.TotalHours - assignedHour;
+                var sessionHours = record.DurationMinutes / 60d;
+                if (used + sessionHours > elapsed + 0.0000001)
+                    throw new InvalidOperationException("The staff assignment does not have enough elapsed capacity for this training session.");
+            }
+
+            await using (var insert = connection.CreateCommand())
+            {
+                insert.Transaction = (SqliteTransaction)transaction;
+                insert.CommandText = @"INSERT INTO horse_training_sessions
+                    (record_id, farm_id, horse_id, started_hour, ended_hour, discipline,
+                     intensity, duration_minutes, distance_km, average_heart_rate_bpm,
+                     trainer_staff_id, notes, recorded_at_utc)
+                    VALUES ($record, $farm, $horse, $start, $end, $discipline,
+                        $intensity, $duration, $distance, $heartRate, $trainer, $notes, $created)";
+                insert.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
+                insert.Parameters.AddWithValue("$farm", farmId.Trim());
+                insert.Parameters.AddWithValue("$horse", record.HorseId.ToString());
+                insert.Parameters.AddWithValue("$start", record.StartedAt.TotalHours);
+                insert.Parameters.AddWithValue("$end", record.EndedAt.TotalHours);
+                insert.Parameters.AddWithValue("$discipline", (int)record.Discipline);
+                insert.Parameters.AddWithValue("$intensity", (int)record.Intensity);
+                insert.Parameters.AddWithValue("$duration", record.DurationMinutes);
+                insert.Parameters.AddWithValue("$distance", (object)record.DistanceKm ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$heartRate", (object)record.AverageHeartRateBpm ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$trainer", record.TrainerStaffId.Value.ToString("D"));
+                insert.Parameters.AddWithValue("$notes", (object)record.Notes ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var work = connection.CreateCommand())
+            {
+                work.Transaction = (SqliteTransaction)transaction;
+                work.CommandText = @"INSERT INTO horse_training_staff_work
+                    (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
+                    VALUES ($assignment, $record, $hour, 'horse_training', $units, $hours)";
+                work.Parameters.AddWithValue("$assignment", staffAssignmentId.ToString("D"));
+                work.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
+                work.Parameters.AddWithValue("$hour", record.EndedAt.TotalHours);
+                work.Parameters.AddWithValue("$units", record.DurationMinutes);
+                work.Parameters.AddWithValue("$hours", record.DurationMinutes / 60d);
+                await work.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public async Task<IReadOnlyList<PersistedHorseTrainingStaffWork>> ReadStaffWorkByAssignmentAsync(
+            Guid assignmentId, CancellationToken cancellationToken = default)
+        {
+            var results = new List<PersistedHorseTrainingStaffWork>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT assignment_id, training_record_id, simulation_hour, work_units, hours_used
+                FROM horse_training_staff_work WHERE assignment_id = $assignment
+                ORDER BY simulation_hour, training_record_id";
+            command.Parameters.AddWithValue("$assignment", assignmentId.ToString("D"));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(new PersistedHorseTrainingStaffWork(Guid.Parse(reader.GetString(0)),
+                    Guid.Parse(reader.GetString(1)), reader.GetInt64(2), reader.GetDouble(3), reader.GetDouble(4)));
+            return results.AsReadOnly();
         }
 
         public async Task<IReadOnlyList<PersistedHorseTrainingSessionRecord>> ReadByHorseAsync(
