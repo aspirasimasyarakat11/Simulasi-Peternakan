@@ -43,5 +43,6 @@
     <None Include="../../database/migrations/0024_horse_training_staff_capacity.sql" Link="0024_horse_training_staff_capacity.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0025_horse_training_recovery_observations.sql" Link="0025_horse_training_recovery_observations.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0026_avian_egg_clutch_lifecycle.sql" Link="0026_avian_egg_clutch_lifecycle.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0027_avian_laying_schedule_history.sql" Link="0027_avian_laying_schedule_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
