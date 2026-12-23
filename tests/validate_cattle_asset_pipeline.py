@@ -28,7 +28,7 @@ assert set(manifest["source"]["downloads"]) == {"lod0", "lod1", "lod2"}
 assert all("tevy.dev/models/dairy-cow/v2/" in url
            for url in manifest["source"]["downloads"].values())
 assert "requires matching armature bone names across all LODs" in readme
-assert "first successful workflow run" in readme
+assert "successful Blender 5.3.0 run" in readme
 assert "all_lods_have_matching_skeleton" in source
 assert "lod0_has_required_animation_actions" in source
 assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
