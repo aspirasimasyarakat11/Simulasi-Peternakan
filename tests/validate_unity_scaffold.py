@@ -388,4 +388,5 @@ assert "if (_farmIoInProgress)" in bootstrap
 assert bootstrap.count("_farmIoInProgress = true;") == 2
 assert bootstrap.count("_farmIoInProgress = false;") == 2
 assert "_clockSaveElapsed = 0f;" in bootstrap
+assert bootstrap.count("await PersistWorldClockAsync();") >= 2
 assert "GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null" in bootstrap
