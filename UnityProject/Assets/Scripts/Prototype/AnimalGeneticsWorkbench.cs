@@ -14,6 +14,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class AnimalGeneticsWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private const int LocusRowCount = 8;
         private readonly string[] _locusIds = new string[LocusRowCount];
         private readonly string[] _maternalAlleles = new string[LocusRowCount];
@@ -38,6 +39,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _animals = new SqliteAnimalRepository(database);
             _genetics = new SqliteAnimalGeneticsStore(database);
@@ -176,6 +178,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void SaveGenotype()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || _identity == null || _existingGenotype != null) return;
             _busy = true;
             try
