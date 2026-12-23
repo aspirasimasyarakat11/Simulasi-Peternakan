@@ -316,12 +316,11 @@ def upstream_image_details(socket):
 
 
 def optimize_textures_for_fbx(meshes, texture_dir):
-    """Convert imported high-bit-depth PBR maps to lossless 8-bit PNG before FBX embedding.
+    """Create compact 8-bit PNG copies of high-bit-depth PBR maps for FBX embedding.
 
-    The pinned source textures are EXR containers. Embedding those raw images in each
-    LOD FBX makes a single animal unnecessarily large. PNG preserves the 8-bit texture
-    information used by the game while substantially reducing packaged asset size.
-    Original GLB files and their hashes remain untouched.
+    PNG compression is lossless after conversion, but mapping high-precision EXR pixels
+    to standard 8-bit channels can quantize source values. This is a deliberate runtime
+    size tradeoff; the original GLB files and their hashes remain untouched.
     """
     texture_dir.mkdir(parents=True, exist_ok=True)
     converted_by_source = {}
@@ -368,6 +367,7 @@ def optimize_textures_for_fbx(meshes, texture_dir):
                         "source_format": source.file_format,
                         "output_name": output_path.name,
                         "output_format": converted.file_format,
+                        "output_bit_depth": 8,
                         "width": int(converted.size[0]),
                         "height": int(converted.size[1]),
                         "bytes": output_path.stat().st_size,
@@ -490,6 +490,9 @@ def render_studio_preview(source_path, preview_path):
     """Render a reproducible, neutral studio preview of the textured hero LOD."""
     meshes, armature, bones, actions, triangles, excluded = import_glb(source_path)
     normalize_root_to_ground(meshes)
+    preview_conversions = optimize_textures_for_fbx(
+        meshes, preview_path.parent / "preview_texture_conversions"
+    )
 
     idle_action = next((action for action in bpy.data.actions
                         if "idle" in action.name.lower()), None)
@@ -559,6 +562,8 @@ def render_studio_preview(source_path, preview_path):
         "render_engine": scene.render.engine,
         "animation_pose": idle_action.name,
         "source_lod": "LOD0",
+        "texture_representation": "packed 8-bit PNG",
+        "texture_conversion_count": len(preview_conversions),
     }
 
 
