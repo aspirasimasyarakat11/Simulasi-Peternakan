@@ -56,6 +56,9 @@ assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
 assert "all_lods_centered_on_ground_origin" in workflow
+assert "values.get(\"pivot\", {})" in workflow
+assert "if: always()" in workflow
+assert "pivot_validation_passed" in source
 assert "Build Cattle Vertical Slice Prefab" in prefab_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
