@@ -81,6 +81,7 @@ assert "Close inspection" in selection_controller
 assert "Permanent Animal ID:" in selection_controller
 assert "Birth time:" in selection_controller
 assert "SelectedAnimal => _selected" in selection_controller
+assert "IsPointerOverPrototypeGui()" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
 bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
@@ -158,6 +159,7 @@ horse_training_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "HorseT
 assert "SqliteHorseTrainingStore" in horse_training_workbench
 assert "AppendWithStaffWorkAsync" in horse_training_workbench
 assert "Record completed training session" in horse_training_workbench
+assert "GUILayout.BeginScrollView" in horse_training_workbench
 assert "HireAndAssignTrainer" in horse_training_workbench
 assert "RefreshSelectedHorseAsync" in horse_training_workbench
 finance_store = (ROOT / "src" / "LD.Persistence" / "SqliteFarmFinanceStore.cs").read_text(encoding="utf-8")
