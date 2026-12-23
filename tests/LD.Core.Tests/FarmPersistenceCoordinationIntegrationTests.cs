@@ -36,11 +36,11 @@ namespace LD.Core.Tests
                 SaveSlotInfo restored = await restoreTask;
                 Assert.Equal(saved.SlotId, restored.SlotId);
 
-                using (await database.Operations.EnterExclusiveAsync())
+                using (var exclusiveLease = await database.Operations.EnterExclusiveAsync())
                 {
-                    SaveSlotInfo pairedSave = await slots.SaveUnderExclusiveLeaseAsync("paired", "Paired Scene");
+                    SaveSlotInfo pairedSave = await slots.SaveUnderExclusiveLeaseAsync("paired", "Paired Scene", exclusiveLease);
                     Assert.Equal("paired", pairedSave.SlotId);
-                    SaveSlotInfo pairedRestore = await slots.RestoreUnderExclusiveLeaseAsync("paired");
+                    SaveSlotInfo pairedRestore = await slots.RestoreUnderExclusiveLeaseAsync("paired", exclusiveLease);
                     Assert.Equal("paired", pairedRestore.SlotId);
                 }
             }
@@ -60,9 +60,9 @@ namespace LD.Core.Tests
                 var database = new SqliteDatabase("Data Source=" + Path.Combine(root, "active.sqlite"));
                 var slots = new SqliteSaveSlotManager(database, Path.Combine(root, "slots"));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm"));
+                    slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm", null));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    slots.RestoreUnderExclusiveLeaseAsync("main"));
+                    slots.RestoreUnderExclusiveLeaseAsync("main", null));
             }
             finally
             {
