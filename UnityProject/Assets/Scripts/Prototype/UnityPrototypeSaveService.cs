@@ -1,0 +1,96 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace LivestockDynasty.UnityPrototype
+{
+    /// <summary>
+    /// Atomic local save file for the current Unity blockout. This is a prototype
+    /// scene snapshot, not the authoritative SQLite farm save format.
+    /// </summary>
+    public static class UnityPrototypeSaveService
+    {
+        private const int CurrentSchemaVersion = 1;
+        private const string SaveFileName = "livestock-dynasty-prototype.json";
+
+        [Serializable]
+        public sealed class FarmSnapshot
+        {
+            public int schemaVersion = CurrentSchemaVersion;
+            public float simulationHours;
+            public long cash;
+            public AnimalSnapshot[] animals = Array.Empty<AnimalSnapshot>();
+            public BuildingSnapshot[] barns = Array.Empty<BuildingSnapshot>();
+        }
+
+        [Serializable]
+        public sealed class AnimalSnapshot
+        {
+            public string species;
+            public string prototypeId;
+            public Vector3 position;
+            public Quaternion rotation;
+            public bool needsAttention;
+        }
+
+        [Serializable]
+        public sealed class BuildingSnapshot
+        {
+            public Vector3 position;
+            public Quaternion rotation;
+        }
+
+        public static string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+
+        public static void Save(FarmSnapshot snapshot)
+        {
+            Validate(snapshot);
+            string destination = SavePath;
+            string temporary = destination + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+            try
+            {
+                File.WriteAllText(temporary, JsonUtility.ToJson(snapshot, true));
+                if (File.Exists(destination))
+                    File.Replace(temporary, destination, null);
+                else
+                    File.Move(temporary, destination);
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+        }
+
+        public static FarmSnapshot Load()
+        {
+            if (!File.Exists(SavePath))
+                throw new FileNotFoundException("No prototype farm save exists yet.", SavePath);
+            FarmSnapshot snapshot = JsonUtility.FromJson<FarmSnapshot>(File.ReadAllText(SavePath));
+            Validate(snapshot);
+            return snapshot;
+        }
+
+        private static void Validate(FarmSnapshot snapshot)
+        {
+            if (snapshot == null)
+                throw new InvalidDataException("Save data is empty or invalid.");
+            if (snapshot.schemaVersion != CurrentSchemaVersion)
+                throw new InvalidDataException("Unsupported prototype save version.");
+            if (float.IsNaN(snapshot.simulationHours) || float.IsInfinity(snapshot.simulationHours) ||
+                snapshot.simulationHours < 0)
+                throw new InvalidDataException("Saved simulation time is invalid.");
+            if (snapshot.cash < 0)
+                throw new InvalidDataException("Saved farm cash cannot be negative.");
+            if (snapshot.animals == null || snapshot.barns == null)
+                throw new InvalidDataException("Saved farm collections are missing.");
+            foreach (AnimalSnapshot animal in snapshot.animals)
+            {
+                if (animal == null || string.IsNullOrWhiteSpace(animal.species) ||
+                    string.IsNullOrWhiteSpace(animal.prototypeId))
+                    throw new InvalidDataException("A saved animal is missing its species or prototype identity.");
+            }
+        }
+    }
+}
