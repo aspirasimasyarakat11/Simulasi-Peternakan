@@ -147,7 +147,9 @@ assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
-assert "birthTimeKnown: starterLayer" in database_bootstrap
+assert "birthTimeKnown: starterAvian" in database_bootstrap
+assert "bool starterAvian = actor.Species == \"chicken\" || actor.Species == \"duck\"" in database_bootstrap
+assert "actor.InitialSex ??" in database_bootstrap
 assert "identity.BirthTimeKnown" in database_bootstrap
 assert "identity.Sex == AnimalSex.Female && identity.BirthTimeKnown" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
