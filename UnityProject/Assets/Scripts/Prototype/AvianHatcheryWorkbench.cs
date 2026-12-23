@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class AvianHatcheryWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private readonly AvianFertilizationService _fertilization = new AvianFertilizationService();
         private readonly AvianHatchlingCreationService _hatchlingCreation = new AvianHatchlingCreationService();
         private SqliteAnimalRepository _animals;
@@ -57,6 +58,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection, long worldSeed = 41027)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _farmId = farmId.Trim();
@@ -161,6 +163,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordMating()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -192,6 +195,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void AssessFertility()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -230,6 +234,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void StartIncubation()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -261,6 +266,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordCandling()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -288,6 +294,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void SaveParentGenotype(bool damParent)
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -337,6 +344,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void HatchAndRegister()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
