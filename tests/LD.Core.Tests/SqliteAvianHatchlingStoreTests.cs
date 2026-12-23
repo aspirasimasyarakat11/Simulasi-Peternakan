@@ -46,6 +46,16 @@ namespace LivestockDynasty.Tests
                 var animals = new SqliteAnimalRepository(database);
                 await animals.AddAsync(dam);
                 await animals.AddAsync(sire);
+                await using (var ownershipConnection = new SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await ownershipConnection.OpenAsync();
+                    await using var seedOwnership = ownershipConnection.CreateCommand();
+                    seedOwnership.CommandText = @"INSERT INTO animal_current_ownership (animal_id, farm_id)
+                        VALUES ($dam, 'farm-hatch'), ($sire, 'farm-hatch')";
+                    seedOwnership.Parameters.AddWithValue("$dam", damId.ToString());
+                    seedOwnership.Parameters.AddWithValue("$sire", sireId.ToString());
+                    await seedOwnership.ExecuteNonQueryAsync();
+                }
 
                 var genetics = new SqliteAnimalGeneticsStore(database);
                 await genetics.SaveGenotypeAsync(new GenotypeProfile(damId, "chicken",
