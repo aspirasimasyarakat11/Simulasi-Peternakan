@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #51243717534 passed</badge>
+<badge color="success">CI #51244778015 passed</badge>
 
 - Release test build: 2 xUnit analyzer warnings, 0 errors.
-- Automated tests: 288 passed, 0 failed, 0 skipped.
+- Automated tests: 293 passed, 0 failed, 0 skipped.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
-- [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51243717534)
+- [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
 ## Implemented foundations
 
