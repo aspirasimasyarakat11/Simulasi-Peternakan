@@ -30,6 +30,7 @@ namespace LivestockDynasty.Persistence
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
+            PersistedPrototypeSceneBuilding existingBuilding = null;
             await using (var lookup = connection.CreateCommand())
             {
                 lookup.Transaction = (SqliteTransaction)transaction;
@@ -39,11 +40,12 @@ namespace LivestockDynasty.Persistence
                 lookup.Parameters.AddWithValue("$farm", farmId.Trim());
                 await using var reader = await lookup.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    var existing = ReadBuilding(reader, farmId.Trim());
-                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                    return existing;
-                }
+                    existingBuilding = ReadBuilding(reader, farmId.Trim());
+            }
+            if (existingBuilding != null)
+            {
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return existingBuilding;
             }
 
             var id = Guid.NewGuid();
