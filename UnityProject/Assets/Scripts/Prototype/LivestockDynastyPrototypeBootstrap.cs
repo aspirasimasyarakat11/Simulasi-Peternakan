@@ -430,7 +430,7 @@ namespace LivestockDynasty.UnityPrototype
                 var snapshot = UnityPrototypeSaveService.Load();
                 DateTimeOffset sidecarGeneration = DateTimeOffset.Parse(
                     snapshot.saveSlotCreatedAtUtc, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.RoundtripKind);
+                    System.Globalization.DateTimeStyles.None);
                 if (sidecarGeneration != mainSlot.CreatedAtUtc)
                     throw new InvalidDataException(
                         "Main Farm save files do not match. Save again before loading to create a consistent pair.");
