@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using LivestockDynasty.Core;
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace LivestockDynasty.UnityPrototype
         private FeedManagementWorkbench _feedWorkbench;
         private UnityFarmDatabaseBootstrap _databaseBootstrap;
         private bool _clockPersistenceReady;
-        private bool _clockSaveInFlight;
+        private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
         private int _economyReference;
         private bool _paused;
@@ -221,14 +222,20 @@ namespace LivestockDynasty.UnityPrototype
                 WorldClockSnapshot savedClock = await _databaseBootstrap.WorldClockStore.LoadAsync();
                 if (savedClock != null)
                     _clock = savedClock.Restore(30.0);
-                else
-                    await _databaseBootstrap.WorldClockStore.SaveAsync(
-                        WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow));
+
+                var financeHistory = await _databaseBootstrap.FinanceStore.ReadAsync(
+                    UnityFarmDatabaseBootstrap.PlayerFarmId);
+                if (financeHistory.Count > 0 &&
+                    _clock.CurrentTime.TotalHours < financeHistory[financeHistory.Count - 1].RecordedAt.TotalHours)
+                    _clock = new WorldClock(financeHistory[financeHistory.Count - 1].RecordedAt, 30.0, 1.0);
+
+                await _databaseBootstrap.WorldClockStore.SaveAsync(
+                    WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow));
 
                 var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
                     .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
                 _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
-                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR");
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -242,11 +249,11 @@ namespace LivestockDynasty.UnityPrototype
 
         private async System.Threading.Tasks.Task PersistWorldClockAsync()
         {
-            if (!_clockPersistenceReady || _clockSaveInFlight ||
+            if (!_clockPersistenceReady ||
                 _databaseBootstrap == null || !_databaseBootstrap.IsReady || _clock == null)
                 return;
 
-            _clockSaveInFlight = true;
+            await _clockSaveSemaphore.WaitAsync();
             try
             {
                 await _databaseBootstrap.WorldClockStore.SaveAsync(
@@ -258,7 +265,7 @@ namespace LivestockDynasty.UnityPrototype
             }
             finally
             {
-                _clockSaveInFlight = false;
+                _clockSaveSemaphore.Release();
             }
         }
 
@@ -279,8 +286,10 @@ namespace LivestockDynasty.UnityPrototype
             {
                 if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
                 {
+                    SimulationTime transactionTime = _clock.CurrentTime;
+                    await PersistWorldClockAsync();
                     await _databaseBootstrap.FinanceStore.RecordAsync(
-                        UnityFarmDatabaseBootstrap.PlayerFarmId, _clock.CurrentTime,
+                        UnityFarmDatabaseBootstrap.PlayerFarmId, transactionTime,
                         FinanceTransactionType.OtherIncome, 500m, "Demo milk-lot sale; not linked to production records",
                         "prototype-milk-sale-" + Guid.NewGuid().ToString("N"));
                     if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
@@ -307,9 +316,11 @@ namespace LivestockDynasty.UnityPrototype
             {
                 if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
                 {
+                    SimulationTime transactionTime = _clock.CurrentTime;
+                    await PersistWorldClockAsync();
                     var building = await _databaseBootstrap.PrototypeBuildings.PlacePurchasedBarnAsync(
                         UnityFarmDatabaseBootstrap.PlayerFarmId, position.x, position.y, position.z,
-                        0, _clock.CurrentTime, 5000m, "IDR",
+                        0, transactionTime, 5000m, "IDR",
                         "prototype-barn-" + Guid.NewGuid().ToString("N"));
                     CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
                         (float)building.PositionZ), (float)building.RotationDegrees);
