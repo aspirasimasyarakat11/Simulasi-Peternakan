@@ -89,7 +89,7 @@ namespace LivestockDynasty.UnityPrototype
                 throw new InvalidDataException("Saved farm cash cannot be negative.");
             if (string.IsNullOrWhiteSpace(snapshot.saveSlotCreatedAtUtc) ||
                 !DateTimeOffset.TryParse(snapshot.saveSlotCreatedAtUtc, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.RoundtripKind, out _))
+                    System.Globalization.DateTimeStyles.None, out _))
                 throw new InvalidDataException("Saved scene snapshot is missing its SQLite slot generation.");
             if (snapshot.animals == null || snapshot.barns == null)
                 throw new InvalidDataException("Saved farm collections are missing.");
