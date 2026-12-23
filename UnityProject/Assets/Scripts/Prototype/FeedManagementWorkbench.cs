@@ -197,7 +197,7 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private async Task RefreshPersistentStateAsync()
+        public async Task RefreshPersistentStateAsync()
         {
             _persistedStocks.Clear();
             _persistedStocks.AddRange(await _inventoryStore.GetAllAsync(_farmId));
