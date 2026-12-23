@@ -52,7 +52,7 @@ namespace LivestockDynasty.Persistence
                     }
                     waitForExclusiveRelease = _exclusiveReleased.Task;
                 }
-                await waitForExclusiveRelease.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await AwaitWithCancellationAsync(waitForExclusiveRelease, cancellationToken).ConfigureAwait(false);
             }
 
             return await OpenRegisteredConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -78,7 +78,7 @@ namespace LivestockDynasty.Persistence
 
             try
             {
-                await waitForConnections.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await AwaitWithCancellationAsync(waitForConnections, cancellationToken).ConfigureAwait(false);
                 return new ExclusiveAccessLease(this);
             }
             catch
@@ -143,6 +143,24 @@ namespace LivestockDynasty.Persistence
                 _exclusiveReleased.TrySetResult(true);
             }
             _exclusiveMutex.Release();
+        }
+
+        private static async Task AwaitWithCancellationAsync(Task task, CancellationToken cancellationToken)
+        {
+            if (!cancellationToken.CanBeCanceled)
+            {
+                await task.ConfigureAwait(false);
+                return;
+            }
+
+            var cancellation = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancellation.TrySetResult(true)))
+            {
+                if (await Task.WhenAny(task, cancellation.Task).ConfigureAwait(false) != task)
+                    cancellationToken.ThrowIfCancellationRequested();
+                await task.ConfigureAwait(false);
+            }
         }
 
         private static TaskCompletionSource<bool> CompletedSignal()
