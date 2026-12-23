@@ -255,7 +255,6 @@ namespace LivestockDynasty.UnityPrototype
                 if (int.TryParse(_recoveryMinutes, NumberStyles.Integer,
                     CultureInfo.InvariantCulture, out int compareMinute))
                 {
-                    var selectedRecoverySession = _recentRecords[_recoverySessionIndex];
                     var comparable = _recentRecoveryObservations
                         .Where(item => item.ProtocolCode == _recoveryProtocol &&
                             item.MinutesAfterEnd == compareMinute && item.HeartRateBpm.HasValue)
