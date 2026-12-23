@@ -53,10 +53,12 @@ namespace LivestockDynasty.UnityPrototype
                 var hatchery = FindFirstObjectByType<AvianHatcheryWorkbench>();
                 var performance = FindFirstObjectByType<PoultryPerformanceWorkbench>();
                 var registration = FindFirstObjectByType<AnimalRegistrationWorkbench>();
+                var mammalianBreeding = FindFirstObjectByType<MammalianBreedingWorkbench>();
                 return (feed != null && feed.IsVisible) || (training != null && training.IsVisible) ||
                     (poultry != null && poultry.IsVisible) || (hatchery != null && hatchery.IsVisible) ||
                     (performance != null && performance.IsVisible) ||
-                    (registration != null && registration.IsVisible);
+                    (registration != null && registration.IsVisible) ||
+                    (mammalianBreeding != null && mammalianBreeding.IsVisible);
             }
             return false;
         }
