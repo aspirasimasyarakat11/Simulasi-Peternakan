@@ -841,6 +841,15 @@ namespace LivestockDynasty.Tests
                 await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
                     layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
                     firstLayingBatch.ProductionRecords);
+                var eggProductionRecords = await new SqliteAnimalProductionStore(database)
+                    .ReadByAnimalAsync(hen.Id);
+                Assert.Single(eggProductionRecords);
+                Assert.Equal(ProductionOutputType.Egg, eggProductionRecords[0].OutputType);
+                Assert.Equal("egg", eggProductionRecords[0].UnitCode);
+                var eggLot = await new SqliteProductionInventoryStore(database)
+                    .GetLotAsync("farm-test", clutch.ClutchId.ToString("N"));
+                Assert.NotNull(eggLot);
+                Assert.Equal(1, eggLot.QuantityAvailable);
 
                 var poorHenCondition = new AnimalConditionSnapshot(hen.Id,
                     new SimulationTime(5024), 1.8, 3.0, 20, 90, 10);
@@ -1006,6 +1015,12 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, restoredLayingSchedule.Schedule.AttemptsSkipped);
                 Assert.Equal(3, (await new SqliteAvianLayingScheduleStore(restoredDatabase)
                     .ReadAttemptsAsync("farm-test", hen.Id)).Count);
+                var restoredEggProduction = await new SqliteAnimalProductionStore(restoredDatabase)
+                    .ReadByAnimalAsync(hen.Id);
+                Assert.Single(restoredEggProduction);
+                var restoredEggLot = await new SqliteProductionInventoryStore(restoredDatabase)
+                    .GetLotAsync("farm-test", clutch.ClutchId.ToString("N"));
+                Assert.Equal(1, restoredEggLot.QuantityAvailable);
                 Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
