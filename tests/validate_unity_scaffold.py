@@ -33,6 +33,8 @@ required_files = [
     UNITY / "Assets" / "Editor" / "LivestockDynastySceneBuilder.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeCameraController.cs",
 ]
 for path in required_files:

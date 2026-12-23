@@ -15,6 +15,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 
 - A small 3D farm layout with a barn, paddocks, silo, troughs, trees and a free-fly camera.
 - Seven distinct species blockout meshes: cattle, chicken, goat, sheep, pig, duck and horse.
+- Click-to-inspect animal interaction with a temporary scene ID and a session-only care-check flag.
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
 - Temporary prototype buttons for pausing, advancing time, feeding, selling a milk lot and placing another barn.
 
@@ -23,6 +24,6 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Animal meshes are primitive low-poly placeholders, not realistic breed-specific production models or rigged animations.
 - Prototype cash/feed/sales buttons are temporary in-memory demonstrations and are not connected to SQLite.
 - Save slots and the persistence library are implemented in the .NET domain repository, but Unity runtime integration and SQLite native provider packaging remain open.
-- No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
+- Animal selection and care-check flags are session-only prototype interactions; they are not persisted or connected to biological health simulation.\n- No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
 
 The domain and species packages are shared from src/LD.Core and src/LD.Species; do not copy those sources into Assets.

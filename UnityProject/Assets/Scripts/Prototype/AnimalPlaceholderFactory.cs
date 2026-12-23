@@ -12,6 +12,8 @@ namespace LivestockDynasty.UnityPrototype
         {
             var root = new GameObject(species + " visual blockout");
             root.transform.position = position;
+            var actor = root.AddComponent<PrototypeAnimalActor>();
+            actor.Initialize(species, "LD-" + species.ToUpperInvariant() + "-001");
             Color coat = CoatFor(species);
 
             Part(root.transform, PrimitiveType.Sphere, "Body", new Vector3(0, 0.95f, 0),
