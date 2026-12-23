@@ -70,6 +70,12 @@ assert "pivot_validation_passed" in source
 assert "Build Cattle Vertical Slice Prefab" in prefab_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
+assert "ValidateSavedPrefab" in prefab_builder
+assert "PrefabUtility.LoadPrefabContents(PrefabPath)" in prefab_builder
+assert "sharedMaterials.Any(material => material == null)" in prefab_builder
+assert "duplicateNames.Length > 0" in prefab_builder
+assert "Every cattle LOD renderer must have a valid skinned mesh" in prefab_builder
+assert "exactly one configured hero Animator" in prefab_builder
 assert "ValidateHeroAnimations" in prefab_builder
 assert "ModelImporterAnimationType.Generic" in prefab_builder
 assert "ModelImporterAvatarSetup.CreateFromThisModel" in prefab_builder
