@@ -63,6 +63,15 @@ namespace LD.Core.Tests
                     slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm", null));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     slots.RestoreUnderExclusiveLeaseAsync("main", null));
+
+                var otherDatabase = new SqliteDatabase("Data Source=" + Path.Combine(root, "other.sqlite"));
+                using (var foreignLease = await otherDatabase.Operations.EnterExclusiveAsync())
+                {
+                    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                        slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm", foreignLease));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                        slots.RestoreUnderExclusiveLeaseAsync("main", foreignLease));
+                }
             }
             finally
             {
