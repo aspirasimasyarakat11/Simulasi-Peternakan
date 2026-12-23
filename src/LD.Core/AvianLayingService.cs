@@ -40,6 +40,7 @@ namespace LivestockDynasty.Core
 
             var eggs = new List<AvianEgg>();
             var productionRecords = new List<AnimalProductionRecord>();
+            var attempts = new List<AvianLayingAttempt>();
             int skipped = 0;
             int attempts = 0;
             while (schedule.NextLayAt <= now && attempts < maximumAttempts)
@@ -57,17 +58,19 @@ namespace LivestockDynasty.Core
                     eggs.Add(egg);
                     productionRecords.Add(new AnimalProductionRecord(bird.Id, scheduledAt,
                         ProductionOutputType.Egg, 1, "egg", 0, clutch.ClutchId.ToString("N"), "laying"));
+                    attempts.Add(new AvianLayingAttempt(scheduledAt, profile.LayingIntervalHours, true, egg.EggId));
                 }
                 else
                 {
                     skipped++;
+                    attempts.Add(new AvianLayingAttempt(scheduledAt, profile.LayingIntervalHours, false, null));
                 }
                 schedule.RecordAttempt(scheduledAt, profile.LayingIntervalHours, eligible);
                 attempts++;
             }
 
             return new AvianLayingResult(eggs.AsReadOnly(), productionRecords.AsReadOnly(),
-                skipped, schedule.NextLayAt <= now);
+                attempts.AsReadOnly(), skipped, schedule.NextLayAt <= now);
         }
 
         private static bool IsEligible(AnimalIdentity bird, AnimalConditionSnapshot condition,
