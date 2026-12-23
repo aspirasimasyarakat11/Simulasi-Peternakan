@@ -34,7 +34,7 @@ namespace LivestockDynasty.UnityPrototype
         public string DatabasePath { get; private set; }
         public string Status { get; private set; } = "SQLite database is initializing...";
 
-        private async Task RegisterPrototypeAnimalsAsync()
+        private async Task RegisterPrototypeAnimalsCoreAsync()
         {
             var repository = new SqliteAnimalRepository(Database);
             var ownership = new SqliteAnimalOwnershipStore(Database);
@@ -107,9 +107,17 @@ namespace LivestockDynasty.UnityPrototype
             return true;
         }
 
-        public Task RegisterSceneAnimalsAsync()
+        public async Task RegisterSceneAnimalsAsync()
         {
-            return RegisterPrototypeAnimalsAsync();
+            using var mutationLease = await Database.Operations.EnterMutationAsync();
+            await RegisterPrototypeAnimalsCoreAsync();
+        }
+
+        public async Task RegisterSceneAnimalsUnderExclusiveLeaseAsync(IDisposable exclusiveLease)
+        {
+            if (Database == null || !Database.Operations.IsActiveExclusiveLease(exclusiveLease))
+                throw new InvalidOperationException("The active database's exact exclusive farm-operation lease is required.");
+            await RegisterPrototypeAnimalsCoreAsync();
         }
 
         public async Task InitializeAsync()
@@ -119,6 +127,7 @@ namespace LivestockDynasty.UnityPrototype
             {
                 DatabasePath = Path.Combine(Application.persistentDataPath, "livestock-dynasty.sqlite");
                 Database = new SqliteDatabase("Data Source=" + DatabasePath + ";Cache=Shared");
+                using var initializationLease = await Database.Operations.EnterMutationAsync();
 
                 string migrationDirectory = Path.Combine(Application.streamingAssetsPath,
                     "Database", "Migrations");
@@ -165,7 +174,7 @@ namespace LivestockDynasty.UnityPrototype
                 PrototypeBuildings = new SqlitePrototypeSceneBuildingStore(Database);
                 await PrototypeBuildings.EnsureStarterBarnAsync(PlayerFarmId,
                     -12, 0, 8, 0, new SimulationTime(0));
-                await RegisterPrototypeAnimalsAsync();
+                await RegisterPrototypeAnimalsCoreAsync();
                 WorldClockStore = new SqliteWorldClockStore(Database);
                 AstraCareAssessmentStore = new SqliteAstraCareAssessmentStore(Database);
                 SaveSlots = new SqliteSaveSlotManager(Database,

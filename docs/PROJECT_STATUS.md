@@ -196,3 +196,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Backup/restore use a validated bypass connection while the exclusive database lease is held.
 - [x] Add tests for connection blocking, cancellation recovery, backup drain, and restore drain.
 - This complements FarmPersistenceCoordinator: operation leases prevent coordinated mutations from starting, while the connection barrier also drains existing direct SQLite connections. Unleased in-memory work that has not opened a database connection still requires mutation-lease coverage.
+
+
+### Scene animal registration persistence coordination (2026-12-23)
+- [x] Guard startup database initialization writes with a mutation lease.
+- [x] Guard public scene-animal registration with a mutation lease.
+- [x] Add an exact-exclusive-lease registration path for restore-time scene reconstruction, avoiding nested mutation acquisition while the farm is exclusive.
+- All identified Unity workbench write handlers now have mutation leases; world-clock persistence remains protected by its dedicated semaphore and save/restore lifecycle guard.
