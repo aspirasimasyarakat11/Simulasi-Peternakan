@@ -189,3 +189,10 @@ No milestone is called finished solely because its design document exists. Each 
 - Save/restore waits for active mutation leases to drain; queued exclusive operations prevent new guarded mutations from starting.
 - Domain CI and integration tests pass. This milestone does not establish universal coverage of all current/future persistence writes. Continue auditing store/workbench write paths and keep every new durable mutation inside a lease.
 - Unity Editor Play Mode stress and interruption testing remain a separate release gate.
+
+
+### Full Unity save/restore operation scope (2026-12-23)
+- The Unity bootstrap now holds one exclusive operation lease from before the SQLite snapshot until the scene sidecar is paired, and from before database restore through actor/building reconstruction and workbench refresh.
+- Measured milk recording, milk-lot sales, and purchased barn placement join the guarded mutation workflows.
+- Save-slot standalone APIs remain coordinated; explicit under-existing-lease APIs support whole-scene orchestration without attempting nested exclusive acquisition.
+- Remaining persistence write paths still require ongoing audit; Unity Editor Play Mode stress/interruption verification remains open.
