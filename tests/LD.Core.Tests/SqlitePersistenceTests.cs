@@ -69,8 +69,10 @@ namespace LivestockDynasty.Tests
                 var horseTrainingStaffWorkMigration = new SqliteMigration("0022_horse_training_staff_work", horseTrainingStaffWorkSchema);
                 var horseTrainingSkillAuditSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0023_horse_training_staff_skill_audit.sql"));
                 var horseTrainingSkillAuditMigration = new SqliteMigration("0023_horse_training_staff_skill_audit", horseTrainingSkillAuditSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration };
-                Assert.Equal(23, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var horseTrainingCapacitySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0024_horse_training_staff_capacity.sql"));
+                var horseTrainingCapacityMigration = new SqliteMigration("0024_horse_training_staff_capacity", horseTrainingCapacitySchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration };
+                Assert.Equal(24, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -688,23 +690,44 @@ namespace LivestockDynasty.Tests
                 var trainingStoreWithWork = new SqliteHorseTrainingStore(database);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
-                        managerAssignmentId));
+                        managerAssignmentId, 60d));
                 var afterRejectedStaffAssignment = await trainingStoreWithWork.ReadByHorseAsync(horse1.Id);
                 Assert.DoesNotContain(afterRejectedStaffAssignment,
                     item => item.RecordId == staffLinkedTraining.RecordId);
                 await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
-                    horseTrainingAssignmentId);
+                    horseTrainingAssignmentId, 60d);
+
+                var overlappingStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Trail, HorseTrainingIntensity.Light,
+                    2.0, 110, horseTrainerId, "Overlapping trainer session");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                        overlappingStaffTraining, horseTrainingAssignmentId, 60d));
+
+                await staffStore.UpdateContractAsync(horseTrainerId, "horse_trainer", 90,
+                    900m, true, 1703);
+                var laterStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1703), new SimulationTime(1704),
+                    HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light,
+                    1.5, 105, horseTrainerId, "Later trainer session");
+                await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                    laterStaffTraining, horseTrainingAssignmentId, 60d);
+
                 var trainerWork = await trainingStoreWithWork.ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
-                Assert.Single(trainerWork);
+                Assert.Equal(2, trainerWork.Count);
                 Assert.Equal(staffLinkedTraining.RecordId, trainerWork[0].TrainingRecordId);
-                Assert.Equal(69d, trainerWork[0].WorkUnits, 6);
+                Assert.Equal(80d, trainerWork[0].StaffSkillLevel.Value);
+                Assert.Equal(1.15, trainerWork[0].EfficiencyMultiplier.Value, 2);
+                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour.Value);
+                Assert.Equal(69d, trainerWork[0].WorkUnits);
                 Assert.Equal(1d, trainerWork[0].HoursUsed);
-                Assert.Equal(80d, trainerWork[0].StaffSkillLevel.GetValueOrDefault());
-                Assert.InRange(trainerWork[0].EfficiencyMultiplier.GetValueOrDefault(), 1.149999d, 1.150001d);
-                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour.GetValueOrDefault());
-                Assert.True(trainerWork[0].StaffSkillLevel.HasValue);
                 Assert.Equal(1702, trainerWork[0].SimulationHour);
-                await assignmentStore.EndAsync(horseTrainingAssignmentId, 1703);
+                Assert.Equal(90d, trainerWork[1].StaffSkillLevel.Value);
+                Assert.Equal(1.20, trainerWork[1].EfficiencyMultiplier.Value, 2);
+                Assert.Equal(72d, trainerWork[1].WorkUnits);
+                Assert.Equal(1704, trainerWork[1].SimulationHour);
+                await assignmentStore.EndAsync(horseTrainingAssignmentId, 1705);
                 await using (var staffWorkConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
                 {
                     await staffWorkConnection.OpenAsync();
@@ -789,8 +812,11 @@ namespace LivestockDynasty.Tests
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
                     .ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
-                Assert.Single(restoredHorseTrainingWork);
+                Assert.Equal(2, restoredHorseTrainingWork.Count);
                 Assert.Equal(staffLinkedTraining.RecordId, restoredHorseTrainingWork[0].TrainingRecordId);
+                Assert.Equal(laterStaffTraining.RecordId, restoredHorseTrainingWork[1].TrainingRecordId);
+                Assert.Equal(80d, restoredHorseTrainingWork[0].StaffSkillLevel.Value);
+                Assert.Equal(90d, restoredHorseTrainingWork[1].StaffSkillLevel.Value);
                 Assert.Equal(2, (await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadHistoryAsync(caretakerAssignmentId)).Count);
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
@@ -836,7 +862,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(23, slotInfo.SchemaMigrationCount);
+                Assert.Equal(24, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
