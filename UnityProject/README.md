@@ -27,7 +27,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Feed stock, ration history and finance transaction history are not included in the prototype snapshot; loading rebuilds the cash balance and resets the temporary feed workbench session.
 - Prototype cash/feed/sales buttons are temporary in-memory demonstrations and are not connected to SQLite.
 - Save slots and the persistence library are implemented in the .NET domain repository, but Unity runtime integration and SQLite native provider packaging remain open.
-- Animal selection and care-check flags are session-only prototype interactions; they are not persisted or connected to biological health simulation.
+- Animal selection is session-only; the care-check flag is included in the local prototype snapshot but is still only a manual annotation, not a persisted health assessment or biological health simulation.
 - No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
 
 The domain and species packages are shared from src/LD.Core and src/LD.Species; do not copy those sources into Assets.
