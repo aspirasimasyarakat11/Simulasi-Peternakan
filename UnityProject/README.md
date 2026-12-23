@@ -26,7 +26,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - The Unity world clock restores from SQLite on startup and checkpoints its simulation time, fractional-hour accumulator and speed every 15 real seconds, on manual save, and on application pause.
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - A SQLite-backed feed workbench: source-referenced ingredient analyses, durable stock receipts, individual ration entry, and atomic feed-stock/cash/history settlement.
-- Persistent milk-sale income and prototype barn placement; barn placement and its construction debit commit in one transaction.
+- Persistent demo milk-sale income (classified as other income until production is connected) and prototype barn placement; barn placement and its construction debit commit in one transaction.
 - Prototype barn blockouts are stored in a clearly separate table from welfare-certified building blueprints. They are not yet operational livestock housing.
 
 ## Explicitly not complete
