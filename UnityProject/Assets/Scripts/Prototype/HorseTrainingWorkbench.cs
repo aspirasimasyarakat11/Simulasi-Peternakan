@@ -77,6 +77,12 @@ namespace LivestockDynasty.UnityPrototype
             if (_visible) _ = RefreshAsync();
         }
 
+        public void SetVisible(bool visible)
+        {
+            _visible = visible;
+            if (_visible) _ = RefreshAsync();
+        }
+
         public async Task RefreshAsync()
         {
             if (_trainingStore == null || _assignmentStore == null) return;
@@ -88,6 +94,7 @@ namespace LivestockDynasty.UnityPrototype
                 _horseAssignments.AddRange(assignments.Where(item =>
                     item.TaskCode == "horse_training" &&
                     (string.IsNullOrWhiteSpace(item.SpeciesCode) || item.SpeciesCode == "horse")));
+                _assignmentIndex = Math.Max(0, Math.Min(_assignmentIndex, _horseAssignments.Count));
                 await RefreshSelectedHorseAsync();
                 _ready = true;
                 _status = "SQLite ready — " + _horseAssignments.Count +
