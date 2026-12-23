@@ -888,16 +888,56 @@ namespace LivestockDynasty.Tests
                     .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
                 Assert.NotNull(eggLot);
                 Assert.Equal(1, eggLot.QuantityAvailable);
+                var persistedNewEgg = (await avianEggStore.ReadByFarmAsync("farm-test"))
+                    .Single(x => x.EggId == firstLayingBatch.EggsLaid[0].EggId);
+                var eggForHatching = AvianEgg.Restore(persistedNewEgg.EggId,
+                    persistedNewEgg.DamId, persistedNewEgg.SpeciesCode, persistedNewEgg.LaidAt,
+                    persistedNewEgg.Status, persistedNewEgg.SireId, persistedNewEgg.IncubationStartedAt,
+                    persistedNewEgg.DueAt, persistedNewEgg.LastCandledAt,
+                    persistedNewEgg.LastEmbryoViability, persistedNewEgg.HatchlingId,
+                    persistedNewEgg.OutcomeReason, persistedNewEgg.LastEventAt);
+                var fertilityResult = new AvianFertilizationService().Assess(eggForHatching,
+                    damMatingHistory, new AvianFertilityProfile("chicken", 168, 1.0), 41027);
+                Assert.True(fertilityResult.Fertilized);
+                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5000));
+                eggForHatching.BeginIncubation(new SimulationTime(5000), 21 * 24);
+                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5000));
+                eggForHatching.RecordCandling(new SimulationTime(5200), true);
+                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5200));
+
+                var geneticsStore = new SqliteAnimalGeneticsStore(database);
+                var henGenotype = new GenotypeProfile(hen.Id, "chicken",
+                    new[] { new LocusGenotype("test-marker", "A", "a") });
+                var roosterGenotype = new GenotypeProfile(rooster.Id, "chicken",
+                    new[] { new LocusGenotype("test-marker", "B", "b") });
+                await geneticsStore.SaveGenotypeAsync(henGenotype);
+                await geneticsStore.SaveGenotypeAsync(roosterGenotype);
+                var hatchlingRecord = new AvianHatchlingCreationService().Hatch(
+                    eggForHatching, hen, henGenotype, rooster, roosterGenotype,
+                    "farm-test", "layer-test", new SimulationTime(5504),
+                    new SeededAlleleRandomSource(123), AnimalSex.Unknown);
+                Assert.Equal(AvianEggStatus.Hatched, eggForHatching.Status);
+                Assert.Equal("test-marker", hatchlingRecord.Genotype.Loci.Keys.Single());
+                Assert.Contains(hatchlingRecord.Genotype.GetLocus("test-marker").MaternalAllele, new[] { "A", "a" });
+                Assert.Contains(hatchlingRecord.Genotype.GetLocus("test-marker").PaternalAllele, new[] { "B", "b" });
+                await avianEggStore.HatchWithHatchlingAsync("farm-test", eggForHatching,
+                    hatchlingRecord.Identity, hatchlingRecord.Genotype, new SimulationTime(5504));
+                var savedHatchling = await animals.GetAsync(hatchlingRecord.Identity.Id);
+                Assert.NotNull(savedHatchling);
+                Assert.Equal(hen.Id, savedHatchling.DamId.Value);
+                Assert.Equal(rooster.Id, savedHatchling.SireId.Value);
+                Assert.NotNull(await geneticsStore.LoadGenotypeAsync(hatchlingRecord.Identity.Id));
+
                 var allFarmEggs = await avianEggStore.ReadByFarmAsync("farm-test");
                 Assert.Equal(4, allFarmEggs.Count);
                 var persistedHatchedEgg = allFarmEggs.Single(x => x.EggId == hatchedEgg.EggId);
                 var restoredHatchedEgg = AvianEgg.Restore(persistedHatchedEgg.EggId,
                     persistedHatchedEgg.DamId, persistedHatchedEgg.SpeciesCode,
-                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.SireId,
-                    persistedHatchedEgg.Status, persistedHatchedEgg.IncubationStartedAt,
-                    persistedHatchedEgg.DueAt, persistedHatchedEgg.LastCandledAt,
-                    persistedHatchedEgg.LastEmbryoViability, persistedHatchedEgg.HatchlingId,
-                    persistedHatchedEgg.OutcomeReason);
+                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.Status, persistedHatchedEgg.SireId,
+                    persistedHatchedEgg.IncubationStartedAt, persistedHatchedEgg.DueAt,
+                    persistedHatchedEgg.LastCandledAt, persistedHatchedEgg.LastEmbryoViability,
+                    persistedHatchedEgg.HatchlingId, persistedHatchedEgg.OutcomeReason,
+                    persistedHatchedEgg.LastEventAt);
                 Assert.Equal(AvianEggStatus.Hatched, restoredHatchedEgg.Status);
                 Assert.Equal(chick.Id, restoredHatchedEgg.HatchlingId.Value);
 
@@ -1059,7 +1099,17 @@ namespace LivestockDynasty.Tests
                     .ReadClutchAsync(layingClutch.ClutchId);
                 Assert.NotNull(restoredLayingClutch);
                 Assert.Single(restoredLayingClutch.Eggs);
-                Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
+                Assert.Equal(AvianEggStatus.Hatched, restoredLayingClutch.Eggs[0].Status);
+                Assert.Equal(AvianEggStatus.Hatched, restoredLayingClutch.Eggs[0].Status);
+                var restoredHatchling = await new SqliteAnimalRepository(restoredDatabase)
+                    .GetAsync(hatchlingRecord.Identity.Id);
+                Assert.NotNull(restoredHatchling);
+                Assert.Equal(hen.Id, restoredHatchling.DamId.Value);
+                var restoredHatchlingGenotype = await new SqliteAnimalGeneticsStore(restoredDatabase)
+                    .LoadGenotypeAsync(hatchlingRecord.Identity.Id);
+                Assert.NotNull(restoredHatchlingGenotype);
+                Assert.Equal(hatchlingRecord.Genotype.GetLocus("test-marker").MaternalAllele,
+                    restoredHatchlingGenotype.GetLocus("test-marker").MaternalAllele);
                 Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
                     .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
                 var restoredLayingSchedule = await new SqliteAvianLayingScheduleStore(restoredDatabase)
