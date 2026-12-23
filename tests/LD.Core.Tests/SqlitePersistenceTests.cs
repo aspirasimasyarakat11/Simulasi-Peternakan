@@ -846,6 +846,10 @@ namespace LivestockDynasty.Tests
                     deleteEggEvent.CommandText = "DELETE FROM avian_egg_events WHERE egg_id=$egg";
                     deleteEggEvent.Parameters.AddWithValue("$egg", hatchedEgg.EggId.ToString("D"));
                     await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteEggEvent.ExecuteNonQueryAsync());
+                    await using var deleteEgg = eggEventConnection.CreateCommand();
+                    deleteEgg.CommandText = "DELETE FROM avian_eggs WHERE egg_id=$egg";
+                    deleteEgg.Parameters.AddWithValue("$egg", hatchedEgg.EggId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteEgg.ExecuteNonQueryAsync());
                 }
 
                 await assignmentStore.EndAsync(horseTrainingAssignmentId, 1705);
