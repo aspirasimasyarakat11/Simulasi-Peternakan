@@ -34,9 +34,9 @@ namespace LivestockDynasty.UnityPrototype
             _feedWorkbench.Initialize(_finance);
             _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
             gameObject.AddComponent<PrototypeAnimalSelectionController>();
-            InitializePersistentDatabaseAsync();
             BuildFarm();
             SpawnSpecies();
+            InitializePersistentDatabaseAsync();
             if (Camera.main == null)
             {
                 var cameraObject = new GameObject("Main Camera");
@@ -276,6 +276,7 @@ namespace LivestockDynasty.UnityPrototype
                     {
                         species = actors[i].Species,
                         prototypeId = actors[i].PrototypeId,
+                        persistentAnimalId = actors[i].PersistentAnimalId,
                         position = actors[i].transform.position,
                         rotation = actors[i].transform.rotation,
                         needsAttention = actors[i].NeedsAttention
@@ -314,7 +315,8 @@ namespace LivestockDynasty.UnityPrototype
                 foreach (var animal in snapshot.animals)
                 {
                     GameObject restored = AnimalPlaceholderFactory.Create(
-                        animal.species, animal.position, animal.prototypeId, animal.needsAttention);
+                        animal.species, animal.position, animal.prototypeId, animal.needsAttention,
+                        animal.persistentAnimalId);
                     restored.transform.rotation = animal.rotation;
                 }
 
