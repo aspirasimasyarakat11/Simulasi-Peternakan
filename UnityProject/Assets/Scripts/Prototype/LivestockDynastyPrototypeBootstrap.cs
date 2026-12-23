@@ -281,11 +281,11 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     await _databaseBootstrap.FinanceStore.RecordAsync(
                         UnityFarmDatabaseBootstrap.PlayerFarmId, _clock.CurrentTime,
-                        FinanceTransactionType.ProductionSale, 500m, "Prototype milk lot sale",
+                        FinanceTransactionType.OtherIncome, 500m, "Demo milk-lot sale; not linked to production records",
                         "prototype-milk-sale-" + Guid.NewGuid().ToString("N"));
                     if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
                         await _feedWorkbench.RefreshPersistentStateAsync();
-                    _lastAction = "Milk sale income recorded in the persistent SQLite ledger.";
+                    _lastAction = "Demo milk-sale income recorded in the persistent SQLite ledger; not linked to production records.";
                 }
                 else
                 {
@@ -467,7 +467,7 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.Toggle();
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
-            if (GUILayout.Button("Sell one milk lot  (+Rp 500)"))
+            if (GUILayout.Button("Sell demo milk lot  (+Rp 500)"))
                 SellMilkLot();
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
                 BuildExtraBarn();
