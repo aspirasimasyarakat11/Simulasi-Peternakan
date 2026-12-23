@@ -447,7 +447,7 @@ namespace LivestockDynasty.UnityPrototype
                 ? "Farm cash: Rp " + _feedWorkbench.Balance.ToString("N0")
                 : "Prototype cash: Rp " + _cash.ToString("N0"));
             GUILayout.Label("SQLite: " + (_databaseBootstrap == null ? "not started" : _databaseBootstrap.Status));
-            if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistent)
+            if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistentReady)
                 GUILayout.Label("SQLite cash is authoritative; feed, milk sales and prototype barn placements persist.");
             GUILayout.Label("Animals: 7 species / 7 visual placeholders");
             GUILayout.Label("Buildings: " + _barns.Count + " prototype barn blockouts");
@@ -456,7 +456,7 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady;
+            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Save farm"))
                 SaveCurrentFarm();
             if (GUILayout.Button("Load saved farm"))
