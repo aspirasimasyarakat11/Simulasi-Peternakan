@@ -42,6 +42,9 @@ namespace LivestockDynasty.Persistence
             if (displayName.Trim().Length > 80)
                 throw new ArgumentOutOfRangeException(nameof(displayName), "Display name cannot exceed 80 characters.");
 
+            using var exclusiveLease = await _activeDatabase.Operations
+                .EnterExclusiveAsync(cancellationToken).ConfigureAwait(false);
+
             Directory.CreateDirectory(_saveDirectory);
             string destination = GetSlotPath(slotId);
             string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -69,6 +72,8 @@ namespace LivestockDynasty.Persistence
             CancellationToken cancellationToken = default)
         {
             ValidateSlotId(slotId);
+            using var exclusiveLease = await _activeDatabase.Operations
+                .EnterExclusiveAsync(cancellationToken).ConfigureAwait(false);
             string path = GetSlotPath(slotId);
             if (!File.Exists(path))
                 throw new FileNotFoundException("Save slot was not found.", path);

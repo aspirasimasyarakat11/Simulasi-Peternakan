@@ -23,6 +23,7 @@ namespace LivestockDynasty.UnityPrototype
         private readonly IndividualFeedConsumptionService _feeding = new IndividualFeedConsumptionService();
         private readonly List<FeedStock> _persistedStocks = new List<FeedStock>();
         private FarmFinanceLedger _finance;
+        private SqliteDatabase _database;
         private SqliteFeedIngredientStore _ingredientStore;
         private SqliteFeedInventoryStore _inventoryStore;
         private SqliteFeedConsumptionSettlementStore _settlementStore;
@@ -75,6 +76,7 @@ namespace LivestockDynasty.UnityPrototype
 
             _persistentMode = true;
             _persistentReady = false;
+            _database = database;
             _finance = null;
             _farmId = farmId.Trim();
             _currencyCode = currencyCode.Trim().ToUpperInvariant();
@@ -231,6 +233,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (_persistentMode)
                 {
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    using var mutationLease = await _database.Operations.EnterMutationAsync();
                     await _ingredientStore.UpsertAsync(_farmId, ingredient, _currencyCode,
                         _sourceReference.Trim(), DateTimeOffset.UtcNow);
                 }
@@ -257,6 +260,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (_persistentMode)
                 {
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    using var mutationLease = await _database.Operations.EnterMutationAsync();
                     await _inventoryStore.ReceiveAsync(_farmId, _ingredientId.Trim(), quantity);
                     await RefreshPersistentStateAsync();
                 }
@@ -304,6 +308,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (_persistentMode)
                 {
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    using var mutationLease = await _database.Operations.EnterMutationAsync();
                     if (!AnimalId.TryParse(targetAnimalId, out var permanentId))
                         throw new InvalidOperationException("Enter a valid permanent AnimalId from the inspection panel.");
                     if (_beforeSettlement != null)

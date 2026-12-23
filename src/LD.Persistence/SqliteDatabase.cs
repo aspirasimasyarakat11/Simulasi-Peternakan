@@ -10,12 +10,16 @@ namespace LivestockDynasty.Persistence
     {
         private readonly string _connectionString;
 
+        /// <summary>Shared gate for all persistent operations using this database instance.</summary>
+        public FarmPersistenceCoordinator Operations { get; }
+
         public SqliteDatabase(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new ArgumentException("SQLite connection string is required.", nameof(connectionString));
             var builder = new SqliteConnectionStringBuilder(connectionString) { ForeignKeys = true };
             _connectionString = builder.ToString();
+            Operations = new FarmPersistenceCoordinator();
         }
 
         public async Task InitializeAsync(string schemaSql, CancellationToken cancellationToken = default)

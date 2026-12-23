@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class AvianProductionWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private readonly AvianLayingService _layingService = new AvianLayingService();
         private SqliteAnimalRepository _animals;
         private SqliteAnimalHealthStore _health;
@@ -55,6 +56,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection, Func<Task> afterSale = null)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _farmId = farmId.Trim();
@@ -198,6 +200,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void CreateSchedule()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -230,6 +233,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordConditionObservation()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -264,6 +268,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void ProcessDueAttempts()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try
@@ -320,6 +325,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void SellOldestEggLot()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready) return;
             _busy = true;
             try

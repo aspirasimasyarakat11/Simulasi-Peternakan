@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class AstraCareWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private PrototypeAnimalSelectionController _selection;
         private SqliteAnimalHealthStore _healthStore;
         private SqliteAstraCareAssessmentStore _assessmentStore;
@@ -46,6 +47,7 @@ namespace LivestockDynasty.UnityPrototype
             SqliteAstraCareAssessmentStore assessmentStore)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
@@ -182,6 +184,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordObservation()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             try
             {
                 var selected = _selection.SelectedAnimal;
@@ -235,6 +238,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void BuildAndPersistQueue()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             try
             {
                 if (_assessments.Count == 0)
