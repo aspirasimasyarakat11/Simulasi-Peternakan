@@ -702,27 +702,6 @@ def main():
         minimum_female_age_hours, maximum_relationship_coefficient
         FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (
             'legacy_unrecorded', None, None)
-    connection.execute("""UPDATE mammalian_reproductive_cycles
-        SET status=2, outcome_reason='completed:1', ended_hour=6892,
-            next_eligible_hour=7972 WHERE cycle_id='gestation-1'""")
-    connection.execute("""INSERT INTO mammalian_reproductive_cycles
-        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
-         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
-         status, created_at_utc, minimum_female_age_hours, minimum_male_age_hours,
-         maximum_female_age_hours, maximum_male_age_hours, minimum_health_score,
-         maximum_relationship_coefficient, policy_snapshot_status)
-        VALUES ('gestation-policy', 'farm-1', 'cattle-dam', 'cattle-sire', 'cattle', 1,
-                7000, 13792, 1, 1, 1080, 1, '2026-12-23T00:00:00Z',
-                3000, 2400, 9000, 8000, 65, 0.125, 'captured')""")
-    assert connection.execute("""SELECT minimum_female_age_hours, minimum_male_age_hours,
-        maximum_female_age_hours, maximum_male_age_hours, minimum_health_score,
-        maximum_relationship_coefficient, policy_snapshot_status
-        FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-policy'""").fetchone() == (
-            3000, 2400, 9000, 8000, 65.0, 0.125, 'captured')
-    expect_integrity_error(connection, """UPDATE mammalian_reproductive_cycles
-        SET minimum_health_score=80 WHERE cycle_id='gestation-policy'""")
-    expect_integrity_error(connection, """UPDATE mammalian_reproductive_cycles
-        SET policy_snapshot_status='legacy_unrecorded' WHERE cycle_id='gestation-policy'""")
     expect_integrity_error(connection, """INSERT INTO mammalian_reproductive_cycles
         (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
          due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
@@ -744,6 +723,24 @@ def main():
                 'cattle', 1, 100, 6892, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
     assert connection.execute("""SELECT status, next_eligible_hour
         FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (2, 7972)
+    connection.execute("""INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc, minimum_female_age_hours, minimum_male_age_hours,
+         maximum_female_age_hours, maximum_male_age_hours, minimum_health_score,
+         maximum_relationship_coefficient, policy_snapshot_status)
+        VALUES ('gestation-policy', 'farm-1', 'cattle-dam', 'cattle-sire', 'cattle', 1,
+                7000, 13792, 1, 1, 1080, 1, '2026-12-23T00:00:00Z',
+                3000, 2400, 9000, 8000, 65, 0.125, 'captured')""")
+    assert connection.execute("""SELECT minimum_female_age_hours, minimum_male_age_hours,
+        maximum_female_age_hours, maximum_male_age_hours, minimum_health_score,
+        maximum_relationship_coefficient, policy_snapshot_status
+        FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-policy'""").fetchone() == (
+            3000, 2400, 9000, 8000, 65.0, 0.125, 'captured')
+    expect_integrity_error(connection, """UPDATE mammalian_reproductive_cycles
+        SET minimum_health_score=80 WHERE cycle_id='gestation-policy'""")
+    expect_integrity_error(connection, """UPDATE mammalian_reproductive_cycles
+        SET policy_snapshot_status='legacy_unrecorded' WHERE cycle_id='gestation-policy'""")
     expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET status=3 WHERE cycle_id='gestation-1'")
     expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET outcome_reason='tampered' WHERE cycle_id='gestation-1'")
     expect_integrity_error(connection, "DELETE FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'")
