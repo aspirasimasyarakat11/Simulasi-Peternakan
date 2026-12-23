@@ -26,11 +26,14 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Only chicken and domestic duck laying is supported.");
             if (bird.Sex != AnimalSex.Female)
                 throw new InvalidOperationException("Only female birds can lay eggs.");
+            if (!bird.BirthTimeKnown)
+                throw new InvalidOperationException("Avian laying requires a verified birth time.");
             if (lifecycleStatus != AnimalLifecycleStatus.Alive)
                 throw new InvalidOperationException("Only living birds can lay eggs.");
             if (condition.ObservedAt > now)
                 throw new InvalidOperationException("Condition observation cannot be from the future.");
-            if (now < bird.BirthTime) throw new ArgumentOutOfRangeException(nameof(now));
+            if (!bird.TryGetAgeHours(now, out _))
+                throw new ArgumentOutOfRangeException(nameof(now), "Laying cannot be processed before the bird's birth time.");
 
             if (schedule.NextLayAt < clutch.StartedAt)
                 throw new InvalidOperationException("Laying schedule cannot precede the clutch start time.");
@@ -70,7 +73,9 @@ namespace LivestockDynasty.Core
         private static bool IsEligible(AnimalIdentity bird, AnimalConditionSnapshot condition,
             AvianLayingProfile profile, SimulationTime scheduledAt)
         {
-            long ageDays = (scheduledAt.TotalHours - bird.BirthTime.TotalHours) / 24;
+            if (!bird.TryGetAgeHours(scheduledAt, out long ageHours))
+                return false;
+            long ageDays = ageHours / 24;
             return ageDays >= profile.MinimumLayingAgeDays &&
                 condition.BodyConditionScore >= profile.MinimumBodyConditionScore &&
                 condition.BodyConditionScore <= profile.MaximumBodyConditionScore &&
