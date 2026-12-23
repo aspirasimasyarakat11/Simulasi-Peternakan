@@ -30,3 +30,6 @@ Blender 5.3.0 export is complete and the three generated FBX files are committed
 ## First successful Blender export (2026-12-23)
 
 The validated Blender 5.3.0 build measured 24,480 triangles for LOD0, 7,000 for LOD1, and 900 for LOD2 after excluding one unbound helper sphere per LOD. The visual mesh bounds are 0.751 × 2.518 × 1.492 m (LOD0), 0.753 × 2.519 × 1.493 m (LOD1), and 0.763 × 2.525 × 1.498 m (LOD2). Maximum per-axis LOD0-to-LOD2 difference is approximately 1.21 cm, within the 5 cm acceptance tolerance. The main-branch build and automatic publisher both completed successfully; see [Cattle Asset Build](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51353618829) and [Publish Generated Cattle Assets](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51353764699).
+
+### PBR material ingestion audit
+The pinned Blender ingestion now records per-LOD material diagnostics: Principled BSDF presence, base-colour/normal/metallic/roughness texture links, and the corresponding scalar/vector factors. The build gate rejects missing material assignments or materials without a Principled BSDF. Texture-link counts are reported for review; a base-colour texture on LOD0 is recorded but is not yet treated as a hard acceptance gate until the source material has been visually reviewed in Unity.
