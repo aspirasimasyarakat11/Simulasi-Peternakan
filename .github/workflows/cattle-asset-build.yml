@@ -93,6 +93,10 @@ jobs:
           if not report.get("validation", {}).get("lod0_has_normal_textures"):
               raise SystemExit("Hero LOD0 must retain its normal texture for close inspection.")
           for lod, values in report.get("lods", {}).items():
+              textures = values.get("texture_optimization", [])
+              if not textures or any(item.get("output_format") != "PNG" or not item.get("packed_for_fbx") for item in textures):
+                  raise SystemExit(lod + " contains an unconverted or unpacked texture; expected actual packed PNG images.")
+              print(lod, "texture optimization:", json.dumps(textures, indent=2))
               print(lod, "pivot:", json.dumps(values.get("pivot", {}), indent=2))
               print(lod, "PBR materials:", json.dumps(values.get("material_diagnostics", {}), indent=2))
           if not report.get("validation", {}).get("all_lods_centered_on_ground_origin"):
