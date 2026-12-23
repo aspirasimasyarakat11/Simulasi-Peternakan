@@ -12,7 +12,7 @@ namespace LivestockDynasty.UnityPrototype
 
         public static GameObject Create(string species, Vector3 position, string prototypeId = null,
             bool needsAttention = false, string persistentAnimalId = null,
-            bool birthTimeKnown = false)
+            bool birthTimeKnown = false, AnimalSex? initialSex = null)
         {
             if (string.IsNullOrWhiteSpace(species))
                 throw new System.ArgumentException("Species is required.", nameof(species));
@@ -20,7 +20,8 @@ namespace LivestockDynasty.UnityPrototype
             var root = new GameObject(species + " visual blockout");
             root.transform.position = position;
             var actor = root.AddComponent<PrototypeAnimalActor>();
-            actor.Initialize(species, string.IsNullOrWhiteSpace(prototypeId) ? CreatePrototypeId(species) : prototypeId, needsAttention);
+            actor.Initialize(species, string.IsNullOrWhiteSpace(prototypeId) ? CreatePrototypeId(species) : prototypeId,
+                needsAttention, initialSex, birthTimeKnown);
             if (!string.IsNullOrWhiteSpace(persistentAnimalId))
                 actor.SetPersistentAnimalId(persistentAnimalId, birthTimeKnown);
             Color coat = CoatFor(species);
@@ -48,7 +49,18 @@ namespace LivestockDynasty.UnityPrototype
                 Part(root.transform, PrimitiveType.Cube, "Beak",
                     new Vector3(0, 1.24f, 0.56f), new Vector3(0.16f, 0.1f, 0.22f), new Color(1f, 0.55f, 0.05f));
                 Part(root.transform, PrimitiveType.Sphere, "Comb",
-                    new Vector3(0, 1.53f, 0.25f), new Vector3(0.16f, 0.22f, 0.1f), new Color(0.8f, 0.08f, 0.08f));
+                    new Vector3(0, 1.53f, 0.25f),
+                    initialSex == AnimalSex.Male ? new Vector3(0.22f, 0.3f, 0.12f) : new Vector3(0.16f, 0.22f, 0.1f),
+                    new Color(0.8f, 0.08f, 0.08f));
+                if (initialSex == AnimalSex.Male)
+                {
+                    Part(root.transform, PrimitiveType.Capsule, "Rooster tail feather left",
+                        new Vector3(-0.18f, 1.25f, -0.48f), new Vector3(0.08f, 0.38f, 0.08f), new Color(0.16f, 0.12f, 0.08f));
+                    Part(root.transform, PrimitiveType.Capsule, "Rooster tail feather center",
+                        new Vector3(0, 1.34f, -0.5f), new Vector3(0.08f, 0.46f, 0.08f), new Color(0.12f, 0.16f, 0.1f));
+                    Part(root.transform, PrimitiveType.Capsule, "Rooster tail feather right",
+                        new Vector3(0.18f, 1.25f, -0.48f), new Vector3(0.08f, 0.38f, 0.08f), new Color(0.16f, 0.12f, 0.08f));
+                }
                 Part(root.transform, PrimitiveType.Sphere, "Left wing",
                     new Vector3(-0.3f, 0.98f, 0), new Vector3(0.22f, 0.3f, 0.22f), coat * 0.85f);
                 Part(root.transform, PrimitiveType.Sphere, "Right wing",
@@ -82,6 +94,9 @@ namespace LivestockDynasty.UnityPrototype
             }
             else if (species == "duck")
             {
+                if (initialSex == AnimalSex.Male)
+                    Part(root.transform, PrimitiveType.Sphere, "Drake green head marking",
+                        new Vector3(0, 1.25f, 0.36f), new Vector3(0.23f, 0.22f, 0.22f), new Color(0.08f, 0.32f, 0.2f));
                 Part(root.transform, PrimitiveType.Cube, "Bill",
                     new Vector3(0, 1.2f, 0.53f), new Vector3(0.24f, 0.08f, 0.23f), new Color(1f, 0.52f, 0.03f));
                 Part(root.transform, PrimitiveType.Sphere, "Left wing",
