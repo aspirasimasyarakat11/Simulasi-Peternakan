@@ -288,6 +288,7 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
                 _horseTrainingWorkbench = gameObject.AddComponent<HorseTrainingWorkbench>();
+                _horseTrainingWorkbench.TrainingSessionRecorded += _selectionController.OnHorseTrainingSessionRecorded;
                 _horseTrainingWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
                 _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
