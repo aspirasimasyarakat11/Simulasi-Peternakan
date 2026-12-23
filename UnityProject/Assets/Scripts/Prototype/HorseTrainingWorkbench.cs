@@ -45,6 +45,7 @@ namespace LivestockDynasty.UnityPrototype
         private string _trainerName = "";
         private string _trainerSkill = "50";
         private string _trainerDailyWage = "";
+        private Vector2 _scrollPosition;
         private int _disciplineIndex;
         private int _intensityIndex;
         private int _assignmentIndex;
@@ -144,11 +145,13 @@ namespace LivestockDynasty.UnityPrototype
         {
             if (!_visible) return;
             GUILayout.BeginArea(new Rect(Screen.width - 430, 16, 410, Screen.height - 32), GUI.skin.box);
+            _scrollPosition = GUILayout.BeginScrollView(_scrollPosition);
             GUILayout.Label("HORSE TRAINING  |  SQLITE");
             GUILayout.Label("Simulation hour: " + _currentTime.TotalHours);
             if (!_ready || _busy)
             {
                 GUILayout.Label(_busy ? "Saving completed session..." : _status, GUI.skin.textArea);
+                GUILayout.EndScrollView();
                 GUILayout.EndArea();
                 return;
             }
@@ -159,6 +162,7 @@ namespace LivestockDynasty.UnityPrototype
             {
                 GUILayout.Label("Select a registered horse in the 3D farm to open its training record.");
                 GUILayout.Label(_status, GUI.skin.textArea);
+                GUILayout.EndScrollView();
                 GUILayout.EndArea();
                 return;
             }
@@ -216,6 +220,7 @@ namespace LivestockDynasty.UnityPrototype
                     "  |  " + record.DurationMinutes.ToString("0", CultureInfo.InvariantCulture) + " min");
             GUILayout.Label(_status, GUI.skin.textArea);
             if (GUILayout.Button("Close training workbench")) _visible = false;
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
