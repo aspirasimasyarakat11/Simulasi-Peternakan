@@ -251,8 +251,15 @@ namespace LivestockDynasty.UnityPrototype
                     ? "TRAINING VOLUME  |  LAST 7 IN-GAME DAYS"
                     : "TRAINING VOLUME  |  SINCE FARM START (PARTIAL WINDOW)");
                 GUILayout.Label(currentLoad.SessionCount + " sessions  |  " +
-                    currentLoad.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min  |  " +
-                    currentLoad.RecordedDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) + " km");
+                    currentLoad.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min");
+                GUILayout.Label(currentLoad.DistanceSessionCount > 0
+                    ? currentLoad.RecordedDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) +
+                        " km recorded across " + currentLoad.DistanceSessionCount + " session(s)"
+                    : "No distance measurements recorded in this window.");
+                GUILayout.Label(currentLoad.DurationWeightedAverageHeartRateBpm.HasValue
+                    ? "Duration-weighted measured HR: " +
+                        currentLoad.DurationWeightedAverageHeartRateBpm.Value.ToString("0.0", CultureInfo.InvariantCulture) + " bpm"
+                    : "No average heart-rate measurements recorded in this window.");
                 GUILayout.Label("Light " + currentLoad.LightMinutes.ToString("0", CultureInfo.InvariantCulture) +
                     "m  /  Moderate " + currentLoad.ModerateMinutes.ToString("0", CultureInfo.InvariantCulture) +
                     "m  /  Heavy " + currentLoad.HeavyMinutes.ToString("0", CultureInfo.InvariantCulture) + "m");
