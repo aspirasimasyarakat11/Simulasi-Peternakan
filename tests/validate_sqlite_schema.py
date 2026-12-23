@@ -523,9 +523,11 @@ def main():
         VALUES ('training-staff-1', 'farm-1', 'horse-1', 2, 3, 1, 1, 60,
                 'trainer-1', '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO farm_staff_horse_training_work
-        (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
-        VALUES ('training-assignment-1', 'training-staff-1', 3, 'horse_training', 1.15, 1)""")
-    assert connection.execute("SELECT work_units, hours_used FROM farm_staff_horse_training_work WHERE training_record_id='training-staff-1'").fetchone() == (1.15, 1.0)
+        (assignment_id, training_record_id, simulation_hour, task_code, staff_skill_level,
+         efficiency_multiplier, base_work_units_per_hour, work_units, hours_used)
+        VALUES ('training-assignment-1', 'training-staff-1', 3, 'horse_training',
+                80, 1.15, 1.0, 1.15, 1)""")
+    assert connection.execute("SELECT staff_skill_level, efficiency_multiplier, base_work_units_per_hour, work_units, hours_used FROM farm_staff_horse_training_work WHERE training_record_id='training-staff-1'").fetchone() == (80.0, 1.15, 1.0, 1.15, 1.0)
     connection.execute("""INSERT INTO horse_training_sessions
         (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
          duration_minutes, trainer_staff_id, recorded_at_utc)
