@@ -116,6 +116,9 @@ assert "_feedWorkbench.InitializePersistent" in bootstrap
 assert "FinanceStore.RecordAsync" in bootstrap
 assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
 assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
+assert "SemaphoreSlim" in bootstrap
+assert "await PersistWorldClockAsync()" in bootstrap
+assert "financeHistory[financeHistory.Count - 1].RecordedAt" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
 assert "_clockSaveElapsed >= 15f" in bootstrap
@@ -131,6 +134,8 @@ assert "BirthTimeKnown" in identity
 assert "TryGetAgeHours" in identity
 feed_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "FeedManagementWorkbench.cs").read_text(encoding="utf-8")
 assert "InitializePersistent" in feed_workbench
+assert "_beforeSettlement" in feed_workbench
+assert "await _beforeSettlement()" in feed_workbench
 assert "SqliteFeedIngredientStore" in feed_workbench
 assert "_ingredientStore.UpsertAsync" in feed_workbench
 assert "_inventoryStore.ReceiveAsync" in feed_workbench
