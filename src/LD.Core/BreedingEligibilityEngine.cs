@@ -27,8 +27,11 @@ namespace LivestockDynasty.Core
             if (female.HealthScore < policy.MinimumHealthScore || male.HealthScore < policy.MinimumHealthScore)
                 return Reject("health_below_threshold", "Both animals must meet the species health threshold.");
 
-            long femaleAge = currentTime.TotalHours - female.Identity.BirthTime.TotalHours;
-            long maleAge = currentTime.TotalHours - male.Identity.BirthTime.TotalHours;
+            if (!female.Identity.BirthTimeKnown || !male.Identity.BirthTimeKnown)
+                return Reject("birth_time_unknown", "Both animals need verified birth times before age-based breeding eligibility can be assessed.");
+            if (!female.Identity.TryGetAgeHours(currentTime, out long femaleAge) ||
+                !male.Identity.TryGetAgeHours(currentTime, out long maleAge))
+                return Reject("current_time_before_birth", "Current simulation time cannot precede either parent's birth time.");
             if (femaleAge < policy.MinimumFemaleAgeHours || femaleAge > policy.MaximumFemaleAgeHours)
                 return Reject("female_age_outside_range", "Female age is outside the configured breeding range.");
             if (maleAge < policy.MinimumMaleAgeHours || maleAge > policy.MaximumMaleAgeHours)
