@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">PR CI #51255707606 passed</badge>
+<badge color="success">PR CI #51267922838 passed</badge>
 
 - Release test build: 2 existing xUnit analyzer warnings, 0 errors.
 - Automated tests: 447 passed, 0 failed, 0 skipped.
-- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0022, including horse-training staff work.
-- Post-merge main CI #51266063418 completed successfully.
+- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0023, including historical trainer skill/efficiency audit.
+- Post-merge main CI #51268074781 completed successfully.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
-- SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, and horse-training staff work.
+- SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, and historical trainer-skill audit.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
 - [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
@@ -35,7 +35,7 @@ Last updated: 2026-12-23
 - Age-based growth assessment, sourced age-band comparison, avian laying, mammalian breeding eligibility, and gestation start now require verified birth time; unknown birth time is never treated as the zero-hour sentinel.
 - Deterministic inheritance foundation, pedigree analysis, inbreeding and relationship checks, and breeding eligibility.
 - Evidence-graded species biology profiles and sourced starter reproductive-duration references for all seven species.
-- Starter breed/line catalogue with 48 entries and production-purpose tags; unsupported origin data remains explicitly unknown.
+- Starter breed/line catalogue with 51 sourced entries and production-purpose tags; unsupported origin data remains explicitly unknown.
 - Separate visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
 - Initial population-level growth references now cover all seven playable species. Details, source provenance, population scope, and limits are in [Growth Reference Coverage](biology/GROWTH_REFERENCE_COVERAGE.md).
 - Individual avian egg/clutch lifecycle, incubation profiles, hatchery batches, telemetry assessment, embryo inspection, and hatchling identity/genotype foundations.
@@ -61,12 +61,12 @@ Last updated: 2026-12-23
 - Staff-assisted individual feeding is settled atomically with feed stock deduction, farm cash debit, immutable ration/event history, and an append-only work record tied to the active feeding assignment. It enforces species targeting and elapsed capacity using saved skill; it is not itself a daily scheduled workload system.
 - A daily whole-animal feeding workload assessor now estimates how many animals one feeding assignment can cover within a specified daily shift, respects assignment start/end and species scope, applies persisted skill, and reports unfinished herd count and unused hours. Work units per animal and base throughput are operational tuning inputs, not sourced biological feed requirements; this remains a planning estimate, not persisted completion of daily feeding.
 - A deterministic work-capacity estimator converts assigned hours, base task rate, and skill into capped completed work units plus remaining work/time. Persisted staff assignments expose this estimate directly using their saved skill level, with tests for full and partial capacity. This is still a planning estimate for generic work demand. Horse training now also records completed trainer work against the matching staff assignment; other task execution adapters remain incomplete.
-- Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Horse training now has an atomic session-plus-staff-work persistence path, with assignment scope, time-window, elapsed-capacity, and trainer-overlap validation. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
+- Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Horse training now has an atomic session-plus-staff-work persistence path, with assignment scope, time-window, elapsed-capacity, trainer-overlap, and historical skill/efficiency audit validation. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0022 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, and horse-training staff work.
+- SQLite migrations 0001–0023 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, horse-training staff work, and historical trainer-skill audit.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
-- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, atomic feed settlement, and horse training/session staff-work history.
+- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, atomic feed settlement, horse training/session staff-work history, and historical trainer-skill snapshots.
 - SQLite backup/restore validates integrity and foreign keys.
 - Named save slots support safe identifiers, metadata, atomic file replacement, list/restore/delete, and round-trip tests.
 - Save slots snapshot the current SQLite database, but not all intended gameplay state exists in persistence yet. Complete farm-state orchestration, animal growth/condition progression snapshots, equipment, and all future gameplay aggregates remain open.
@@ -75,7 +75,7 @@ Last updated: 2026-12-23
 - UnityProject contains a Unity 6 project scaffold.
 - Local Core and Species packages reference the shared domain source.
 - An Editor menu command generates a prototype farm scene.
-- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, and named save-slot/scene-sidecar pairing. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. This is not yet automated lactation or milking.
+- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, and named save-slot/scene-sidecar pairing. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. A prototype horse-training workbench records completed sessions for a selected registered horse and can optionally hire/assign a trainer whose session work and historical skill snapshot persist together. This is not yet automated lactation or milking.
 - Animal models are low-poly primitives, not realistic breed-specific production assets.
 - Unity Editor compilation, native SQLite runtime loading, full farm save/load orchestration, complete gameplay integration, scene playtesting, and a distributable player build have not been verified.
 

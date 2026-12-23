@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified horse-training staff-work PR CI run #51265897006: 447 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0022. Post-merge main CI #51266063418 also completed successfully.
+- [x] Latest verified Unity horse-training workbench PR CI run #51267922838: 447 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0023. Post-merge main CI #51268074781 also completed successfully.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -103,12 +103,14 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Persist official horse race results and derived career summaries
 - [ ] Breed-aware horse specialization and registries
 - [ ] Flat racing, sprint, endurance, harness, and performance/show tracks
-- [x] Persist measured horse training sessions and trainer work against horse-training staff assignments
+- [x] Persist measured horse training sessions and trainer work against horse-training staff assignments, including historical trainer-skill audit
+- [x] Unity prototype workbench for selected-horse completed-session recording and optional trainer hire/assignment
 - [ ] Adaptive training progression, fatigue, injury, recovery, rider, equipment, and event rules
 
 ## Milestone 6 — Game client and production content
 - [x] Unity 6 project scaffold with local Core/Species packages and Editor scene generator
 - [x] Initial 3D farm blockout, seven species placeholders, free-fly camera, WorldClock HUD, and temporary economy controls
+- [x] Prototype horse-training workbench connected to persistent training-session and trainer work records
 - [ ] Verify project compilation and scene generation in Unity Editor
 - [ ] Unity 6 LTS production client and URP project
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
@@ -117,7 +119,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 
 ## Current implementation limits
 - Daily feeding workload planning now calculates whole-animal throughput for a species-scoped staff assignment and shift, using configurable operational work units and saved skill. It is an estimate only: daily jobs are not yet scheduled/persisted, and actual animal-by-animal feed stock/cash settlement still occurs through the individual feeding adapter.
-- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, and manual measured dairy output/lot sale settlement. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
+- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, manual measured dairy output/lot sale settlement, and the horse-training workbench with optional trainer assignment and historical skill audit. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
