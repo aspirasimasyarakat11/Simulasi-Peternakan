@@ -110,6 +110,85 @@ namespace LivestockDynasty.Persistence
             await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Creates an income/expense entry using the latest persisted balance inside
+        /// the same transaction, so callers cannot submit a stale calculated balance.
+        /// </summary>
+        public async Task<PersistedFinanceTransaction> RecordAsync(string farmId, SimulationTime at,
+            FinanceTransactionType type, decimal amount, string description, string referenceCode,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (amount <= 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), "Finance transaction amount must be positive.");
+            if (string.IsNullOrWhiteSpace(description))
+                throw new ArgumentException("Finance description is required.", nameof(description));
+            if (string.IsNullOrWhiteSpace(referenceCode))
+                throw new ArgumentException("A unique finance reference code is required.", nameof(referenceCode));
+            if (!IsIncome(type) && !IsExpense(type))
+                throw new ArgumentOutOfRangeException(nameof(type), "Only income and expense entries can be recorded here.");
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            long sequence;
+            long latestHour;
+            decimal currentBalance;
+            string currencyCode;
+            await using (var lookup = connection.CreateCommand())
+            {
+                lookup.Transaction = (SqliteTransaction)transaction;
+                lookup.CommandText = @"SELECT entry_sequence, simulation_hour, balance_after_decimal, currency_code
+                    FROM farm_finance_transactions WHERE farm_id = $farm
+                    ORDER BY entry_sequence DESC LIMIT 1";
+                lookup.Parameters.AddWithValue("$farm", farmId.Trim());
+                await using var reader = await lookup.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("Farm opening balance must be recorded before transactions.");
+                sequence = reader.GetInt64(0);
+                latestHour = reader.GetInt64(1);
+                currentBalance = decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture);
+                currencyCode = reader.GetString(3);
+            }
+
+            if (at.TotalHours < latestHour)
+                throw new InvalidOperationException("Finance transactions must be appended chronologically.");
+            if (IsExpense(type) && amount > currentBalance)
+                throw new InvalidOperationException("Insufficient farm funds.");
+
+            decimal nextBalance = IsIncome(type)
+                ? checked(currentBalance + amount)
+                : checked(currentBalance - amount);
+            Guid transactionId = Guid.NewGuid();
+            string normalizedReference = referenceCode.Trim();
+
+            await using (var insert = connection.CreateCommand())
+            {
+                insert.Transaction = (SqliteTransaction)transaction;
+                insert.CommandText = @"INSERT INTO farm_finance_transactions
+                    (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+                     amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+                    VALUES ($farm, $sequence, $id, $hour, $type, $amount, $currency,
+                            $description, $reference, $balance)";
+                insert.Parameters.AddWithValue("$farm", farmId.Trim());
+                insert.Parameters.AddWithValue("$sequence", sequence + 1);
+                insert.Parameters.AddWithValue("$id", transactionId.ToString("D"));
+                insert.Parameters.AddWithValue("$hour", at.TotalHours);
+                insert.Parameters.AddWithValue("$type", (int)type);
+                insert.Parameters.AddWithValue("$amount", amount.ToString(CultureInfo.InvariantCulture));
+                insert.Parameters.AddWithValue("$currency", currencyCode);
+                insert.Parameters.AddWithValue("$description", description.Trim());
+                insert.Parameters.AddWithValue("$reference", normalizedReference);
+                insert.Parameters.AddWithValue("$balance", nextBalance.ToString(CultureInfo.InvariantCulture));
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new PersistedFinanceTransaction(sequence + 1, transactionId, at, type, amount,
+                currencyCode, description.Trim(), normalizedReference, nextBalance);
+        }
+
         public async Task<IReadOnlyList<PersistedFinanceTransaction>> ReadAsync(string farmId,
             CancellationToken cancellationToken = default)
         {
