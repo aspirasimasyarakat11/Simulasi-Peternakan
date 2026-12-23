@@ -43,9 +43,10 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) >= 30
+assert len(source_migrations) >= 31
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 assert "0030_mammalian_breeding_policy_snapshots.sql" in [path.name for path in source_migrations]
+assert "0031_cattle_neonatal_records.sql" in [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
 
