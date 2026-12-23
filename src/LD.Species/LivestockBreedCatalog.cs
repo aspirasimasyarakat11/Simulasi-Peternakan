@@ -191,7 +191,7 @@ namespace LivestockDynasty.Species
                 new[] { "dairy", "milk", "crossbred-line", "tropical-adapted" },
                 "Association of CSN1S1 gene polymorphism on milk components of the Indonesian local PE cross-dairy goats",
                 "https://pmc.ncbi.nlm.nih.gov/articles/PMC12186797/",
-                "Anggraini et al. (2025); IPB University and Research Center for Animal Husbandry, BRIN",
+                "Anggraini et al. (2025), Journal of Advanced Veterinary and Animal Research; IPB University and Research Center for Animal Husbandry, BRIN",
                 BiologicalEvidenceGrade.PeerReviewed,
                 "Experimental dairy cross: Saanen sire × Peranakan Etawah dam; study population was 50% Saanen and 50% PE, not a claim that every Sapera line has identical production."));
 
