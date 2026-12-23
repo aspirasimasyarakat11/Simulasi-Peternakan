@@ -16,11 +16,16 @@ namespace LivestockDynasty.UnityPrototype
         public string PersistentAnimalId { get; private set; }
         public bool BirthTimeKnown { get; private set; }
         public bool NeedsAttention { get; private set; }
+        public AnimalSex? InitialSex { get; private set; }
+        public bool InitialBirthTimeKnown { get; private set; }
 
-        public void Initialize(string species, string prototypeId, bool needsAttention = false)
+        public void Initialize(string species, string prototypeId, bool needsAttention = false,
+            AnimalSex? initialSex = null, bool birthTimeKnown = false)
         {
             Species = species;
             PrototypeId = prototypeId;
+            InitialSex = initialSex;
+            InitialBirthTimeKnown = birthTimeKnown;
 
             _selectionMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _selectionMarker.name = "Selection marker";
