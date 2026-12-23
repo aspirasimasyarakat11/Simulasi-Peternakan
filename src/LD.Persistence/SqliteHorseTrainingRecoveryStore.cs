@@ -122,7 +122,7 @@ namespace LivestockDynasty.Persistence
             {
                 results.Add(new PersistedHorseTrainingRecoveryObservation(
                     Guid.Parse(reader.GetString(0)), reader.GetString(1),
-                    AnimalId.Parse(reader.GetString(2)), Guid.Parse(reader.GetString(3)),
+                    new AnimalId(Guid.Parse(reader.GetString(2))), Guid.Parse(reader.GetString(3)),
                     new SimulationTime(reader.GetInt64(4)), new SimulationTime(reader.GetInt64(5)),
                     reader.GetInt32(6),
                     reader.IsDBNull(7) ? (double?)null : reader.GetDouble(7),
