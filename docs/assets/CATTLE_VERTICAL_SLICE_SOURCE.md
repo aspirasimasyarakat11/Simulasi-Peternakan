@@ -11,7 +11,7 @@ The first cattle pipeline asset is registered as **Dairy Cow — source breed un
 
 ## Import
 
-Use Blender 5.2 LTS or newer with meshopt glTF support, then run from the repository root:
+Use Blender 5.3 or newer with both meshopt and KTX2/BasisU glTF support, then run from the repository root:
 
 ```bash
 blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .
