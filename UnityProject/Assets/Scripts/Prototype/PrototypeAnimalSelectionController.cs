@@ -45,7 +45,13 @@ namespace LivestockDynasty.UnityPrototype
             float guiY = Screen.height - Input.mousePosition.y;
             if (Input.mousePosition.x <= 496 && guiY <= 626) return true;
             if (Input.mousePosition.x <= 386 && guiY >= Screen.height - 240) return true;
-            return Input.mousePosition.x >= Screen.width - 430;
+            if (Input.mousePosition.x >= Screen.width - 430)
+            {
+                var feed = FindFirstObjectByType<FeedManagementWorkbench>();
+                var training = FindFirstObjectByType<HorseTrainingWorkbench>();
+                return (feed != null && feed.IsVisible) || (training != null && training.IsVisible);
+            }
+            return false;
         }
 
         private void Select(PrototypeAnimalActor actor)
