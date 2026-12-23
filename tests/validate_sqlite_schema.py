@@ -18,6 +18,7 @@ BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_buil
 STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sql"
 STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assignments.sql"
 FEED_HISTORY_MIGRATION = ROOT / "database" / "migrations" / "0014_animal_feed_consumption_history.sql"
+FEED_DISAPPEARANCE_MIGRATION = ROOT / "database" / "migrations" / "0015_animal_feed_disappearance_history.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -363,6 +364,7 @@ def main():
         SET role_code='backdated', last_updated_hour=30 WHERE staff_id='staff-3'""")
     connection.executescript(STAFF_ASSIGNMENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.execute("""INSERT INTO farm_staff_assignments
         (assignment_id, staff_id, farm_id, building_instance_id, species_code,
          task_code, assigned_hour, ended_hour, last_updated_hour)
@@ -407,8 +409,35 @@ def main():
         SET total_quantity_kg_as_fed=3 WHERE feeding_event_id='feed-event-1'""")
     expect_integrity_error(connection, """DELETE FROM animal_feed_consumption_lines
         WHERE feeding_event_id='feed-event-1'""")
+    connection.execute("""INSERT INTO animal_feed_disappearance_events
+        (disappearance_event_id, farm_id, animal_id, simulation_hour,
+         total_offered_kg_as_fed, total_refused_kg_as_fed, total_spilled_kg_as_fed,
+         total_apparent_disappearance_kg_as_fed, total_apparent_dry_matter_disappearance_kg,
+         total_crude_protein_disappeared_grams, total_metabolizable_energy_disappeared_mj,
+         all_losses_measured, reference_code, recorded_at_utc)
+        VALUES ('disappearance-1', 'farm-1', 'animal-1', 90, 2.0, 0.4, 0.1,
+                1.5, 1.35, 135, 10.8, 1, 'disappearance-ref-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animal_feed_disappearance_lines
+        (disappearance_event_id, line_number, ingredient_id, offered_kg_as_fed,
+         refused_kg_as_fed, spilled_kg_as_fed, apparent_disappearance_kg_as_fed,
+         apparent_dry_matter_disappearance_kg, crude_protein_disappeared_grams,
+         metabolizable_energy_disappeared_mj, all_losses_measured)
+        VALUES ('disappearance-1', 0, 'hay', 2.0, 0.4, 0.1, 1.5, 1.35, 135, 10.8, 1)""")
+    assert connection.execute("SELECT COUNT(*) FROM animal_feed_disappearance_lines WHERE disappearance_event_id='disappearance-1'").fetchone()[0] == 1
+    expect_integrity_error(connection, """INSERT INTO animal_feed_disappearance_events
+        (disappearance_event_id, farm_id, animal_id, simulation_hour,
+         total_offered_kg_as_fed, total_refused_kg_as_fed, total_spilled_kg_as_fed,
+         total_apparent_disappearance_kg_as_fed, total_apparent_dry_matter_disappearance_kg,
+         total_crude_protein_disappeared_grams, total_metabolizable_energy_disappeared_mj,
+         all_losses_measured, reference_code, recorded_at_utc)
+        VALUES ('disappearance-2', 'farm-1', 'animal-1', 91, 1, 0, 0, 1, 0.9, 90, 7.2, 1,
+                'disappearance-ref-1', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_feed_disappearance_events
+        SET total_apparent_disappearance_kg_as_fed=2 WHERE disappearance_event_id='disappearance-1'""")
+    expect_integrity_error(connection, """DELETE FROM animal_feed_disappearance_lines
+        WHERE disappearance_event_id='disappearance-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, and immutable individual feeding history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, and measured feed-disappearance history.")
     connection.close()
 
 if __name__ == "__main__":
