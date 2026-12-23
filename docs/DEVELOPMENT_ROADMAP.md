@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified horse-recovery observation PR CI run #51270474728: 450 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0025. Post-merge main CI #51270635999 also completed successfully.
+- [x] Latest verified horse-workload trend PR CI run #51272321647: 454 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0025. Post-merge main CI #51272586757 is running.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -107,6 +107,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Unity prototype workbench for selected-horse completed-session recording and optional trainer hire/assignment
 - [x] Append-only post-session heart-rate/respiration observations with protocol and environment metadata
 - [x] Descriptive comparison by matching protocol tag and minutes-after-end; no diagnostic thresholds or fitness scores
+- [x] Current-vs-previous seven-day simulation workload summary with intensity minutes, recorded distance coverage, and duration-weighted measured HR
 - [ ] Adaptive training progression, fatigue/injury/recovery modeling, rider, equipment, and event rules
 
 ## Milestone 6 — Game client and production content
@@ -114,6 +115,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Initial 3D farm blockout, seven species placeholders, free-fly camera, WorldClock HUD, and temporary economy controls
 - [x] Prototype horse-training workbench connected to persistent training-session and trainer work records
 - [x] Recovery observation capture and same-protocol/same-minute descriptive comparison
+- [x] Seven-day workload trend panel; reporting-only, with no automatic biological thresholds
 - [ ] Verify project compilation and scene generation in Unity Editor
 - [ ] Unity 6 LTS production client and URP project
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
