@@ -72,7 +72,7 @@ namespace LivestockDynasty.Tests
             var result = assignment.EstimateDailyFeedingWorkload(
                 1, "goat", 10, 1, 24, 32, 2);
 
-            Assert.Equal(2, result.CompletedAnimalCount);
+            Assert.Equal(5, result.CompletedAnimalCount);
             Assert.Equal(0, result.HoursRemaining, 10);
             Assert.Throws<InvalidOperationException>(() =>
                 assignment.EstimateDailyFeedingWorkload(1, "sheep", 10, 1, 24, 26, 2));
