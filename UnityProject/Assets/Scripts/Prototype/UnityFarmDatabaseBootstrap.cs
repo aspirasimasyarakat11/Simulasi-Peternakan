@@ -102,7 +102,8 @@ namespace LivestockDynasty.UnityPrototype
             if (actor == null || identity == null) return false;
             if (actor.Species == "cattle") return identity.Sex == AnimalSex.Female;
             if (actor.Species == "chicken" || actor.Species == "duck")
-                return identity.Sex == (actor.InitialSex ?? AnimalSex.Female) && identity.BirthTimeKnown;
+                return (!actor.InitialSex.HasValue || identity.Sex == actor.InitialSex.Value) &&
+                    identity.BirthTimeKnown;
             return true;
         }
 
