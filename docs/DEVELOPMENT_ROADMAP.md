@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified PR CI run #51255707606: 311 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migration 0020. Post-merge main CI #51255888974 was queued at last check.
+- [x] Latest verified horse-training staff-work PR CI run #51265897006: 447 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0022. Post-merge main CI is tracked separately.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -85,7 +85,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] One-active-task staff assignments with optional species/building targets and skill-efficiency projection
 - [x] Deterministic staff task-capacity estimator with skill-scaled throughput, capped completion, and remaining-hours reporting (generic estimate only; actual operations still need adapters)
 - [x] Initial staff-assisted feeding adapter: assignment/species validation, elapsed-capacity enforcement, and append-only work record committed atomically with feed settlement and integration tests
-- [ ] Persist and execute daily scheduled herd feeding plans; connect staff efficiency to cleaning, veterinary, production, and horse-training workloads
+- [x] Persist completed horse-training staff work against matching `horse_training` assignments, with assignment-window, elapsed-capacity, overlap, and append-only safeguards
+- [ ] Persist and execute daily scheduled herd feeding plans; connect staff efficiency to cleaning, veterinary, and production workloads
 - [ ] Research, machinery, maintenance, logistics, and recurring operating costs
 - [ ] Money sinks and scalable late-game progression
 
@@ -102,7 +103,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Persist official horse race results and derived career summaries
 - [ ] Breed-aware horse specialization and registries
 - [ ] Flat racing, sprint, endurance, harness, and performance/show tracks
-- [ ] Training, fatigue, injury, recovery, rider, equipment, and event rules
+- [x] Persist measured horse training sessions and trainer work against horse-training staff assignments
+- [ ] Adaptive training progression, fatigue, injury, recovery, rider, equipment, and event rules
 
 ## Milestone 6 — Game client and production content
 - [x] Unity 6 project scaffold with local Core/Species packages and Editor scene generator
