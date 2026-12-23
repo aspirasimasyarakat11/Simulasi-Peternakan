@@ -22,7 +22,7 @@ Last updated: 2026-12-23
 - Release test build: 2 existing xUnit analyzer warnings, 0 errors.
 - Automated tests: 454 passed, 0 failed, 0 skipped.
 - SQLite schema validation and Unity scaffold validation passed with migrations 0001–0025, including trainer capacity guards and append-only recovery observations.
-- Post-merge main CI #51272586757 is running after PR #85.
+- Post-merge main CI #51272586757 completed successfully.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
