@@ -59,8 +59,10 @@ namespace LivestockDynasty.Tests
                 var birthTimeMigration = new SqliteMigration("0017_animal_birth_time_confidence", birthTimeSchema);
                 var feedIngredientSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0018_farm_feed_ingredient_profiles.sql"));
                 var feedIngredientMigration = new SqliteMigration("0018_farm_feed_ingredient_profiles", feedIngredientSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration };
-                Assert.Equal(18, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var prototypeBuildingsSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0019_prototype_scene_buildings.sql"));
+                var prototypeBuildingsMigration = new SqliteMigration("0019_prototype_scene_buildings", prototypeBuildingsSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration };
+                Assert.Equal(19, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -740,7 +742,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(18, slotInfo.SchemaMigrationCount);
+                Assert.Equal(19, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
