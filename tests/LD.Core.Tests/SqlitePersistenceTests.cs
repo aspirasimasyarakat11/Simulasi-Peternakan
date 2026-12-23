@@ -1160,5 +1160,48 @@ namespace LivestockDynasty.Tests
                 if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
             }
         }
+
+        [Fact]
+        public async Task RestoreWaitsForEveryRegisteredApplicationConnectionToClose()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".db");
+            string saveDirectory = Path.Combine(Path.GetTempPath(), "LivestockDynasty-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var database = new SqliteDatabase("Data Source=" + path);
+                await database.InitializeAsync(@"CREATE TABLE schema_migrations (migration_id TEXT PRIMARY KEY);
+                    INSERT INTO schema_migrations (migration_id) VALUES ('test-schema');
+                    CREATE TABLE restore_probe (value TEXT NOT NULL);
+                    INSERT INTO restore_probe (value) VALUES ('saved-generation');");
+                var slots = new SqliteSaveSlotManager(database, saveDirectory);
+                await slots.SaveAsync("main", "Main Farm");
+
+                await using (var update = await database.OpenConnectionAsync(default))
+                await using (var command = update.CreateCommand())
+                {
+                    command.CommandText = "UPDATE restore_probe SET value='unsaved-generation'";
+                    await command.ExecuteNonQueryAsync();
+                }
+
+                var heldConnection = await database.OpenConnectionAsync(default);
+                Task<SaveSlotInfo> restore = slots.RestoreAsync("main");
+                await Task.Delay(100);
+                Assert.False(restore.IsCompleted);
+
+                await heldConnection.DisposeAsync();
+                SaveSlotInfo restored = await restore;
+                Assert.Equal("main", restored.SlotId);
+
+                await using var verification = await database.OpenConnectionAsync(default);
+                await using var read = verification.CreateCommand();
+                read.CommandText = "SELECT value FROM restore_probe";
+                Assert.Equal("saved-generation", await read.ExecuteScalarAsync());
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+                if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
+            }
+        }
     }
 }
