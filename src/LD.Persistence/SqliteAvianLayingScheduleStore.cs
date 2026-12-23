@@ -94,6 +94,7 @@ namespace LivestockDynasty.Persistence
         public async Task PersistAttemptsAsync(string farmId, Guid clutchId,
             AvianLayingSchedule updatedSchedule, IReadOnlyList<AvianLayingAttempt> attempts,
             IReadOnlyList<AvianEgg> newlyLaidEggs,
+            IReadOnlyList<AnimalProductionRecord> productionRecords = null,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(farmId))
@@ -102,6 +103,11 @@ namespace LivestockDynasty.Persistence
             if (updatedSchedule == null) throw new ArgumentNullException(nameof(updatedSchedule));
             if (attempts == null) throw new ArgumentNullException(nameof(attempts));
             if (newlyLaidEggs == null) throw new ArgumentNullException(nameof(newlyLaidEggs));
+            productionRecords = productionRecords ?? Array.Empty<AnimalProductionRecord>();
+            if (productionRecords.Count != newlyLaidEggs.Count)
+                throw new ArgumentException("Every newly laid egg requires one matching production record.", nameof(productionRecords));
+            if (newlyLaidEggs.Count > 0 && clutchId == Guid.Empty)
+                throw new ArgumentException("A persisted clutch ID is required when eggs are laid.", nameof(clutchId));
 
             var eggsById = new Dictionary<Guid, AvianEgg>();
             foreach (var egg in newlyLaidEggs)
@@ -213,6 +219,38 @@ namespace LivestockDynasty.Persistence
                 updatedSchedule.EggsLaid != eggsLaid ||
                 updatedSchedule.AttemptsSkipped != attemptsSkipped)
                 throw new InvalidOperationException("Persisted attempts do not reproduce the updated in-memory laying schedule.");
+
+            var eggsByHour = newlyLaidEggs.ToDictionary(egg => egg.LaidAt.TotalHours);
+            foreach (var record in productionRecords)
+            {
+                if (record == null || record.AnimalId != updatedSchedule.DamId ||
+                    record.OutputType != ProductionOutputType.Egg || record.Quantity != 1 ||
+                    !string.Equals(record.UnitCode, "egg", StringComparison.Ordinal) ||
+                    !string.Equals(record.LotId, clutchId.ToString("N"), StringComparison.Ordinal) ||
+                    !eggsByHour.ContainsKey(record.RecordedAt.TotalHours))
+                    throw new InvalidOperationException("Egg production record must match one laid egg, its dam, time, and clutch lot.");
+
+                await using var production = connection.CreateCommand();
+                production.Transaction = (SqliteTransaction)transaction;
+                production.CommandText = @"INSERT INTO animal_production_records
+                    (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+                     unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
+                    VALUES ($record, $farm, $animal, $hour, $type, $quantity, $unit,
+                            $quality, $lot, $stage, $notes, $recorded)";
+                production.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
+                production.Parameters.AddWithValue("$farm", farmId.Trim());
+                production.Parameters.AddWithValue("$animal", record.AnimalId.ToString());
+                production.Parameters.AddWithValue("$hour", record.RecordedAt.TotalHours);
+                production.Parameters.AddWithValue("$type", (int)record.OutputType);
+                production.Parameters.AddWithValue("$quantity", record.Quantity);
+                production.Parameters.AddWithValue("$unit", record.UnitCode);
+                production.Parameters.AddWithValue("$quality", record.QualityScore);
+                production.Parameters.AddWithValue("$lot", (object)record.LotId ?? DBNull.Value);
+                production.Parameters.AddWithValue("$stage", (object)record.ProductionStageCode ?? DBNull.Value);
+                production.Parameters.AddWithValue("$notes", (object)record.Notes ?? DBNull.Value);
+                production.Parameters.AddWithValue("$recorded", now);
+                await production.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
