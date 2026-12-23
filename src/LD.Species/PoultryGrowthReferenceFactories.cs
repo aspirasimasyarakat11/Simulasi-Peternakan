@@ -28,7 +28,7 @@ namespace LivestockDynasty.Species
             for (int day = 0; day < grams.Length; day++)
                 points[day] = new AgeBandGrowthPoint(day, day, grams[day] / 1000.0);
 
-            return new AgeBandGrowthReference("chicken", "ross-308", "As-hatched",
+            return new AgeBandGrowthReference("chicken", "ross-308", "As-hatched; mixed-sex reference",
                 points, SourceTitle, SourceUri, SourcePublisher, PopulationScope,
                 BiologicalEvidenceGrade.IndustryReference);
         }
@@ -64,7 +64,7 @@ namespace LivestockDynasty.Species
             for (int i = 0; i < ages.Length; i++)
                 points[i] = new AgeBandGrowthPoint(ages[i], ages[i], grams[i] / 1000.0);
 
-            return new AgeBandGrowthReference("duck", "pekin", season + " seasonal mean",
+            return new AgeBandGrowthReference("duck", "pekin", "Population; sex not separately specified; " + season + " seasonal mean",
                 points, SourceTitle, SourceUri, SourcePublisher,
                 PopulationScope + " Season: " + season + ".", BiologicalEvidenceGrade.IndustryReference);
         }
