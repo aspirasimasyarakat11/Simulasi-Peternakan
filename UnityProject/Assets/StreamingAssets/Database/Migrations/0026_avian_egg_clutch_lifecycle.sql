@@ -173,6 +173,24 @@ BEGIN
     ) THEN RAISE(ABORT, 'failed incubating egg requires a reason and consistent candling time') END;
 END;
 
+CREATE TRIGGER IF NOT EXISTS trg_avian_egg_event_validate_insert
+BEFORE INSERT ON avian_egg_events
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM avian_eggs e
+        WHERE e.egg_id = NEW.egg_id AND e.farm_id = NEW.farm_id
+    ) THEN RAISE(ABORT, 'avian egg event must match a persisted egg and farm') END;
+    SELECT CASE WHEN NOT (
+        (NEW.event_code = 'laid' AND NEW.previous_status IS NULL AND NEW.new_status = 0) OR
+        (NEW.event_code = 'fertilized' AND NEW.previous_status = 0 AND NEW.new_status = 1) OR
+        (NEW.event_code = 'infertile' AND NEW.previous_status = 0 AND NEW.new_status = 2) OR
+        (NEW.event_code = 'incubation_started' AND NEW.previous_status = 1 AND NEW.new_status = 3) OR
+        (NEW.event_code = 'candled' AND NEW.previous_status = 3 AND NEW.new_status = 3) OR
+        (NEW.event_code = 'hatched' AND NEW.previous_status = 3 AND NEW.new_status = 4) OR
+        (NEW.event_code = 'failed' AND NEW.previous_status = 3 AND NEW.new_status = 5)
+    ) THEN RAISE(ABORT, 'avian egg event does not match a valid lifecycle transition') END;
+END;
+
 CREATE TRIGGER IF NOT EXISTS trg_avian_egg_event_after_insert
 AFTER INSERT ON avian_eggs
 BEGIN
@@ -233,4 +251,10 @@ CREATE TRIGGER IF NOT EXISTS trg_avian_egg_clutch_immutable_delete
 BEFORE DELETE ON avian_egg_clutches
 BEGIN
     SELECT RAISE(ABORT, 'avian egg clutch history is immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_avian_egg_immutable_delete
+BEFORE DELETE ON avian_eggs
+BEGIN
+    SELECT RAISE(ABORT, 'avian egg lifecycle history is immutable');
 END;
