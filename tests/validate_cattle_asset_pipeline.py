@@ -48,4 +48,13 @@ assert "Animals/Cattle/LD_cattle_dairy_unassigned" in factory
 assert "Object.Instantiate(productionCattle" in factory
 assert "initialSex == AnimalSex.Female" in factory
 assert "productionActor.SetPersistentAnimalId" in factory
+actor = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+assert "SetPresentationActivity" in actor
+assert "Animator.StringToHash(\"Activity\")" in actor
+assert "AnimalPresentationActivity" in actor
+assert "BuildAnimatorController" in prefab_builder
+assert "AnimatorController.CreateAnimatorControllerAtPath" in prefab_builder
+assert "stateMachine.AddAnyStateTransition(state)" in prefab_builder
+assert "settings.loopTime = true" in prefab_builder
+assert "LoadRequiredClip(modelPath, activity.Token)" in prefab_builder
 print("Cattle asset pipeline static validation passed.")

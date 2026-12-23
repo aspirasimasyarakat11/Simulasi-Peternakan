@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype.Editor
@@ -18,6 +19,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string Lod1Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx";
         private const string Lod2Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx";
         private const string PrefabPath = "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab";
+        private const string ControllerPath = "Assets/Resources/Animals/Cattle/LD_Cattle.controller";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
@@ -38,6 +40,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 var animator = lod0.GetComponentInChildren<Animator>(true);
                 if (animator == null || animator.avatar == null)
                     throw new InvalidOperationException("LOD0 must contain a valid Animator and Avatar.");
+                animator.applyRootMotion = false;
+                animator.runtimeAnimatorController = BuildAnimatorController(Lod0Path);
 
                 var boneMap = BuildBoneMap(lod0.transform);
                 var lod0Renderers = lod0.GetComponentsInChildren<SkinnedMeshRenderer>(true);
@@ -101,6 +105,62 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 throw new InvalidOperationException("Unity could not load imported cattle model: " + path);
             return model;
         }
+        private static AnimatorController BuildAnimatorController(string modelPath)
+        {
+            EnsureFolder("Assets/Resources/Animals/Cattle");
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null)
+                AssetDatabase.DeleteAsset(ControllerPath);
+
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            controller.AddParameter("Activity", AnimatorControllerParameterType.Int);
+            var stateMachine = controller.layers[0].stateMachine;
+            var activities = new[]
+            {
+                new { Name = "Idle", Token = "idle", Value = 0 },
+                new { Name = "Graze", Token = "graze", Value = 1 },
+                new { Name = "Walk", Token = "walk", Value = 2 },
+                new { Name = "Trot", Token = "trot", Value = 3 }
+            };
+
+            AnimatorState idleState = null;
+            foreach (var activity in activities)
+            {
+                var clip = LoadRequiredClip(modelPath, activity.Token);
+                var settings = AnimationUtility.GetAnimationClipSettings(clip);
+                settings.loopTime = true;
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+                var state = stateMachine.AddState(activity.Name);
+                state.motion = clip;
+                if (activity.Value == 0)
+                    idleState = state;
+
+                var transition = stateMachine.AddAnyStateTransition(state);
+                transition.hasExitTime = false;
+                transition.hasFixedDuration = true;
+                transition.duration = 0.18f;
+                transition.canTransitionToSelf = false;
+                transition.AddCondition(AnimatorConditionMode.Equals, activity.Value, "Activity");
+            }
+
+            stateMachine.defaultState = idleState;
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            return controller;
+        }
+
+        private static AnimationClip LoadRequiredClip(string modelPath, string token)
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath(modelPath)
+                .OfType<AnimationClip>()
+                .FirstOrDefault(candidate =>
+                    !candidate.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase) &&
+                    candidate.name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (clip == null)
+                throw new InvalidOperationException("Cattle LOD0 is missing animation clip: " + token);
+            return clip;
+        }
+
         private static void ValidateHeroAnimations(string path)
         {
             var clips = AssetDatabase.LoadAllAssetsAtPath(path)
