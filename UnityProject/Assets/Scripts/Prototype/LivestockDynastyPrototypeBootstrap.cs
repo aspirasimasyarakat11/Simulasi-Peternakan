@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using LivestockDynasty.Core;
 using UnityEngine;
 
@@ -180,6 +181,88 @@ namespace LivestockDynasty.UnityPrototype
             return material;
         }
 
+
+        private void SaveCurrentFarm()
+        {
+            try
+            {
+                var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
+                var snapshot = new UnityPrototypeSaveService.FarmSnapshot
+                {
+                    simulationHours = (float)_clock.CurrentTime.TotalHours,
+                    cash = (long)_finance.Balance,
+                    animals = new UnityPrototypeSaveService.AnimalSnapshot[actors.Length],
+                    barns = new UnityPrototypeSaveService.BuildingSnapshot[_barns.Count]
+                };
+
+                for (int i = 0; i < actors.Length; i++)
+                {
+                    snapshot.animals[i] = new UnityPrototypeSaveService.AnimalSnapshot
+                    {
+                        species = actors[i].Species,
+                        prototypeId = actors[i].PrototypeId,
+                        position = actors[i].transform.position,
+                        rotation = actors[i].transform.rotation,
+                        needsAttention = actors[i].NeedsAttention
+                    };
+                }
+
+                for (int i = 0; i < _barns.Count; i++)
+                {
+                    snapshot.barns[i] = new UnityPrototypeSaveService.BuildingSnapshot
+                    {
+                        position = _barns[i].transform.position,
+                        rotation = _barns[i].transform.rotation
+                    };
+                }
+
+                UnityPrototypeSaveService.Save(snapshot);
+                _lastAction = "Farm saved locally: " + UnityPrototypeSaveService.SavePath;
+            }
+            catch (System.Exception exception)
+            {
+                _lastAction = "Save failed: " + exception.Message;
+            }
+        }
+
+        private void LoadSavedFarm()
+        {
+            try
+            {
+                var snapshot = UnityPrototypeSaveService.Load();
+                foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
+                    Destroy(actor.gameObject);
+                foreach (var barn in _barns)
+                    if (barn != null) Destroy(barn);
+                _barns.Clear();
+
+                foreach (var animal in snapshot.animals)
+                {
+                    GameObject restored = AnimalPlaceholderFactory.Create(
+                        animal.species, animal.position, animal.prototypeId, animal.needsAttention);
+                    restored.transform.rotation = animal.rotation;
+                }
+
+                foreach (var barn in snapshot.barns)
+                {
+                    CreateBarn(barn.position);
+                    _barns[_barns.Count - 1].transform.rotation = barn.rotation;
+                }
+
+                _clock = new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0);
+                if (_feedWorkbench != null) Destroy(_feedWorkbench);
+                _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
+                _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
+                _feedWorkbench.Initialize(_finance);
+                _cash = snapshot.cash;
+                _lastAction = "Farm loaded. Feed inventory and transaction history start fresh in this prototype.";
+            }
+            catch (System.Exception exception)
+            {
+                _lastAction = "Load failed: " + exception.Message;
+            }
+        }
+
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(16, 16, 370, 310), GUI.skin.box);
@@ -194,6 +277,10 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
+            if (GUILayout.Button("Save farm"))
+                SaveCurrentFarm();
+            if (GUILayout.Button("Load saved farm"))
+                LoadSavedFarm();
             if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
                 _feedWorkbench.Toggle();
@@ -222,6 +309,8 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
             GUILayout.Label("WASD + right mouse: move / look");
+            GUILayout.Label("Save includes scene animals, care flags, barns, cash and clock.");
+            GUILayout.Label("Feed stock/history and finance transaction history are not saved yet.");
             GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
             GUILayout.EndArea();
         }
