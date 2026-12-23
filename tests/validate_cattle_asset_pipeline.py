@@ -163,3 +163,7 @@ assert "stateMachine.AddAnyStateTransition(state)" in prefab_builder
 assert "settings.loopTime = true" in prefab_builder
 assert "LoadRequiredClip(modelPath, activity.Token)" in prefab_builder
 print("Cattle asset pipeline static validation passed.")
+
+assert "preview_conversions = optimize_textures_for_fbx(" in source
+assert '"texture_representation": "packed 8-bit PNG"' in source
+assert '"output_bit_depth": 8' in source
