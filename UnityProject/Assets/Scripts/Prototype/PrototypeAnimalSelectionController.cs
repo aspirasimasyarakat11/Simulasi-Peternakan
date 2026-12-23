@@ -59,6 +59,12 @@ namespace LivestockDynasty.UnityPrototype
             return false;
         }
 
+        public void SelectAnimal(PrototypeAnimalActor actor)
+        {
+            if (actor == null) throw new System.ArgumentNullException(nameof(actor));
+            Select(actor);
+        }
+
         private void Select(PrototypeAnimalActor actor)
         {
             if (_selected != null && _selected != actor)
