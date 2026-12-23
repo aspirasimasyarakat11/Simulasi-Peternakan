@@ -68,6 +68,12 @@ assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
 assert "pivot_validation_passed" in source
 assert "Build Cattle Vertical Slice Prefab" in prefab_builder
+assert "BuildForBatchMode()" in prefab_builder
+assert "LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:PASS" in prefab_builder
+assert "LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:FAIL" in prefab_builder
+assert "EditorApplication.Exit(0)" in prefab_builder
+assert "EditorApplication.Exit(1)" in prefab_builder
+assert "-executeMethod LivestockDynasty.UnityPrototype.Editor.CattleVerticalSlicePrefabBuilder.BuildForBatchMode" in (ROOT / "UnityProject" / "README.md").read_text(encoding="utf-8")
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
 assert "ValidateSavedPrefab" in prefab_builder
