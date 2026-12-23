@@ -264,5 +264,5 @@ assert "0029_mammalian_reproductive_cycles.sql" in [path.name for path in source
 assert "0028_avian_mating_history.sql" in [path.name for path in source_migrations]
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").exists()
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, poultry condition recording, sourced performance comparison, breed-aware animal registration, and configurable mammalian breeding workbench integration.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, all-species condition recording, sourced poultry performance comparison, breed-aware animal registration, and configurable mammalian breeding workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
