@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified Astra PR workflow run #51343111403 on head `bf056707cb7762aa434bd35d9f2f4227fcc87f76` completed successfully: build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation all passed. The change is merged to main as `8245971d9b8371fd807aa2c836c5f886ea66fd6f`; exact test count is not restated without the test log.
+- [x] PR #110 workflow run #51345193661 and PR #111 workflow run #51345722491 completed successfully: build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation passed. The Astra persistence and Unity workbench changes are merged to main as `0f554d496ffb5bd98a081bd56a784a2adb186e47`; exact test count is not restated without the test log.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -36,9 +36,11 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 ## Milestone 0.5 — Astra intelligence and orchestration
 - [x] Deterministic animal-care priority engine with welfare-risk, time-urgency, evidence-confidence ordering and stable tie-breaking
 - [x] Candidate provenance, permanent animal identity, finite normalized-signal validation, and duplicate-action protection
-- [ ] Connect species/domain assessments to live care candidates without inventing clinical thresholds
-- [ ] Persist explainable decision traces and idempotent application commands
-- [ ] Expose care queue and explainable recommendations in Unity
+- [x] Bridge recorded health observations to explicit domain/operator assessments with permanent animal identity and temporal provenance validation; no clinical thresholds are invented
+- [x] Persist append-only care assessment snapshots, queue positions, engine version, and normalized source-observation links (migration 0032)
+- [x] Expose the operator-driven care queue in Unity; reload source observations, accept explicit normalized signals, rank deterministically, and persist queue snapshots
+- [ ] Add species/domain auto-assessment adapters only when evidence-backed rules and validation tests exist
+- [ ] Add idempotent care-command application and broader explainable decision traces
 - [ ] Add constraint-aware staff/farm task planning and economic forecasting
 - [ ] Add optional LLM adapter only after offline deterministic workflows are complete
 
@@ -133,7 +135,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 
 ## Current implementation limits
 - Daily feeding workload planning now calculates whole-animal throughput for a species-scoped staff assignment and shift, using configurable operational work units and saved skill. It is an estimate only: daily jobs are not yet scheduled/persisted, and actual animal-by-animal feed stock/cash settlement still occurs through the individual feeding adapter.
-- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, manual measured dairy output/lot sale settlement, and the horse-training workbench with optional trainer assignment, historical skill audit, post-session recovery observations, and descriptive seven-day workload trends. The 168-hour reporting window is not a biological threshold. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
+- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, manual measured dairy output/lot sale settlement, the horse-training workbench with optional trainer assignment and recovery observations, and the Astra care workbench with persistent observation provenance and ranked queue snapshots. The 168-hour reporting window is not a biological threshold. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.

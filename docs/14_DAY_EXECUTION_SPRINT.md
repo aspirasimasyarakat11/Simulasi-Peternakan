@@ -48,11 +48,11 @@ Target: production-ready 3D pipeline and first cattle vertical slice, not a fini
 ## Current baseline at sprint start
 
 - Repository: `aspirasimasyarakat11/Simulasi-Peternakan`, default branch `main`.
-- Main commit verified at sprint update: `8245971d9b8371fd807aa2c836c5f886ea66fd6f` (2026-12-23).
-- Latest Astra PR workflow: `Domain Build and Tests`, run `51343111403`, conclusion `success`; build, netstandard2.1 persistence build, tests, SQLite schema validation, and Unity scaffold validation steps all completed successfully. The tested change is merged to main.
-- Main has 31 versioned SQLite migrations; Unity bootstrap and validation require at least 31. Unity README migration count has been reconciled to 31.
-- Last known automated test count from the prior verified checkpoint: 480 passed. The latest workflow is green; do not reuse a count unless confirmed from its run logs.
-- Astra's first deterministic care-priority engine is implemented and merged; integration with live health/welfare assessments and Unity presentation remains open.
+- Main commit verified after Astra integration: `0f554d496ffb5bd98a081bd56a784a2adb186e47` (2026-12-23).
+- PR #110 workflow run `51345193661` and PR #111 workflow run `51345722491` both completed with `success`; build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation passed. Main post-merge workflow run `51345902832` was queued at the last check.
+- Main has 32 versioned SQLite migrations; Unity bootstrap now requires at least 32. Migration 0032 stores append-only Astra care assessments and normalized observation provenance.
+- Exact automated test count is not restated without the workflow test log.
+- Astra care is now connected end-to-end at the prototype layer: persisted observations are rehydrated with original IDs, explicit operator/domain assessment signals pass provenance checks, the deterministic queue ranks actions, and the resulting queue snapshot is persisted. This is not an autonomous diagnostic system.
 - Unity project is a prototype/blockout. Unity Editor import/native SQLite runtime and PC player build are not yet verified.
 - Seven playable species remain IN PROGRESS; none is complete under the species completion matrix.
 

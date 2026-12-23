@@ -19,13 +19,14 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Seven distinct species blockout meshes: cattle, chicken, goat, sheep, pig, duck and horse.
 - Click-to-inspect animal interaction with session-only scene IDs plus permanent SQLite AnimalIds, a visible ground selection marker, Escape/empty-ground deselection, and a care-check flag.
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
-- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, 31 checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
+- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, 32 checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
 - A persistent player farm record, unknown-evidence prototype breed placeholders, and an opening IDR cash ledger.
 - Each of the seven scene animal blockouts is registered with a permanent SQLite `AnimalId`; the ID is also included in the prototype scene snapshot and inspection panel.
 - Prototype animals explicitly store `birth_time_known = false` with a zero sentinel. Their age is not inferred from that placeholder; existing animals with verified birth timestamps retain the known flag.
 - The Unity world clock restores from SQLite on startup and checkpoints its simulation time, fractional-hour accumulator and speed every 15 real seconds, on manual save, and on application pause.
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - A SQLite-backed feed workbench: source-referenced ingredient analyses, durable stock receipts, individual ration entry, and atomic feed-stock/cash/history settlement.
+- An Astra care workbench for the selected registered animal: reloads immutable health observations with original IDs, records new observed signs, accepts explicit operator-entered normalized risk/urgency/confidence signals, validates observation provenance, ranks actions deterministically, and persists queue snapshots in SQLite. It is a decision-support queue, not an automatic diagnosis or treatment system.
 - Persistent demo milk-sale income (classified as other income until production is connected) and prototype barn placement; barn placement and its construction debit commit in one transaction.
 - Prototype barn blockouts are stored in a clearly separate table from welfare-certified building blueprints. They are not yet operational livestock housing.
 
@@ -37,7 +38,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - The milk-sale ledger and prototype barn placement are persistent, but the prototype barn blockouts are not yet linked to the final building blueprint, welfare, capacity or custom-construction systems.
 - SQLite is initialized in Unity through the local LD.Persistence package and NuGetForUnity; the actual Unity Editor import/native SQLite loading and PC player runtime still require verification.
 - The feed workbench, world clock, permanent animal identity links, milk-sale income and prototype barn placements now use SQLite. Final building functionality and welfare validation remain separate unfinished systems.
-- Animal selection is session-only; the care-check flag is included in the local prototype snapshot but is still only a manual annotation, not a persisted health assessment or biological health simulation.
+- Animal selection is session-only. The old visual care-check flag remains a manual annotation; the Astra care workbench is a separate persisted observation/assessment queue and is not a biological health simulation.
 - No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
 
 The domain, species and persistence packages are shared from src/LD.Core, src/LD.Species and src/LD.Persistence; do not copy those sources into Assets.
