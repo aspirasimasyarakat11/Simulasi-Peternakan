@@ -195,7 +195,7 @@ def main():
             "armature_name": armature.name,
             "bone_count": len(bones),
             "action_names": actions,
-            "export_path": str(export_path),
+            "export_path": str(export_path.relative_to(root)),
             "export_sha256": sha256(export_path),
             "export_bytes": export_path.stat().st_size,
         }
