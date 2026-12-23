@@ -61,7 +61,7 @@ namespace LivestockDynasty.Species
         {
             if (hen == null) throw new ArgumentNullException(nameof(hen));
             if (chickenProfile == null) throw new ArgumentNullException(nameof(chickenProfile));
-            if (hen.SpeciesCode != "chicken" || hen.Sex != AnimalSex.Female || hen.BreedId != "kub-1")
+            if (hen.SpeciesCode != "chicken" || hen.Sex != AnimalSex.Female || !string.Equals(hen.BreedId, "kub-1", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("KUB-1 first-lay assessment requires a female KUB-1 chicken.");
             if (chickenProfile.SpeciesCode != "chicken")
                 throw new InvalidOperationException("A chicken biology profile is required.");
