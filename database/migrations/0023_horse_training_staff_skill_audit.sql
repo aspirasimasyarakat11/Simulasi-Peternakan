@@ -56,4 +56,13 @@ BEGIN
           AND existing_session.started_hour < new_session.ended_hour
           AND existing_session.ended_hour > new_session.started_hour
     ) THEN RAISE(ABORT, 'one trainer cannot conduct overlapping horse training sessions') END;
+
+    SELECT CASE WHEN (
+        COALESCE((SELECT SUM(hours_used) FROM horse_training_staff_work
+                  WHERE assignment_id = NEW.assignment_id
+                    AND simulation_hour <= NEW.simulation_hour), 0) + NEW.hours_used
+        ) > (
+            NEW.simulation_hour - (SELECT assigned_hour FROM farm_staff_assignments
+                                   WHERE assignment_id = NEW.assignment_id) + 0.0000001
+        ) THEN RAISE(ABORT, 'horse training work exceeds elapsed assignment capacity') END;
 END;
