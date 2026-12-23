@@ -128,6 +128,7 @@ namespace LivestockDynasty.Tests
                 await animals.AddAsync(hen);
                 await animals.AddAsync(rooster);
                 await animals.AddAsync(chick);
+                Assert.Equal(AnimalLifecycleStatus.Alive, await animals.GetLifecycleStatusAsync(hen.Id));
                 var matingStore = new SqliteAvianMatingStore(database);
                 var mating = new AvianMatingRecord(hen, AnimalLifecycleStatus.Alive,
                     rooster, AnimalLifecycleStatus.Alive, new SimulationTime(4990));
