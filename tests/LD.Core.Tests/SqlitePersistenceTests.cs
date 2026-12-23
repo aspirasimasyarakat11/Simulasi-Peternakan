@@ -838,6 +838,17 @@ namespace LivestockDynasty.Tests
                     healthyHenCondition, layingProfile, layingSchedule, clutch, new SimulationTime(5000));
                 Assert.Single(firstLayingBatch.EggsLaid);
                 Assert.Single(firstLayingBatch.Attempts);
+                var wrongEggProductionRecord = new AnimalProductionRecord(hen.Id,
+                    firstLayingBatch.EggsLaid[0].LaidAt, ProductionOutputType.Egg, 1,
+                    "egg", 0, "wrong-clutch-lot", "laying");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
+                        layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
+                        new[] { wrongEggProductionRecord }));
+                var scheduleAfterRejectedBatch = await layingStore.ReadAsync("farm-test", hen.Id);
+                Assert.Equal(new SimulationTime(5000), scheduleAfterRejectedBatch.Schedule.NextLayAt);
+                Assert.Equal(0, scheduleAfterRejectedBatch.Schedule.EggsLaid);
+                Assert.Empty(await new SqliteAnimalProductionStore(database).ReadByAnimalAsync(hen.Id));
                 await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
                     layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
                     firstLayingBatch.ProductionRecords);
