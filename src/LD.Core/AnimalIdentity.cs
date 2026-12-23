@@ -14,12 +14,15 @@ namespace LivestockDynasty.Core
         /// <summary>Farm at identity creation; current ownership is tracked by AnimalOwnershipLedger.</summary>
         public string FarmId { get; }
         public AnimalSex Sex { get; }
+        /// <summary>Zero is a sentinel when BirthTimeKnown is false; do not derive age from it.</summary>
         public SimulationTime BirthTime { get; }
+        public bool BirthTimeKnown { get; }
         public AnimalId? DamId { get; }
         public AnimalId? SireId { get; }
 
         public AnimalIdentity(AnimalId id, string speciesCode, string breedId, string farmId,
-            AnimalSex sex, SimulationTime birthTime, AnimalId? damId = null, AnimalId? sireId = null)
+            AnimalSex sex, SimulationTime birthTime, AnimalId? damId = null, AnimalId? sireId = null,
+            bool birthTimeKnown = true)
         {
             if (string.IsNullOrWhiteSpace(speciesCode)) throw new ArgumentException("Species code is required.", nameof(speciesCode));
             if (string.IsNullOrWhiteSpace(breedId)) throw new ArgumentException("Breed ID is required.", nameof(breedId));
@@ -29,6 +32,8 @@ namespace LivestockDynasty.Core
             if (damId.HasValue && sireId.HasValue && damId.Value == sireId.Value)
                 throw new ArgumentException("Dam and sire cannot be the same individual.", nameof(sireId));
             if (!Enum.IsDefined(typeof(AnimalSex), sex)) throw new ArgumentOutOfRangeException(nameof(sex));
+            if (!birthTimeKnown && birthTime.TotalHours != 0)
+                throw new ArgumentException("Unknown birth time must use the zero sentinel.", nameof(birthTime));
 
             Id = id;
             SpeciesCode = speciesCode.Trim().ToLowerInvariant();
@@ -36,6 +41,7 @@ namespace LivestockDynasty.Core
             FarmId = farmId.Trim();
             Sex = sex;
             BirthTime = birthTime;
+            BirthTimeKnown = birthTimeKnown;
             DamId = damId;
             SireId = sireId;
         }
