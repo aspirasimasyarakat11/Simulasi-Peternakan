@@ -21,12 +21,14 @@ namespace LivestockDynasty.Persistence
         public string OutcomeReason { get; }
         public SimulationTime? EndedAt { get; }
         public SimulationTime? NextEligibleAt { get; }
+        public MammalianBreedingPolicySnapshot PolicySnapshot { get; }
 
         internal PersistedMammalianReproductiveCycle(Guid cycleId, string farmId,
             AnimalId damId, AnimalId sireId, string speciesCode, ReproductiveCycleType cycleType,
             SimulationTime startedAt, SimulationTime dueAt, int expectedMinimum,
             int expectedMaximum, long recoveryHours, ReproductiveCycleStatus status,
-            string outcomeReason, SimulationTime? endedAt, SimulationTime? nextEligibleAt)
+            string outcomeReason, SimulationTime? endedAt, SimulationTime? nextEligibleAt,
+            MammalianBreedingPolicySnapshot policySnapshot)
         {
             CycleId = cycleId;
             FarmId = farmId;
@@ -43,6 +45,7 @@ namespace LivestockDynasty.Persistence
             OutcomeReason = outcomeReason;
             EndedAt = endedAt;
             NextEligibleAt = nextEligibleAt;
+            PolicySnapshot = policySnapshot;
         }
     }
 }
