@@ -851,6 +851,61 @@ namespace LivestockDynasty.Tests
                     eggEvents.Select(item => item.EventCode).ToArray());
                 Assert.Equal(5, eggEvents.Count);
 
+                var geneticsStore = new SqliteAnimalGeneticsStore(database);
+                var damGenotype = new GenotypeProfile(hen.Id, "chicken",
+                    new[] { new LocusGenotype("comb-shape", "R", "r") });
+                var sireGenotype = new GenotypeProfile(rooster.Id, "chicken",
+                    new[] { new LocusGenotype("comb-shape", "r", "r") });
+                await geneticsStore.SaveGenotypeAsync(damGenotype);
+                await geneticsStore.SaveGenotypeAsync(sireGenotype);
+
+                var inheritedClutch = new AvianEggClutch(Guid.NewGuid(), hen.Id,
+                    "chicken", new SimulationTime(2000));
+                await avianEggStore.CreateClutchAsync("farm-test", inheritedClutch);
+                var inheritedEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(2001));
+                inheritedClutch.AddEgg(inheritedEgg);
+                await avianEggStore.AppendEggAsync("farm-test", inheritedClutch.ClutchId, inheritedEgg);
+                inheritedEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", inheritedEgg, new SimulationTime(2002));
+                inheritedEgg.BeginIncubation(new SimulationTime(2003), 504);
+                await avianEggStore.SaveEggStateAsync("farm-test", inheritedEgg, new SimulationTime(2003));
+                inheritedEgg.RecordCandling(new SimulationTime(2100), true);
+                await avianEggStore.SaveEggStateAsync("farm-test", inheritedEgg, new SimulationTime(2100));
+
+                var hatchlingRecord = new AvianHatchlingCreationService().Hatch(inheritedEgg,
+                    hen, damGenotype, rooster, sireGenotype, "farm-test", "layer-test",
+                    new SimulationTime(2507), new SeededAlleleRandomSource(90210));
+                var invalidHatchlingIdentity = new AnimalIdentity(hatchlingRecord.Identity.Id,
+                    "chicken", "missing-hatchling-breed", "farm-test", AnimalSex.Unknown,
+                    new SimulationTime(2507), damId: hen.Id, sireId: rooster.Id);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    avianEggStore.HatchWithHatchlingAsync("farm-test", inheritedEgg,
+                        invalidHatchlingIdentity, hatchlingRecord.Genotype, new SimulationTime(2507)));
+                Assert.False(await animals.ExistsAsync(hatchlingRecord.Identity.Id));
+                Assert.Null(await geneticsStore.LoadGenotypeAsync(hatchlingRecord.Identity.Id));
+                var eggAfterRejectedHatch = (await avianEggStore.ReadByFarmAsync("farm-test"))
+                    .Single(item => item.EggId == inheritedEgg.EggId);
+                Assert.Equal(AvianEggStatus.Incubating, eggAfterRejectedHatch.Status);
+
+                await avianEggStore.HatchWithHatchlingAsync("farm-test", inheritedEgg,
+                    hatchlingRecord.Identity, hatchlingRecord.Genotype, new SimulationTime(2507));
+                var persistedHatchling = await animals.GetAsync(hatchlingRecord.Identity.Id);
+                Assert.NotNull(persistedHatchling);
+                Assert.Equal(hen.Id, persistedHatchling.DamId.Value);
+                Assert.Equal(rooster.Id, persistedHatchling.SireId.Value);
+                Assert.True(persistedHatchling.BirthTimeKnown);
+                Assert.Equal(new SimulationTime(2507), persistedHatchling.BirthTime);
+                var persistedInheritedGenotype = await geneticsStore.LoadGenotypeAsync(hatchlingRecord.Identity.Id);
+                Assert.NotNull(persistedInheritedGenotype);
+                Assert.Equal("R", persistedInheritedGenotype.GetLocus("comb-shape").MaternalAllele);
+                Assert.Equal("r", persistedInheritedGenotype.GetLocus("comb-shape").PaternalAllele);
+                var persistedInheritedEgg = (await avianEggStore.ReadByFarmAsync("farm-test"))
+                    .Single(item => item.EggId == inheritedEgg.EggId);
+                Assert.Equal(AvianEggStatus.Hatched, persistedInheritedEgg.Status);
+                Assert.Equal(hatchlingRecord.Identity.Id, persistedInheritedEgg.HatchlingId.Value);
+                Assert.Contains("hatched", (await avianEggStore.ReadEggEventsAsync(inheritedEgg.EggId))
+                    .Select(item => item.EventCode));
+
                 var layingProfile = new AvianLayingProfile("chicken", 150, 24,
                     2.0, 4.0, 70, 70, 40, 1000);
                 var layingSchedule = new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000));
