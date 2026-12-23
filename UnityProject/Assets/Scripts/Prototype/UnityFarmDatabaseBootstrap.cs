@@ -56,10 +56,8 @@ namespace LivestockDynasty.UnityPrototype
                     Path.GetFileNameWithoutExtension(path), File.ReadAllText(path))).ToArray();
                 await new SqliteMigrationRunner(Database).ApplyAsync(migrations);
 
-                await Database.InitializeAsync(@"INSERT OR IGNORE INTO farms
-                    (farm_id, farm_name, created_at_utc)
-                    VALUES ('player-farm', 'My Farm', $created);".Replace("$created",
-                        "'" + DateTimeOffset.UtcNow.ToString("O") + "'"));
+                await new SqliteFarmStore(Database).EnsureExistsAsync(PlayerFarmId,
+                    "My Farm", DateTimeOffset.UtcNow);
 
                 await Database.InitializeAsync(@"INSERT OR IGNORE INTO breeds
                     (breed_id, species_code, display_name, evidence_status) VALUES
