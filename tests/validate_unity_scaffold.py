@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 16
+assert len(source_migrations) == 17
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -86,6 +86,8 @@ assert "File.Replace(temporary, destination, null)" in save_service
 assert "File.Move(temporary, destination)" in save_service
 assert "SaveCurrentFarm()" in bootstrap and "LoadSavedFarm()" in bootstrap
 assert "prototypeId = actors[i].PrototypeId" in bootstrap
+assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
+assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
 assert "Feed inventory and transaction history start fresh" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
@@ -95,9 +97,12 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length != 16" in database_bootstrap
+assert "migrationFiles.Length != 17" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
+assert "birthTimeKnown: false" in database_bootstrap
+assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
