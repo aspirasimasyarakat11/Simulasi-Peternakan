@@ -20,11 +20,12 @@ namespace LivestockDynasty.Persistence
             _database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
-        public async Task AppendAsync(string farmId, ReproductiveCycle cycle, long recoveryHours,
+        public async Task AppendAsync(string farmId, ReproductiveCycle cycle, ReproductionProfile profile,
             CancellationToken cancellationToken = default)
         {
             ValidateFarmId(farmId);
             if (cycle == null) throw new ArgumentNullException(nameof(cycle));
+            if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (cycle.CycleType != ReproductiveCycleType.Gestation)
                 throw new InvalidOperationException("Only mammalian gestation cycles can be stored here.");
             if (cycle.SpeciesCode == "chicken" || cycle.SpeciesCode == "duck")
@@ -33,7 +34,13 @@ namespace LivestockDynasty.Persistence
                 throw new InvalidOperationException("A mammalian gestation cycle requires a recorded sire.");
             if (cycle.Status != ReproductiveCycleStatus.InProgress)
                 throw new InvalidOperationException("Only a newly started gestation cycle can be appended.");
-            if (recoveryHours < 0) throw new ArgumentOutOfRangeException(nameof(recoveryHours));
+            if (!string.Equals(profile.SpeciesCode, cycle.SpeciesCode, StringComparison.Ordinal) ||
+                profile.CycleType != cycle.CycleType ||
+                profile.DurationHours != cycle.DueAt.TotalHours - cycle.StartedAt.TotalHours ||
+                profile.ExpectedOffspringMinimum != cycle.ExpectedOffspringMinimum ||
+                profile.ExpectedOffspringMaximum != cycle.ExpectedOffspringMaximum)
+                throw new InvalidOperationException("Gestation cycle schedule and offspring range must match the supplied species reproduction profile.");
+            long recoveryHours = profile.RecoveryHours;
 
             await using var connection = await _database.OpenConnectionAsync(cancellationToken)
                 .ConfigureAwait(false);
