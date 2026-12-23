@@ -58,7 +58,7 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Insufficient farm funds for feeding cost.");
 
             if (totalCost > 0)
-                finances.Spend(at, FinanceTransactionType.OperatingCost, totalCost,
+                finances.Spend(at, FinanceTransactionType.FeedPurchase, totalCost,
                     "Feed consumed by animal " + animalId.Trim(), referenceCode.Trim());
 
             inventory.ConsumeRation(lines);
