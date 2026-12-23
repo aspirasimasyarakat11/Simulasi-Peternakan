@@ -320,3 +320,13 @@ assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").e
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, all-species condition recording, sourced poultry performance comparison, breed-aware registration, animal genotype entry, mammalian breeding and atomic birth-delivery integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
+
+feed_presentation = (UNITY / "Assets" / "Scripts" / "Prototype" / "FeedManagementWorkbench.cs").read_text(encoding="utf-8")
+assert "event Action<string> FeedingRecorded" in feed_presentation
+assert "PublishFeedingRecorded(_animalId.Trim())" in feed_presentation
+assert "FeedingRecorded?.Invoke(animalId)" in feed_presentation
+assert "Presentation listeners must never turn a committed feeding record into a false failure." in feed_presentation
+assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded" in bootstrap
+assert "public void OnFeedingRecorded(string animalId)" in selection_controller
+assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" in selection_controller
+assert "System.StringComparison.OrdinalIgnoreCase" in selection_controller
