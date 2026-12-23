@@ -108,6 +108,10 @@ BEGIN
           AND c.dam_id = NEW.dam_id AND c.species_code = NEW.species_code
           AND NEW.laid_hour >= c.started_hour
     ) THEN RAISE(ABORT, 'avian egg must match its clutch dam, farm, species, and start time') END;
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animal_current_ownership o
+        WHERE o.animal_id = NEW.dam_id AND o.farm_id = NEW.farm_id
+    ) THEN RAISE(ABORT, 'avian egg dam must still belong to the clutch farm') END;
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_avian_egg_validate_update
@@ -143,6 +147,9 @@ BEGIN
         NEW.incubation_started_hour IS NULL OR NEW.due_hour IS NULL
         OR NEW.due_hour <= NEW.incubation_started_hour
     ) THEN RAISE(ABORT, 'incubation requires a positive due interval') END;
+    SELECT CASE WHEN OLD.status_code = 1 AND NEW.status_code = 3
+        AND NEW.last_event_hour != NEW.incubation_started_hour
+        THEN RAISE(ABORT, 'incubation event time must equal incubation start') END;
     SELECT CASE WHEN OLD.status_code = 3 AND NEW.status_code = 3 AND (
         NEW.last_candled_hour IS NULL OR NEW.last_embryo_viability != 1
         OR NEW.last_candled_hour <= COALESCE(OLD.last_candled_hour, OLD.incubation_started_hour - 1)
@@ -154,6 +161,7 @@ BEGIN
             SELECT 1 FROM animals h
             INNER JOIN animal_current_ownership o ON o.animal_id = h.animal_id
             WHERE h.animal_id = NEW.hatchling_id AND h.species_code = NEW.species_code
+              AND h.birth_time_known = 1 AND h.birth_hour = NEW.last_event_hour
               AND o.farm_id = NEW.farm_id
         )
     ) THEN RAISE(ABORT, 'hatched egg requires a same-farm hatchling at or after due time') END;
