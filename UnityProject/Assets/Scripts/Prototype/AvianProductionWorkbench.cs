@@ -34,6 +34,7 @@ namespace LivestockDynasty.UnityPrototype
         private bool _visible;
         private bool _ready;
         private bool _busy;
+        private bool _refreshing;
         private decimal _balance;
         private string _liveWeight = "";
         private string _bodyCondition = "";
@@ -83,7 +84,8 @@ namespace LivestockDynasty.UnityPrototype
 
         public async Task RefreshAsync()
         {
-            if (_animals == null || _selection == null) return;
+            if (_animals == null || _selection == null || _refreshing) return;
+            _refreshing = true;
             _ready = false;
             try
             {
@@ -172,6 +174,7 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _ready = true;
+                _refreshing = false;
             }
         }
 
