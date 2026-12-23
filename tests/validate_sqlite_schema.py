@@ -592,6 +592,18 @@ def main():
 
     connection.executescript((ROOT / "database" / "migrations" / "0026_avian_egg_clutch_lifecycle.sql").read_text(encoding="utf-8"))
     connection.executescript((ROOT / "database" / "migrations" / "0027_avian_laying_schedule_history.sql").read_text(encoding="utf-8"))
+    connection.executescript((ROOT / "database" / "migrations" / "0028_avian_mating_history.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO avian_mating_records
+        (mating_id, farm_id, dam_id, sire_id, species_code, mated_hour, recorded_at_utc)
+        VALUES ('mating-1', 'farm-1', 'chicken-parent', 'chicken-rooster', 'chicken', 500,
+                '2026-12-23T00:00:00Z')""")
+    assert connection.execute("SELECT dam_id, sire_id FROM avian_mating_records WHERE mating_id='mating-1'").fetchone() == ("chicken-parent", "chicken-rooster")
+    expect_integrity_error(connection, """INSERT INTO avian_mating_records
+        (mating_id, farm_id, dam_id, sire_id, species_code, mated_hour, recorded_at_utc)
+        VALUES ('mating-wrong-farm', 'farm-2', 'chicken-parent', 'chicken-rooster', 'chicken', 501,
+                '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, "UPDATE avian_mating_records SET mated_hour=501 WHERE mating_id='mating-1'")
+    expect_integrity_error(connection, "DELETE FROM avian_mating_records WHERE mating_id='mating-1'")
     connection.execute("""INSERT INTO avian_egg_clutches
         (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
         VALUES ('clutch-1', 'farm-1', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
@@ -665,7 +677,7 @@ def main():
     expect_integrity_error(connection, "DELETE FROM avian_egg_clutches WHERE clutch_id='clutch-1'")
 
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history.")
     connection.close()
 
 if __name__ == "__main__":
