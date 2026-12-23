@@ -19,11 +19,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Install pinned Blender 5.2.5 LTS
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender python3-numpy
-          blender --version
+          BLENDER_VERSION=5.2.5
+          BLENDER_BASE="https://download.blender.org/release/Blender5.2"
+          curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION-linux-x64.tar.xz" --output "$RUNNER_TEMP/blender.tar.xz"
+          curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" --output "$RUNNER_TEMP/blender.sha256"
+          cd "$RUNNER_TEMP"
+          sha256sum --check blender.sha256
+          tar -xf blender.tar.xz
+          echo "$RUNNER_TEMP/blender-$BLENDER_VERSION-linux-x64" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender-$BLENDER_VERSION-linux-x64/blender" --version
 
       - name: Execute pinned cattle GLB ingestion and FBX export
         run: |
