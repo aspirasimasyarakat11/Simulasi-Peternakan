@@ -90,37 +90,80 @@ def import_glb(path):
     return meshes, armature, bone_names, actions, triangle_count
 
 
-def normalize_root_to_ground(meshes):
-    """Center the asset on X/Z and place the lowest mesh point at local Y=0."""
+def calculate_evaluated_world_bounds(meshes):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     minimum = Vector((float("inf"), float("inf"), float("inf")))
     maximum = Vector((float("-inf"), float("-inf"), float("-inf")))
+    vertex_count = 0
     for mesh in meshes:
-        for corner in mesh.bound_box:
-            world = mesh.matrix_world @ Vector(corner)
-            minimum.x = min(minimum.x, world.x)
-            minimum.y = min(minimum.y, world.y)
-            minimum.z = min(minimum.z, world.z)
-            maximum.x = max(maximum.x, world.x)
-            maximum.y = max(maximum.y, world.y)
-            maximum.z = max(maximum.z, world.z)
+        evaluated = mesh.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated.to_mesh()
+        try:
+            for vertex in evaluated_mesh.vertices:
+                world = evaluated.matrix_world @ vertex.co
+                minimum.x = min(minimum.x, world.x)
+                minimum.y = min(minimum.y, world.y)
+                minimum.z = min(minimum.z, world.z)
+                maximum.x = max(maximum.x, world.x)
+                maximum.y = max(maximum.y, world.y)
+                maximum.z = max(maximum.z, world.z)
+                vertex_count += 1
+        finally:
+            evaluated.to_mesh_clear()
+    if vertex_count == 0:
+        raise RuntimeError("Cattle LOD contains no evaluated mesh vertices.")
+    return minimum, maximum, vertex_count
 
+
+def mesh_transform_diagnostics(meshes):
+    bpy.context.view_layer.update()
+    result = []
+    for mesh in meshes:
+        result.append({
+            "name": mesh.name,
+            "parent": mesh.parent.name if mesh.parent else None,
+            "vertex_count": len(mesh.data.vertices),
+            "location": list(mesh.location),
+            "scale": list(mesh.scale),
+            "dimensions": list(mesh.dimensions),
+            "matrix_world": [list(row) for row in mesh.matrix_world],
+        })
+    return result
+
+
+def normalize_root_to_ground(meshes):
+    """Center evaluated geometry on X/Z and place its lowest point at local Y=0."""
+    source_minimum, source_maximum, source_vertices = calculate_evaluated_world_bounds(meshes)
+    diagnostics = mesh_transform_diagnostics(meshes)
     offset = Vector((
-        -((minimum.x + maximum.x) * 0.5),
-        -minimum.y,
-        -((minimum.z + maximum.z) * 0.5),
+        -((source_minimum.x + source_maximum.x) * 0.5),
+        -source_minimum.y,
+        -((source_minimum.z + source_maximum.z) * 0.5),
     ))
-    # Move only top-level objects; child meshes/bones retain their relative transforms.
     for obj in bpy.context.scene.objects:
         if obj.parent is None:
             obj.location += offset
-
+    bpy.context.view_layer.update()
+    final_minimum, final_maximum, final_vertices = calculate_evaluated_world_bounds(meshes)
+    center_x = (final_minimum.x + final_maximum.x) * 0.5
+    center_z = (final_minimum.z + final_maximum.z) * 0.5
+    if abs(final_minimum.y) > 0.001 or abs(center_x) > 0.001 or abs(center_z) > 0.001:
+        raise RuntimeError("Cattle LOD pivot normalization failed evaluated geometry bounds check.")
     return {
-        "dimensions_m": [maximum.x - minimum.x, maximum.y - minimum.y, maximum.z - minimum.z],
-        "source_bounds_min": [minimum.x, minimum.y, minimum.z],
-        "root_offset_m": [offset.x, offset.y, offset.z],
-        "ground_plane_y_after_offset": 0.0,
+        "dimensions_m": [final_maximum.x - final_minimum.x, final_maximum.y - final_minimum.y, final_maximum.z - final_minimum.z],
+        "source_bounds_min": list(source_minimum),
+        "source_bounds_max": list(source_maximum),
+        "root_offset_m": list(offset),
+        "normalized_bounds_min": list(final_minimum),
+        "normalized_bounds_max": list(final_maximum),
+        "evaluated_vertex_count": final_vertices,
+        "source_evaluated_vertex_count": source_vertices,
+        "mesh_transforms_before_normalization": diagnostics,
+        "ground_plane_y_after_offset": final_minimum.y,
+        "center_x_after_offset": center_x,
+        "center_z_after_offset": center_z,
     }
-
 
 def export_fbx(path, meshes, armature, include_animations):
     bpy.ops.object.select_all(action="DESELECT")
