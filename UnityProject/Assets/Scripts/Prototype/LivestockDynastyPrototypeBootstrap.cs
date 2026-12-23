@@ -340,9 +340,11 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private async System.Threading.Tasks.Task PersistWorldClockAsync()
+        private async System.Threading.Tasks.Task PersistWorldClockAsync(bool allowDuringFarmIo = false)
         {
-            if (!_clockPersistenceReady ||
+            // Lifecycle callbacks (pause/quit) can fire while a farm snapshot is being
+            // captured or restored. Only the explicit save/restore drain may write then.
+            if ((_farmIoInProgress && !allowDuringFarmIo) || !_clockPersistenceReady ||
                 _databaseBootstrap == null || !_databaseBootstrap.IsReady || _clock == null)
                 return;
 
@@ -511,7 +513,7 @@ namespace LivestockDynasty.UnityPrototype
             _paused = true;
             try
             {
-                await PersistWorldClockAsync();
+                await PersistWorldClockAsync(allowDuringFarmIo: true);
                 var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
                 var snapshot = new UnityPrototypeSaveService.FarmSnapshot
                 {
@@ -601,8 +603,8 @@ namespace LivestockDynasty.UnityPrototype
                         "Main Farm save files do not match. Save again before loading to create a consistent pair.");
 
                 // Drain any clock write that began before the operation guard was set.
-                // No new periodic write can start while _farmIoInProgress is true.
-                await PersistWorldClockAsync();
+                // Lifecycle callbacks and periodic writes are blocked until restore completes.
+                await PersistWorldClockAsync(allowDuringFarmIo: true);
                 await _databaseBootstrap.SaveSlots.RestoreAsync("main");
 
                 if (_selectionController != null) _selectionController.ClearSelection();
