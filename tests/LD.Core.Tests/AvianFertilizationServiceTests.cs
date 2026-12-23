@@ -29,6 +29,17 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void MatingRequiresVerifiedBirthTimesForBothParents()
+        {
+            var unknownDam = new AnimalIdentity(Id(11), "chicken", "line", "farm",
+                AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
+            var knownSire = Bird(12, AnimalSex.Male);
+            Assert.Throws<InvalidOperationException>(() => new AvianMatingRecord(
+                unknownDam, AnimalLifecycleStatus.Alive, knownSire,
+                AnimalLifecycleStatus.Alive, new SimulationTime(100)));
+        }
+
+        [Fact]
         public void EggWithoutEligibleMatingIsMarkedInfertile()
         {
             var dam = Bird(1, AnimalSex.Female);
