@@ -53,6 +53,39 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void UsesEveryIngredientAndQuantityFromTheOfferedEventSnapshot()
+        {
+            var inventory = new FeedInventory();
+            var hay = new FeedIngredient("hay", 0.9, 8, 100, 250, 5, 3, 2m);
+            var grain = new FeedIngredient("grain", 0.88, 12, 140, 80, 2, 4, 4m);
+            inventory.Receive("hay", 2);
+            inventory.Receive("grain", 1);
+            var finance = new FarmFinanceLedger("IDR", 100, new SimulationTime(0));
+            var offeredEvent = new IndividualFeedConsumptionService().RecordFeeding(
+                "animal-mixed", new SimulationTime(72),
+                new[] { new RationLine(hay, 1.5), new RationLine(grain, 0.75) },
+                inventory, finance, "feed-event-mixed-72");
+
+            var result = new FeedDisappearanceAssessmentEngine().Assess(offeredEvent,
+                new[]
+                {
+                    new FeedDisappearanceMeasurement(0, 0.25, 0.1, true),
+                    new FeedDisappearanceMeasurement(1, 0.1, 0.05, true)
+                });
+
+            Assert.Equal("animal-mixed", result.AnimalId);
+            Assert.Equal(new SimulationTime(72), result.RecordedAt);
+            Assert.Equal(2, result.Lines.Count);
+            Assert.Equal("hay", result.Lines[0].IngredientId);
+            Assert.Equal(1.5, result.Lines[0].OfferedKgAsFed, 6);
+            Assert.Equal(1.15, result.Lines[0].ApparentDisappearanceKgAsFed, 6);
+            Assert.Equal("grain", result.Lines[1].IngredientId);
+            Assert.Equal(0.75, result.Lines[1].OfferedKgAsFed, 6);
+            Assert.Equal(0.6, result.Lines[1].ApparentDisappearanceKgAsFed, 6);
+            Assert.True(result.AllRefusalsAndSpillageMeasured);
+        }
+
+        [Fact]
         public void RejectsNullOfferedFeedEvent()
         {
             Assert.Throws<ArgumentNullException>(() =>
