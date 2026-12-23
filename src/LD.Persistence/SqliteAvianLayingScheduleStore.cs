@@ -91,11 +91,32 @@ namespace LivestockDynasty.Persistence
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        public async Task PersistAttemptsAsync(string farmId, Guid clutchId,
+        public Task PersistAttemptsAsync(string farmId, Guid clutchId,
             AvianLayingSchedule updatedSchedule, IReadOnlyList<AvianLayingAttempt> attempts,
             IReadOnlyList<AvianEgg> newlyLaidEggs,
             IReadOnlyList<AnimalProductionRecord> productionRecords = null,
             CancellationToken cancellationToken = default)
+        {
+            return PersistAttemptsCoreAsync(farmId, clutchId, null, updatedSchedule,
+                attempts, newlyLaidEggs, productionRecords, cancellationToken);
+        }
+
+        public Task PersistAttemptsWithClutchAsync(string farmId, AvianEggClutch clutch,
+            AvianLayingSchedule updatedSchedule, IReadOnlyList<AvianLayingAttempt> attempts,
+            IReadOnlyList<AvianEgg> newlyLaidEggs,
+            IReadOnlyList<AnimalProductionRecord> productionRecords,
+            CancellationToken cancellationToken = default)
+        {
+            if (clutch == null) throw new ArgumentNullException(nameof(clutch));
+            return PersistAttemptsCoreAsync(farmId, clutch.ClutchId, clutch, updatedSchedule,
+                attempts, newlyLaidEggs, productionRecords, cancellationToken);
+        }
+
+        private async Task PersistAttemptsCoreAsync(string farmId, Guid clutchId,
+            AvianEggClutch clutchToCreate, AvianLayingSchedule updatedSchedule,
+            IReadOnlyList<AvianLayingAttempt> attempts, IReadOnlyList<AvianEgg> newlyLaidEggs,
+            IReadOnlyList<AnimalProductionRecord> productionRecords,
+            CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
@@ -104,6 +125,12 @@ namespace LivestockDynasty.Persistence
             if (newlyLaidEggs == null) throw new ArgumentNullException(nameof(newlyLaidEggs));
             if (newlyLaidEggs.Count > 0 && clutchId == Guid.Empty)
                 throw new ArgumentException("Clutch ID cannot be empty when eggs are laid.", nameof(clutchId));
+            if (clutchToCreate != null &&
+                (clutchToCreate.DamId != updatedSchedule.DamId ||
+                 clutchToCreate.SpeciesCode != updatedSchedule.SpeciesCode ||
+                 clutchToCreate.Eggs.Count != newlyLaidEggs.Count ||
+                 newlyLaidEggs.Count == 0))
+                throw new ArgumentException("New clutch must contain exactly the newly laid eggs for this schedule.", nameof(clutchToCreate));
             productionRecords = productionRecords ?? Array.Empty<AnimalProductionRecord>();
             if (productionRecords.Count != newlyLaidEggs.Count)
                 throw new ArgumentException("Every newly laid egg requires one matching production record.", nameof(productionRecords));
@@ -140,6 +167,22 @@ namespace LivestockDynasty.Persistence
 
             if (!string.Equals(storedSpecies, updatedSchedule.SpeciesCode, StringComparison.Ordinal))
                 throw new InvalidOperationException("Persisted and in-memory laying schedule species differ.");
+
+            if (clutchToCreate != null)
+            {
+                await using var createClutch = connection.CreateCommand();
+                createClutch.Transaction = (SqliteTransaction)transaction;
+                createClutch.CommandText = @"INSERT INTO avian_egg_clutches
+                    (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
+                    VALUES ($clutch, $farm, $dam, $species, $started, $created)";
+                createClutch.Parameters.AddWithValue("$clutch", clutchId.ToString("D"));
+                createClutch.Parameters.AddWithValue("$farm", farmId.Trim());
+                createClutch.Parameters.AddWithValue("$dam", clutchToCreate.DamId.ToString());
+                createClutch.Parameters.AddWithValue("$species", clutchToCreate.SpeciesCode);
+                createClutch.Parameters.AddWithValue("$started", clutchToCreate.StartedAt.TotalHours);
+                createClutch.Parameters.AddWithValue("$created", UtcNow());
+                await createClutch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
 
             var consumedEggIds = new HashSet<Guid>();
             long? lastAttempt = null;
