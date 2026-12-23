@@ -75,7 +75,7 @@ namespace LivestockDynasty.Species
     {
         private const string Title = "Association of CSN1S1 gene polymorphism on milk components of the Indonesian local PE cross-dairy goats";
         private const string Uri = "https://pmc.ncbi.nlm.nih.gov/articles/PMC12186797/";
-        private const string Publisher = "Anggraini et al. (2025); IPB University and Research Center for Animal Husbandry, BRIN";
+        private const string Publisher = "Anggraini et al. (2025), Journal of Advanced Veterinary and Animal Research 12(1):222–230; IPB University and Research Center for Animal Husbandry, BRIN";
         private const string Scope = "65 Sapera does; 50% Saanen and 50% Peranakan Etawah; Dairy Goat Research Station, IRIAP Ciawi, Bogor; observations 2021–2023. These are study associations, not individual yield guarantees.";
 
         public static IReadOnlyList<SaperaMilkMarkerReference> CreateAll()
