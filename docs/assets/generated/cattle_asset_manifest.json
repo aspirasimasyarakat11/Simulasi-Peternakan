@@ -213,7 +213,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
-      "export_sha256": "6bcf636118cc7cde57896fe7897457b25bb40f8c1c4f63bbb980722e7f5e0932",
+      "export_sha256": "f5215a09bf42caa49d93df2e7e86cf3ea632b2895c364f58e733f94da829fc52",
       "export_bytes": 3839692
     },
     "LOD1": {
@@ -406,7 +406,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
-      "export_sha256": "87620feb54c560d8536b5bd2410eaa44fa61a8b195017bc66945d3dad4e9ebd6",
+      "export_sha256": "33d40e3a51568cc5f1dd8770b183b01ff4a0016d144e5b475a320ec737989577",
       "export_bytes": 876460
     },
     "LOD2": {
@@ -597,7 +597,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
-      "export_sha256": "1577f0f85b3ff23e037e37857d9dad01fb1dfa3180553d06b629b81af958137d",
+      "export_sha256": "258c2741edf42b6c4bb1fe68797ce41df0b77968f31e13efca457700d476eedc",
       "export_bytes": 219436
     }
   },
