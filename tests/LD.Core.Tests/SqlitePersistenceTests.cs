@@ -520,6 +520,9 @@ namespace LivestockDynasty.Tests
                         overlappingTraining, trainingAssignmentId, 1.0));
                 var staffTrainingWork = await trainingStore.ReadStaffWorkByAssignmentAsync(trainingAssignmentId);
                 Assert.Equal(2, staffTrainingWork.Count);
+                Assert.Equal(80, staffTrainingWork[0].StaffSkillLevel);
+                Assert.Equal(1.15, staffTrainingWork[0].EfficiencyMultiplier, 2);
+                Assert.Equal(1.0, staffTrainingWork[0].BaseWorkUnitsPerHour);
                 Assert.Equal(1.15, staffTrainingWork[0].WorkUnits, 2);
                 Assert.Equal(1.0, staffTrainingWork[0].HoursUsed);
                 Assert.Equal(2.3, staffTrainingWork[0].WorkUnits + staffTrainingWork[1].WorkUnits, 2);
