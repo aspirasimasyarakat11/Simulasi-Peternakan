@@ -13,7 +13,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 7. Open Assets/Scenes/FarmPrototype.unity and press Play.
 8. Use WASD to move and hold the right mouse button to look around.
 9. To prepare the cattle art slice, install Blender 5.3 or newer and run `blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .` from the repository root. The script downloads the pinned CC0 source and exports three FBX LODs. The same build is run by GitHub Actions on main; after a successful main-branch build, the publisher workflow commits the three generated FBX files into this Unity project.
-10. After Unity imports the FBX files, run Livestock Dynasty → Build Cattle Vertical Slice Prefab to assemble the skinned LODGroup prefab.
+10. After Unity imports the FBX files, run Livestock Dynasty → Build Cattle Vertical Slice Prefab to assemble the skinned LODGroup prefab. For a licensed Editor batch-mode run, execute Unity with `-batchmode -quit -projectPath UnityProject -executeMethod LivestockDynasty.UnityPrototype.Editor.CattleVerticalSlicePrefabBuilder.BuildForBatchMode -logFile -`; a successful run emits `LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:PASS` and exits 0, while failures emit `...:FAIL` and exit 1. Supply the Unity Editor executable path and license activation through your own local/CI environment; do not commit license files or credentials.
 
 ## What the prototype demonstrates
 
