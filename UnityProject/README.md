@@ -21,6 +21,8 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
 - A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
 - A persistent player farm record, unknown-evidence prototype breed placeholders, and an opening IDR cash ledger.
+- Each of the seven scene animal blockouts is registered with a permanent SQLite `AnimalId`; the ID is also included in the prototype scene snapshot and inspection panel.
+- Prototype animals explicitly store `birth_time_known = false` with a zero sentinel. Their age is not inferred from that placeholder; existing animals with verified birth timestamps retain the known flag.
 - The Unity world clock restores from SQLite on startup and checkpoints its simulation time, fractional-hour accumulator and speed every 15 real seconds, on manual save, and on application pause.
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - Temporary prototype buttons for pausing, advancing time, feeding, selling a milk lot and placing another barn.
