@@ -259,7 +259,7 @@ assert "AnimalGeneticsWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" 
 mammalian_birth_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "MammalianBirthWorkbench.cs").read_text(encoding="utf-8")
 assert "SqliteMammalianBirthStore" in mammalian_birth_workbench
 assert "SeededAlleleRandomSource" in mammalian_birth_workbench
-assert "Select the observed sex of every offspring" in mammalian_birth_workbench
+assert "Record the observed sex of every offspring" in mammalian_birth_workbench
 assert "AnimalPlaceholderFactory.Create" in mammalian_birth_workbench
 assert "AddComponent<MammalianBirthWorkbench>()" in bootstrap
 assert "Open mammalian birth delivery" in bootstrap
