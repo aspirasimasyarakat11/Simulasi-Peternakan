@@ -323,7 +323,7 @@ print("Note: this is static repository validation; opening/compiling in Unity Ed
 
 feed_presentation = (UNITY / "Assets" / "Scripts" / "Prototype" / "FeedManagementWorkbench.cs").read_text(encoding="utf-8")
 assert "event Action<string> FeedingRecorded" in feed_presentation
-assert "PublishFeedingRecorded(_animalId.Trim())" in feed_presentation
+assert "PublishFeedingRecorded(recordedAnimalId)" in feed_presentation
 assert "FeedingRecorded?.Invoke(animalId)" in feed_presentation
 assert "Presentation listeners must never turn a committed feeding record into a false failure." in feed_presentation
 assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded" in bootstrap
