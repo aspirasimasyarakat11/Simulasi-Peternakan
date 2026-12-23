@@ -62,6 +62,32 @@ namespace LivestockDynasty.Persistence
             return result.AsReadOnly();
         }
 
+        /// <summary>
+        /// Builds descriptive weight trends from consecutive immutable condition snapshots.
+        /// No growth target, diagnosis, or future weight prediction is inferred.
+        /// </summary>
+        public async Task<IReadOnlyList<AnimalGrowthTrend>> ReadGrowthTrendsByAnimalAsync(
+            AnimalIdentity identity, CancellationToken cancellationToken = default)
+        {
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
+            var history = await ReadConditionsByAnimalAsync(identity.Id, cancellationToken).ConfigureAwait(false);
+            var trends = new List<AnimalGrowthTrend>();
+            var engine = new AnimalGrowthTrendEngine();
+            for (var i = 1; i < history.Count; i++)
+            {
+                var previous = history[i - 1];
+                var current = history[i];
+                var previousSnapshot = new AnimalConditionSnapshot(previous.AnimalId,
+                    previous.ObservedAt, previous.LiveWeightKg, previous.BodyConditionScore,
+                    previous.HealthScore, previous.HydrationScore, previous.StressScore);
+                var currentSnapshot = new AnimalConditionSnapshot(current.AnimalId,
+                    current.ObservedAt, current.LiveWeightKg, current.BodyConditionScore,
+                    current.HealthScore, current.HydrationScore, current.StressScore);
+                trends.Add(engine.Assess(identity, previousSnapshot, currentSnapshot));
+            }
+            return trends.AsReadOnly();
+        }
+
         public async Task AppendObservationAsync(string farmId, HealthObservation observation,
             CancellationToken cancellationToken = default)
         {
