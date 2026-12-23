@@ -36,3 +36,21 @@ The pinned Blender ingestion now records per-LOD material diagnostics: Principle
 
 
 The main-branch publisher independently rechecks the PBR diagnostics before copying FBX files and the generated manifest into the repository. This prevents a malformed or incomplete build artifact from being published even if the asset-build workflow's earlier validation is accidentally weakened.
+
+
+### Reproducible visual review render
+The Blender ingestion workflow now produces a neutral 1600×900 studio render of the textured LOD0 in its idle pose, with a ground plane, key/fill/rim lighting, and AgX colour management. The PNG is checked for size and safe path, included in the CI artifact, and published alongside the FBX files and provenance manifest as `docs/assets/generated/cattle_lod0_studio_preview.png`. This is a source-model preview, not yet a Unity in-game screenshot or visual acceptance sign-off.
+
+
+#### Current source-model render
+
+![Cattle dairy LOD0 studio preview](generated/cattle_lod0_studio_preview.png)
+
+
+The source uses the glTF KHR_texture_basisu extension. Blender 5.3 exposes KTX2 import as an opt-in importer setting, so the pipeline explicitly enables it rather than relying on the default-off setting. The studio render acts as a visual check that the texture decode path is actually working.
+
+
+The source GLB stores compressed images inside BIN bufferViews. Before import, the pipeline now safely unpacks those image bufferViews into separate files (including `.ktx2`) and writes a temporary external-buffer glTF package. This routes KTX2 through Blender 5.3's KTX file decoder instead of asking the generic packed-image loader to interpret raw KTX2 bytes.
+
+
+The PBR gate now verifies that connected base-colour and hero-LOD normal images actually decoded into non-empty Blender image buffers, not merely that image nodes exist. Per-image diagnostics include dimensions, file format, packed state, and load status. The studio preview is retained as a visual cross-check.

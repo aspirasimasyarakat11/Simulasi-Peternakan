@@ -7,10 +7,13 @@ Run with Blender 5.3 or newer (meshopt and KTX2/BasisU glTF support required):
 The source is intentionally marked breed-unassigned. This script does not infer a breed.
 """
 import bpy
+import base64
 import hashlib
 import json
 import os
+import struct
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from mathutils import Vector
@@ -71,9 +74,128 @@ def clear_scene():
                 datablocks.remove(datablock)
 
 
+
+def prepare_glb_for_ktx_import(path):
+    """Externalize GLB bufferView images so Blender's KTX decoder receives real image files."""
+    gltf_path = path.with_suffix(".gltf")
+    if gltf_path.is_file():
+        return gltf_path
+
+    data = path.read_bytes()
+    if len(data) < 20:
+        raise RuntimeError("GLB is too small to contain a valid header: " + str(path))
+    magic, version, total_length = struct.unpack_from("<4sII", data, 0)
+    if magic != b"glTF" or version != 2 or total_length > len(data):
+        raise RuntimeError("Unsupported or invalid GLB header: " + str(path))
+
+    document = None
+    binary_chunk = None
+    offset = 12
+    while offset + 8 <= total_length:
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        chunk_start = offset + 8
+        chunk_end = chunk_start + chunk_length
+        if chunk_end > total_length:
+            raise RuntimeError("GLB chunk exceeds declared file length: " + str(path))
+        chunk = data[chunk_start:chunk_end]
+        if chunk_type == 0x4E4F534A:
+            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r\n\x00"))
+        elif chunk_type == 0x004E4942:
+            binary_chunk = chunk
+        offset = chunk_end
+
+    if document is None:
+        raise RuntimeError("GLB JSON chunk is missing: " + str(path))
+
+    buffers = document.setdefault("buffers", [])
+    embedded_buffer_index = next(
+        (index for index, buffer in enumerate(buffers) if "uri" not in buffer), None
+    )
+    bin_path = path.with_suffix(".bin")
+    if embedded_buffer_index is not None:
+        if binary_chunk is None:
+            raise RuntimeError("GLB declares an embedded buffer but has no BIN chunk: " + str(path))
+        bin_path.write_bytes(binary_chunk)
+        buffers[embedded_buffer_index]["uri"] = bin_path.name
+    elif binary_chunk is not None:
+        print("GLB contains an unused BIN chunk:", path.name, len(binary_chunk), "bytes")
+
+    buffer_cache = {}
+    if embedded_buffer_index is not None:
+        buffer_cache[embedded_buffer_index] = binary_chunk
+
+    def read_buffer(buffer_index):
+        if buffer_index in buffer_cache:
+            return buffer_cache[buffer_index]
+        if buffer_index < 0 or buffer_index >= len(buffers):
+            raise RuntimeError("GLB bufferView references an invalid buffer index.")
+        uri = buffers[buffer_index].get("uri")
+        if not uri:
+            raise RuntimeError("GLB buffer has neither embedded data nor a URI.")
+        if uri.startswith("data:"):
+            header, encoded = uri.split(",", 1)
+            if ";base64" in header:
+                payload = base64.b64decode(encoded)
+            else:
+                payload = urllib.parse.unquote_to_bytes(encoded)
+        else:
+            external_path = (path.parent / uri).resolve()
+            source_root = path.parent.resolve()
+            if external_path != source_root and source_root not in external_path.parents:
+                raise RuntimeError("GLB buffer URI escapes the source directory.")
+            payload = external_path.read_bytes()
+        buffer_cache[buffer_index] = payload
+        return payload
+
+    mime_extensions = {
+        "image/ktx2": ".ktx2",
+        "image/png": ".png",
+        "image/jpeg": ".jpg",
+        "image/webp": ".webp",
+    }
+    extracted = []
+    for index, image in enumerate(document.get("images", [])):
+        if "bufferView" not in image:
+            continue
+        mime_type = image.get("mimeType")
+        extension = mime_extensions.get(mime_type)
+        if extension is None:
+            raise RuntimeError("Unsupported embedded GLB image MIME type: " + str(mime_type))
+        view_index = int(image["bufferView"])
+        views = document.get("bufferViews", [])
+        if view_index < 0 or view_index >= len(views):
+            raise RuntimeError("GLB image references an invalid bufferView.")
+        view = views[view_index]
+        buffer_index = int(view.get("buffer", 0))
+        source_bytes = read_buffer(buffer_index)
+        start_offset = int(view.get("byteOffset", 0))
+        length = int(view["byteLength"])
+        end_offset = start_offset + length
+        if start_offset < 0 or length <= 0 or end_offset > len(source_bytes):
+            raise RuntimeError("GLB image bufferView range is invalid.")
+        image_path = path.parent / (path.stem + "_image_" + str(index) + extension)
+        image_bytes = source_bytes[start_offset:end_offset]
+        image_path.write_bytes(image_bytes)
+        image["uri"] = image_path.name
+        image.pop("bufferView", None)
+        extracted.append({
+            "name": image.get("name", image_path.name),
+            "mime_type": mime_type,
+            "path": image_path.name,
+            "bytes": len(image_bytes),
+            "sha256": hashlib.sha256(image_bytes).hexdigest(),
+        })
+
+    gltf_path.write_text(json.dumps(document, separators=(",", ":")), encoding="utf-8")
+    print("Externalized", len(extracted), "embedded GLB images for", path.name,
+          json.dumps(extracted, sort_keys=True))
+    return gltf_path
+
+
 def import_glb(path):
     clear_scene()
-    bpy.ops.import_scene.gltf(filepath=str(path))
+    import_path = prepare_glb_for_ktx_import(path) if path.suffix.lower() == ".glb" else path
+    bpy.ops.import_scene.gltf(filepath=str(import_path), import_ktx_texture=True, import_pack_images=True)
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     excluded_helpers = []
     for mesh in list(meshes):
@@ -160,11 +282,11 @@ def mesh_transform_diagnostics(meshes):
 
 
 
-def upstream_image_names(socket):
-    """Trace a material input through shader utility nodes to source image textures."""
+def upstream_image_details(socket):
+    """Trace a material input and report whether each source image decoded successfully."""
     pending = [link.from_node for link in socket.links]
     visited = set()
-    images = set()
+    images = {}
     while pending:
         node = pending.pop()
         pointer = node.as_pointer()
@@ -172,10 +294,25 @@ def upstream_image_names(socket):
             continue
         visited.add(pointer)
         if node.type == "TEX_IMAGE" and node.image is not None:
-            images.add(node.image.name)
+            image = node.image
+            width = int(image.size[0])
+            height = int(image.size[1])
+            has_data = bool(image.has_data)
+            packed = getattr(image, "packed_file", None) is not None
+            images[image.name] = {
+                "name": image.name,
+                "source": image.source,
+                "file_format": image.file_format,
+                "width": width,
+                "height": height,
+                "has_data": has_data,
+                "packed": packed,
+                "loaded": has_data and width > 0 and height > 0 and packed,
+                "filepath": image.filepath,
+            }
         for input_socket in node.inputs:
             pending.extend(link.from_node for link in input_socket.links)
-    return sorted(images)
+    return [images[name] for name in sorted(images)]
 
 
 def inspect_materials(meshes):
@@ -199,6 +336,14 @@ def inspect_materials(meshes):
                 "normal_texture_images": [],
                 "metallic_texture_images": [],
                 "roughness_texture_images": [],
+                "base_color_texture_details": [],
+                "normal_texture_details": [],
+                "metallic_texture_details": [],
+                "roughness_texture_details": [],
+                "base_color_texture_loaded_count": 0,
+                "normal_texture_loaded_count": 0,
+                "metallic_texture_loaded_count": 0,
+                "roughness_texture_loaded_count": 0,
                 "base_color_factor": None,
                 "metallic_factor": None,
                 "roughness_factor": None,
@@ -216,7 +361,12 @@ def inspect_materials(meshes):
                     ):
                         socket = principled.inputs.get(socket_name)
                         if socket is not None:
-                            record[key] = upstream_image_names(socket)
+                            details = upstream_image_details(socket)
+                            record[key] = [item["name"] for item in details]
+                            detail_key = key.replace("_images", "_details")
+                            loaded_key = key.replace("_images", "_loaded_count")
+                            record[detail_key] = details
+                            record[loaded_key] = sum(1 for item in details if item["loaded"])
                             if socket_name == "Base Color":
                                 record["base_color_factor"] = list(socket.default_value)
                             elif socket_name == "Metallic":
@@ -232,13 +382,114 @@ def inspect_materials(meshes):
             all(item["principled_bsdf"] for item in material_records),
         "base_color_texture_count": sum(bool(item["base_color_texture_images"])
                                           for item in material_records),
+        "base_color_texture_loaded_count": sum(item["base_color_texture_loaded_count"] > 0
+                                                 for item in material_records),
         "normal_texture_count": sum(bool(item["normal_texture_images"])
                                       for item in material_records),
+        "normal_texture_loaded_count": sum(item["normal_texture_loaded_count"] > 0
+                                             for item in material_records),
         "metallic_texture_count": sum(bool(item["metallic_texture_images"])
                                         for item in material_records),
+        "metallic_texture_loaded_count": sum(item["metallic_texture_loaded_count"] > 0
+                                               for item in material_records),
         "roughness_texture_count": sum(bool(item["roughness_texture_images"])
                                          for item in material_records),
+        "roughness_texture_loaded_count": sum(item["roughness_texture_loaded_count"] > 0
+                                                for item in material_records),
         "materials": material_records,
+    }
+
+
+
+def aim_at(obj, target):
+    obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def add_studio_area_light(name, location, target, energy, size):
+    bpy.ops.object.light_add(type="AREA", location=location)
+    light = bpy.context.object
+    light.name = name
+    light.data.name = name + "_Data"
+    light.data.energy = energy
+    light.data.shape = "DISK"
+    light.data.size = size
+    aim_at(light, target)
+    return light
+
+
+def render_studio_preview(source_path, preview_path):
+    """Render a reproducible, neutral studio preview of the textured hero LOD."""
+    meshes, armature, bones, actions, triangles, excluded = import_glb(source_path)
+    normalize_root_to_ground(meshes)
+
+    idle_action = next((action for action in bpy.data.actions
+                        if "idle" in action.name.lower()), None)
+    if idle_action is None:
+        raise RuntimeError("Studio preview requires the validated LOD0 idle action.")
+    armature.animation_data_create()
+    armature.animation_data.action = idle_action
+
+    scene = bpy.context.scene
+    scene.frame_set(int((idle_action.frame_range[0] + idle_action.frame_range[1]) * 0.5))
+
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, -0.025, 0))
+    ground = bpy.context.object
+    ground.name = "LD_Studio_Ground"
+    ground.rotation_euler[0] = -1.5707963267948966
+    ground_material = bpy.data.materials.new("LD_Studio_Ground_Material")
+    ground_material.use_nodes = True
+    ground_bsdf = next(node for node in ground_material.node_tree.nodes
+                       if node.type == "BSDF_PRINCIPLED")
+    ground_bsdf.inputs["Base Color"].default_value = (0.055, 0.068, 0.085, 1.0)
+    ground_bsdf.inputs["Roughness"].default_value = 0.88
+    ground.data.materials.append(ground_material)
+
+    target = (0.0, 1.20, 0.0)
+    bpy.ops.object.camera_add(location=(4.8, 3.0, 4.6))
+    camera = bpy.context.object
+    camera.name = "LD_Cattle_Studio_Camera"
+    camera.data.lens = 45
+    aim_at(camera, target)
+    scene.camera = camera
+
+    add_studio_area_light("LD_Key_Light", (4.5, 5.5, 3.5), target, 1800, 4.0)
+    add_studio_area_light("LD_Fill_Light", (-4.0, 3.2, 2.0), target, 950, 5.0)
+    add_studio_area_light("LD_Rim_Light", (0.5, 4.0, -4.5), target, 1500, 3.0)
+
+    world = scene.world
+    if world is None:
+        world = bpy.data.worlds.new("LD_Studio_World")
+        scene.world = world
+    world.use_nodes = True
+    background = next(node for node in world.node_tree.nodes
+                      if node.type == "BACKGROUND")
+    background.inputs["Color"].default_value = (0.11, 0.13, 0.16, 1.0)
+    background.inputs["Strength"].default_value = 0.42
+
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 32
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 900
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.camera.data.dof.use_dof = False
+    scene.render.filepath = str(preview_path)
+    preview_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.render.render(write_still=True)
+
+    return {
+        "path": str(preview_path),
+        "sha256": sha256(preview_path),
+        "bytes": preview_path.stat().st_size,
+        "resolution": [scene.render.resolution_x, scene.render.resolution_y],
+        "render_engine": scene.render.engine,
+        "animation_pose": idle_action.name,
+        "source_lod": "LOD0",
     }
 
 
@@ -364,8 +615,13 @@ def main():
             "export_bytes": export_path.stat().st_size,
         }
 
+    preview_path = report_dir / "cattle_lod0_studio_preview.png"
+    preview_report = render_studio_preview(source_dir / "lod0.glb", preview_path)
+    preview_report["path"] = str(preview_path.relative_to(root))
+
     report = {
         "asset_id": "cattle-dairy-source-unassigned-v2",
+        "preview": preview_report,
         "source_page": ASSET_PAGE,
         "source_version": SOURCE_VERSION,
         "license": LICENSE,
@@ -379,9 +635,9 @@ def main():
             "all_lods_have_matching_skeleton": True,
             "all_lods_have_materials": all(record["material_diagnostics"]["material_count"] > 0 for record in lod_reports.values()),
             "all_lods_have_principled_bsdf": all(record["material_diagnostics"]["all_have_principled_bsdf"] for record in lod_reports.values()),
-            "all_lods_have_base_color_textures": all(record["material_diagnostics"]["base_color_texture_count"] > 0 for record in lod_reports.values()),
+            "all_lods_have_base_color_textures": all(record["material_diagnostics"]["base_color_texture_loaded_count"] > 0 for record in lod_reports.values()),
             "lod0_has_base_color_textures": lod_reports["LOD0"]["material_diagnostics"]["base_color_texture_count"] > 0,
-            "lod0_has_normal_textures": lod_reports["LOD0"]["material_diagnostics"]["normal_texture_count"] > 0,
+            "lod0_has_normal_textures": lod_reports["LOD0"]["material_diagnostics"]["normal_texture_loaded_count"] > 0,
             "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
             "all_lods_match_lod0_bounds": all(record["bounds_match_lod0"] for record in lod_reports.values()),
             "all_lods_match_published_triangle_counts": all(record["triangle_count_matches_published"] for record in lod_reports.values()),

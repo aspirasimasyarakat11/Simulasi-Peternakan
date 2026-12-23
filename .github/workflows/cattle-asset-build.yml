@@ -46,6 +46,7 @@ jobs:
       - name: Validate generated FBX files and manifest
         run: |
           python3 - "$RUNNER_TEMP/cattle-build" <<'PY'
+          import hashlib
           import json
           import pathlib
           import sys
@@ -66,6 +67,19 @@ jobs:
                   raise SystemExit("Generated FBX is unexpectedly small: " + name)
 
           report = json.loads(report_path.read_text(encoding="utf-8"))
+          preview_relative = pathlib.PurePosixPath(report.get("preview", {}).get("path", ""))
+          if preview_relative.is_absolute() or ".." in preview_relative.parts:
+              raise SystemExit("Studio preview path is unsafe.")
+          preview_path = root / preview_relative
+          if preview_relative != pathlib.PurePosixPath("tools/blender/generated/cattle_lod0_studio_preview.png"):
+              raise SystemExit("Studio preview path does not match the expected artifact.")
+          if not preview_path.is_file() or preview_path.stat().st_size < 10000:
+              raise SystemExit("Generated cattle studio preview is missing or unexpectedly small.")
+          preview = report.get("preview", {})
+          if preview.get("bytes") != preview_path.stat().st_size:
+              raise SystemExit("Studio preview byte count does not match the manifest.")
+          if preview.get("sha256") != hashlib.sha256(preview_path.read_bytes()).hexdigest():
+              raise SystemExit("Studio preview SHA-256 does not match the manifest.")
           if report.get("license") != "CC0-1.0" or report.get("breed_id") is not None:
               raise SystemExit("Asset provenance or breed-unassigned status is invalid.")
           if not report.get("validation", {}).get("all_lods_have_matching_skeleton"):
@@ -105,5 +119,6 @@ jobs:
           path: |
             ${{ runner.temp }}/cattle-build/UnityProject/Assets/Art/Cattle/Imported/*.fbx
             ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_asset_manifest.json
+            ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_lod0_studio_preview.png
           if-no-files-found: warn
           retention-days: 14

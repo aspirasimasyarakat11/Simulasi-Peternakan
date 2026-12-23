@@ -39,9 +39,30 @@ assert "calculate_evaluated_world_bounds" in source
 assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
 assert "def inspect_materials(meshes):" in source
-assert "def upstream_image_names(socket):" in source
+assert "def render_studio_preview(source_path, preview_path):" in source
+assert "import_ktx_texture=True" in source
+assert "def prepare_glb_for_ktx_import(path):" in source
+assert "0x004E4942" in source
+assert "embedded_buffer_index" in source
+assert "read_buffer(buffer_index)" in source
+assert "GLB bufferView references an invalid buffer index" in source
+assert "image/ktx2" in source
+assert "Externalized" in source
+assert "import_pack_images=True" in source
+assert "CYCLES" in source
+assert 'scene.cycles.device = "CPU"' in source
+assert "scene.cycles.samples = 32" in source
+assert "LD_Cattle_Studio_Camera" in source
+assert "LD_Key_Light" in source
+assert "cattle_lod0_studio_preview.png" in source
+assert "def upstream_image_details(socket):" in source
 assert "principled_bsdf" in source
 assert "base_color_texture_images" in source
+assert "upstream_image_details(socket)" in source
+assert "image.has_data" in source
+assert "and packed" in source
+assert "base_color_texture_loaded_count" in source
+assert "normal_texture_loaded_count" in source
 assert "normal_texture_images" in source
 assert "metallic_texture_images" in source
 assert "roughness_texture_images" in source
@@ -79,12 +100,19 @@ assert "all_lods_have_principled_bsdf" in workflow
 assert "all_lods_have_base_color_textures" in workflow
 assert "lod0_has_normal_textures" in workflow
 assert "PBR materials:" in workflow
+assert "cattle_lod0_studio_preview.png" in workflow
+assert "preview_path.stat().st_size < 10000" in workflow
+assert "Studio preview SHA-256 does not match the manifest." in workflow
+assert "preview.get(\"sha256\")" in workflow
+assert "cattle_lod0_studio_preview.png" in publish_workflow
 assert "all_lods_centered_on_ground_origin" in workflow
 assert "all_lods_have_principled_bsdf" in publish_workflow
 assert "all_lods_have_base_color_textures" in publish_workflow
 assert "lod0_has_normal_textures" in publish_workflow
 assert 'record.get("material_diagnostics", {})' in publish_workflow
-assert 'materials.get("base_color_texture_count", 0) > 0' in publish_workflow
+assert 'materials.get("base_color_texture_loaded_count", 0) > 0' in publish_workflow
+assert "preview_file.read_bytes()" in publish_workflow
+assert "preview.get(\"sha256\")" in publish_workflow
 assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
 assert "pivot_validation_passed" in source

@@ -34,13 +34,23 @@ jobs:
           ARTIFACT="$RUNNER_TEMP/cattle-artifact"
           IMPORTED="$ARTIFACT/UnityProject/Assets/Art/Cattle/Imported"
           MANIFEST="$ARTIFACT/tools/blender/generated/cattle_asset_manifest.json"
+          PREVIEW="$ARTIFACT/tools/blender/generated/cattle_lod0_studio_preview.png"
+          test -s "$PREVIEW"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD0.fbx"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD1.fbx"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD2.fbx"
           test -s "$MANIFEST"
-          python3 - "$MANIFEST" <<'PY'
-          import json, pathlib, sys
+          python3 - "$MANIFEST" "$PREVIEW" <<'PY'
+          import hashlib, json, pathlib, sys
           report = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          preview = report.get("preview", {})
+          preview_path = pathlib.PurePosixPath(preview.get("path", ""))
+          assert preview_path == pathlib.PurePosixPath("tools/blender/generated/cattle_lod0_studio_preview.png")
+          assert not preview_path.is_absolute() and ".." not in preview_path.parts
+          preview_file = pathlib.Path(sys.argv[2])
+          assert preview.get("bytes", 0) > 10000
+          assert preview.get("bytes") == preview_file.stat().st_size
+          assert preview.get("sha256") == hashlib.sha256(preview_file.read_bytes()).hexdigest()
           assert report.get("license") == "CC0-1.0"
           assert report.get("breed_id") is None
           assert report.get("validation", {}).get("all_lods_have_matching_skeleton") is True
@@ -58,20 +68,21 @@ jobs:
               materials = record.get("material_diagnostics", {})
               assert materials.get("material_count", 0) > 0, lod + " has no materials"
               assert materials.get("all_have_principled_bsdf") is True, lod + " has a non-PBR material"
-              assert materials.get("base_color_texture_count", 0) > 0, lod + " has no base-colour texture"
+              assert materials.get("base_color_texture_loaded_count", 0) > 0, lod + " has no base-colour texture"
               path = pathlib.PurePosixPath(record["export_path"])
               assert not path.is_absolute() and ".." not in path.parts
           PY
           mkdir -p UnityProject/Assets/Art/Cattle/Imported docs/assets/generated
           cp "$IMPORTED"/*.fbx UnityProject/Assets/Art/Cattle/Imported/
           cp "$MANIFEST" docs/assets/generated/cattle_asset_manifest.json
+          cp "$PREVIEW" docs/assets/generated/cattle_lod0_studio_preview.png
 
       - name: Commit generated cattle FBX assets
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add UnityProject/Assets/Art/Cattle/Imported/*.fbx docs/assets/generated/cattle_asset_manifest.json
+          git add UnityProject/Assets/Art/Cattle/Imported/*.fbx docs/assets/generated/cattle_asset_manifest.json docs/assets/generated/cattle_lod0_studio_preview.png
           if git diff --cached --quiet; then
             echo "Generated cattle assets are already current."
             exit 0
