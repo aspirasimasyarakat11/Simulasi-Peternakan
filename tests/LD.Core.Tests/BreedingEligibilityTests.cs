@@ -61,5 +61,19 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal("female_age_outside_range", result.ReasonCode);
         }
+        [Fact]
+        public void RejectsPairWhenEitherBirthTimeIsUnknown()
+        {
+            var female = new AnimalIdentity(AnimalId.NewId(), "cattle", "breed", "farm",
+                AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
+            var male = Make(AnimalSex.Male, 0);
+            var pedigree = new PedigreeAnalyzer().Analyze(new[] { female, male });
+
+            var result = new BreedingEligibilityEngine().Assess(Candidate(female), Candidate(male),
+                Policy(), new SimulationTime(500), pedigree);
+
+            Assert.False(result.IsEligible);
+            Assert.Equal("birth_time_unknown", result.ReasonCode);
+        }
     }
 }
