@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
         private long _cash = 25000;
         private FarmFinanceLedger _finance;
         private FeedManagementWorkbench _feedWorkbench;
+        private UnityFarmDatabaseBootstrap _databaseBootstrap;
         private int _economyReference;
         private bool _paused;
         private string _lastAction = "Welcome to the farm.";
@@ -27,6 +28,7 @@ namespace LivestockDynasty.UnityPrototype
             _finance = new FarmFinanceLedger("IDR", 25000m, new SimulationTime(0));
             _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
             _feedWorkbench.Initialize(_finance);
+            _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
             gameObject.AddComponent<PrototypeAnimalSelectionController>();
             BuildFarm();
             SpawnSpecies();
@@ -270,6 +272,10 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
             GUILayout.Label("Cash: Rp " + _cash.ToString("N0"));
+            GUILayout.Label("SQLite: " + (_databaseBootstrap == null ? "not started" : _databaseBootstrap.Status));
+            if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                GUILayout.Label("Persisted opening/ledger balance: Rp " +
+                    _databaseBootstrap.PersistedBalance.ToString("N0") + " (prototype HUD still in-memory)");
             GUILayout.Label("Animals: 7 species / 7 visual placeholders");
             GUILayout.Label("Buildings: " + _barns.Count + " barn");
             GUILayout.Space(8);
