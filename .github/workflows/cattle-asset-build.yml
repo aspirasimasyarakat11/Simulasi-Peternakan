@@ -28,7 +28,7 @@ jobs:
       - name: Install pinned Blender 5.3.0 LTS
         run: |
           BLENDER_VERSION=5.3.0
-          BLENDER_BASE="https://download.blender.org/release/Blender5.3"
+          BLENDER_BASE="https://mirror.blender.org/release/Blender5.3"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$BLENDER_BASE/blender-$BLENDER_VERSION-linux-x64.tar.xz" --output "$RUNNER_TEMP/blender.tar.xz"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" --output "$RUNNER_TEMP/blender.sha256"
           cd "$RUNNER_TEMP"
