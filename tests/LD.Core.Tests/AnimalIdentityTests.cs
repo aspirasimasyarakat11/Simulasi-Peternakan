@@ -16,6 +16,25 @@ namespace LivestockDynasty.Tests
             Assert.Equal(id, animal.Id);
             Assert.Equal("cattle", animal.SpeciesCode);
             Assert.Equal("holstein", animal.BreedId);
+            Assert.True(animal.BirthTimeKnown);
+        }
+
+        [Fact]
+        public void UnknownBirthTimeIsExplicitAndUsesZeroSentinel()
+        {
+            var animal = new AnimalIdentity(AnimalId.NewId(), "cattle", "unassigned",
+                "farm", AnimalSex.Unknown, new SimulationTime(0), birthTimeKnown: false);
+
+            Assert.False(animal.BirthTimeKnown);
+            Assert.Equal(0, animal.BirthTime.TotalHours);
+        }
+
+        [Fact]
+        public void UnknownBirthTimeRejectsNonZeroSentinel()
+        {
+            Assert.Throws<ArgumentException>(() => new AnimalIdentity(AnimalId.NewId(),
+                "cattle", "unassigned", "farm", AnimalSex.Unknown,
+                new SimulationTime(12), birthTimeKnown: false));
         }
 
         [Fact]
