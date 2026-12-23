@@ -51,14 +51,23 @@ namespace LivestockDynasty.Tests
         [Theory]
         [InlineData(0)]
         [InlineData(9.1)]
-        [InlineData(double.NaN)]
-        [InlineData(double.PositiveInfinity)]
         public void RejectsScoresOutsideHennekeScale(double score)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new HorseBodyConditionAssessmentEngine().Assess(
                     Horse(), score, HorseBodyConditionStage.GeneralAdult,
                     HorseBiologyProfileFactory.Create()));
+        }
+
+        [Fact]
+        public void RejectsNonFiniteScores()
+        {
+            var engine = new HorseBodyConditionAssessmentEngine();
+            var profile = HorseBiologyProfileFactory.Create();
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                engine.Assess(Horse(), double.NaN, HorseBodyConditionStage.GeneralAdult, profile));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                engine.Assess(Horse(), double.PositiveInfinity, HorseBodyConditionStage.GeneralAdult, profile));
         }
 
         [Fact]
