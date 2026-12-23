@@ -40,6 +40,8 @@ assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
+assert "import_ktx2_texture=True" in source
+assert "import_pack_images=True" in source
 assert "CYCLES" in source
 assert 'scene.cycles.device = "CPU"' in source
 assert "scene.cycles.samples = 32" in source
