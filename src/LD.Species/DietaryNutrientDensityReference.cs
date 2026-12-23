@@ -17,6 +17,7 @@ namespace LivestockDynasty.Species
         public double? EnergyKcalPerKg { get; }
         public double? CrudeProteinPercent { get; }
         public double? LysinePercent { get; }
+        public string LysineBasis { get; }
         public double? CalciumPercent { get; }
         public double? PhosphorusPercent { get; }
         public string PhosphorusBasis { get; }
@@ -30,7 +31,7 @@ namespace LivestockDynasty.Species
         public DietaryNutrientDensityReference(string speciesCode, string animalClass,
             string productionStage, string populationScope, string energySystem,
             double? energyKcalPerKg, double? crudeProteinPercent, double? lysinePercent,
-            double? calciumPercent, double? phosphorusPercent, string phosphorusBasis,
+            string lysineBasis, double? calciumPercent, double? phosphorusPercent, string phosphorusBasis,
             string sourceTitle, string sourceUri, string sourcePublisher,
             BiologicalEvidenceGrade evidenceGrade, string reviewStatus)
         {
@@ -47,6 +48,7 @@ namespace LivestockDynasty.Species
             if (energyKcalPerKg.HasValue) ValidateNonNegative(energyKcalPerKg.Value, nameof(energyKcalPerKg));
             if (crudeProteinPercent.HasValue) ValidatePercent(crudeProteinPercent.Value, nameof(crudeProteinPercent));
             if (lysinePercent.HasValue) ValidatePercent(lysinePercent.Value, nameof(lysinePercent));
+            if (lysinePercent.HasValue) Require(lysineBasis, nameof(lysineBasis));
             if (calciumPercent.HasValue) ValidatePercent(calciumPercent.Value, nameof(calciumPercent));
             if (phosphorusPercent.HasValue) ValidatePercent(phosphorusPercent.Value, nameof(phosphorusPercent));
             if (phosphorusPercent.HasValue) Require(phosphorusBasis, nameof(phosphorusBasis));
@@ -64,6 +66,7 @@ namespace LivestockDynasty.Species
             EnergyKcalPerKg = energyKcalPerKg;
             CrudeProteinPercent = crudeProteinPercent;
             LysinePercent = lysinePercent;
+            LysineBasis = lysineBasis == null ? null : lysineBasis.Trim();
             CalciumPercent = calciumPercent;
             PhosphorusPercent = phosphorusPercent;
             PhosphorusBasis = phosphorusBasis == null ? null : phosphorusBasis.Trim();
