@@ -119,11 +119,10 @@ namespace LivestockDynasty.Tests
                 {
                     await connection.OpenAsync();
                     await using var trigger = connection.CreateCommand();
-                    trigger.CommandText = @"CREATE TRIGGER fail_second_calf
+                    trigger.CommandText = $@"CREATE TRIGGER fail_second_calf
                         BEFORE INSERT ON animals
-                        WHEN NEW.dam_id = $dam AND NEW.sex = 2
+                        WHEN NEW.dam_id = '{dam.Id}' AND NEW.sex = 2
                         BEGIN SELECT RAISE(ABORT, 'simulated second-offspring failure'); END";
-                    trigger.Parameters.AddWithValue("$dam", dam.Id.ToString());
                     await trigger.ExecuteNonQueryAsync();
                 }
 
