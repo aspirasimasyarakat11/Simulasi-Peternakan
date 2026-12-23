@@ -158,7 +158,7 @@ assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
 assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
-assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
+assert "RegisterPrototypeAnimalsCoreAsync()" in database_bootstrap
 assert "birthTimeKnown: starterAvian" in database_bootstrap
 assert "bool starterAvian = actor.Species == \"chicken\" || actor.Species == \"duck\"" in database_bootstrap
 assert "actor.InitialSex ??" in database_bootstrap
