@@ -431,3 +431,10 @@ assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Data
 assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
 assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
 assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
+
+
+# Save-slot deletion shares the exclusive farm-operation boundary.
+assert "public async Task DeleteAsync" in save_slots
+assert "EnterExclusiveAsync(cancellationToken)" in save_slots
+assert "DeleteWaitsForActiveFarmMutations" in persistence_coordination_tests
+assert "ExpiredExclusiveLeaseCannotBeReusedForSnapshotOperations" in persistence_coordination_tests
