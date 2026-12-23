@@ -312,7 +312,7 @@ namespace LivestockDynasty.Species
                 "https://bbppkupang.bppsdmp.pertanian.go.id/index.php/blog/jenis-itik-yang-cocok-diternakkan-di-kandang-baterai",
                 "Balai Besar Pelatihan Peternakan Kupang, Kementerian Pertanian",
                 "Distinctive white neck-ring feather marking is described in extension guidance.");
-            Add(catalog, "bali-local", "duck", "Bali", "Indonesia (Bali)",
+            Add(catalog, "bali-local-duck", "duck", "Bali", "Indonesia (Bali)",
                 new[] { "egg", "local-genetic-resource" },
                 "Budi Daya Ternak Itik",
                 "https://repository.pertanian.go.id/bitstreams/64503e11-2f06-4a80-97d7-bef4349140ff/download",
