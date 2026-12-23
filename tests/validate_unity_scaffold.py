@@ -248,6 +248,14 @@ assert "no hidden biological defaults" in mammalian_breeding_workbench
 assert "AddComponent<MammalianBreedingWorkbench>()" in bootstrap
 assert "Open mammalian breeding" in bootstrap
 assert "MammalianBreedingWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+animal_genetics_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalGeneticsWorkbench.cs").read_text(encoding="utf-8")
+assert "_selection.SelectedAnimal" in animal_genetics_workbench
+assert "new LocusGenotype" in animal_genetics_workbench
+assert "SaveGenotypeAsync" in animal_genetics_workbench
+assert "UNVERIFIED USER INPUT" in animal_genetics_workbench
+assert "AddComponent<AnimalGeneticsWorkbench>()" in bootstrap
+assert "Open animal genetics" in bootstrap
+assert "AnimalGeneticsWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
 assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
 assert '(actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown)' in database_bootstrap
 
@@ -264,5 +272,5 @@ assert "0029_mammalian_reproductive_cycles.sql" in [path.name for path in source
 assert "0028_avian_mating_history.sql" in [path.name for path in source_migrations]
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").exists()
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, all-species condition recording, sourced poultry performance comparison, breed-aware animal registration, and configurable mammalian breeding workbench integration.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, all-species condition recording, sourced poultry performance comparison, breed-aware registration, animal genotype entry and configurable mammalian breeding integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
