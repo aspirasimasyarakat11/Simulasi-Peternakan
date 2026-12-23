@@ -135,8 +135,13 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, (await new SqliteAnimalRepository(database).GetByFarmAsync(farm)).Count);
                 Assert.Equal(ReproductiveCycleStatus.InProgress,
                     Assert.Single(await cycles.ReadByFarmAsync(farm)).Status);
-                Assert.Null(await new SqliteAnimalGeneticsStore(database).LoadGenotypeAsync(
-                    birthIdNeverPersisted: default));
+                await using (var connection = new SqliteConnection($"Data Source={path}"))
+                {
+                    await connection.OpenAsync();
+                    await using var count = connection.CreateCommand();
+                    count.CommandText = "SELECT COUNT(*) FROM animal_genotype_loci";
+                    Assert.Equal(4L, (long)await count.ExecuteScalarAsync());
+                }
             }
             finally
             {
