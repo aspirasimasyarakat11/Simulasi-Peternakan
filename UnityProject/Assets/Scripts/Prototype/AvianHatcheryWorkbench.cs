@@ -84,6 +84,7 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _selectedEggId = _farmEggs.Count > 0 ? _farmEggs[0].EggId.ToString("D") : null;
                     _selectedSireId = null;
+                    _incubationHours = _farmEggs.Count > 0 && _farmEggs[0].SpeciesCode == "duck" ? "672" : "504";
                 }
                 _status = _farmEggs.Count == 0
                     ? "No eggs have been laid yet. Use the poultry production workbench first."
