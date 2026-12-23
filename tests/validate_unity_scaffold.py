@@ -98,6 +98,12 @@ assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_
 assert "migrationFiles.Length != 16" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "InitializePersistentDatabaseAsync()" in bootstrap
+assert "PersistWorldClockAsync()" in bootstrap
+assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
+assert "_clockSaveElapsed >= 15f" in bootstrap
+assert "WorldClockStore.LoadAsync()" in bootstrap
+assert "WorldClockStore.SaveAsync(" in bootstrap
 
-print("Unity scaffold validation passed: Unity 6 metadata, local core/species/persistence packages, animal inspection, JSON prototype save/load, and SQLite runtime bootstrap.")
+print("Unity scaffold validation passed: Unity 6 metadata, local core/species/persistence packages, animal inspection, JSON prototype scene save, SQLite runtime bootstrap, and persistent world clock.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")

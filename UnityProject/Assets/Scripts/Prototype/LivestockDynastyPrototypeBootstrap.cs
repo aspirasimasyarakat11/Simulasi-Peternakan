@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using LivestockDynasty.Core;
@@ -17,6 +18,9 @@ namespace LivestockDynasty.UnityPrototype
         private FarmFinanceLedger _finance;
         private FeedManagementWorkbench _feedWorkbench;
         private UnityFarmDatabaseBootstrap _databaseBootstrap;
+        private bool _clockPersistenceReady;
+        private bool _clockSaveInFlight;
+        private float _clockSaveElapsed;
         private int _economyReference;
         private bool _paused;
         private string _lastAction = "Welcome to the farm.";
@@ -30,6 +34,7 @@ namespace LivestockDynasty.UnityPrototype
             _feedWorkbench.Initialize(_finance);
             _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
             gameObject.AddComponent<PrototypeAnimalSelectionController>();
+            InitializePersistentDatabaseAsync();
             BuildFarm();
             SpawnSpecies();
             if (Camera.main == null)
@@ -50,6 +55,15 @@ namespace LivestockDynasty.UnityPrototype
             if (_finance != null) _cash = (long)_finance.Balance;
             if (_feedWorkbench != null && _clock != null)
                 _feedWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_clockPersistenceReady)
+            {
+                _clockSaveElapsed += Time.unscaledDeltaTime;
+                if (_clockSaveElapsed >= 15f)
+                {
+                    _clockSaveElapsed = 0f;
+                    _ = PersistWorldClockAsync();
+                }
+            }
         }
 
         private void BuildFarm()
@@ -184,8 +198,67 @@ namespace LivestockDynasty.UnityPrototype
         }
 
 
+
+        private async void InitializePersistentDatabaseAsync()
+        {
+            await _databaseBootstrap.InitializeAsync();
+            if (!_databaseBootstrap.IsReady) return;
+
+            try
+            {
+                WorldClockSnapshot savedClock = await _databaseBootstrap.WorldClockStore.LoadAsync();
+                if (savedClock != null)
+                    _clock = savedClock.Restore(30.0);
+                else
+                    await _databaseBootstrap.WorldClockStore.SaveAsync(
+                        WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow));
+
+                _clockPersistenceReady = true;
+                _lastAction = savedClock == null
+                    ? "SQLite farm initialized; world clock persistence enabled."
+                    : "SQLite farm and world clock restored.";
+            }
+            catch (Exception exception)
+            {
+                _lastAction = "World clock restore failed: " + exception.Message;
+            }
+        }
+
+        private async System.Threading.Tasks.Task PersistWorldClockAsync()
+        {
+            if (!_clockPersistenceReady || _clockSaveInFlight ||
+                _databaseBootstrap == null || !_databaseBootstrap.IsReady || _clock == null)
+                return;
+
+            _clockSaveInFlight = true;
+            try
+            {
+                await _databaseBootstrap.WorldClockStore.SaveAsync(
+                    WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow));
+            }
+            catch (Exception exception)
+            {
+                _lastAction = "World clock save failed: " + exception.Message;
+            }
+            finally
+            {
+                _clockSaveInFlight = false;
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) _ = PersistWorldClockAsync();
+        }
+
+        private void OnApplicationQuit()
+        {
+            _ = PersistWorldClockAsync();
+        }
+
         private void SaveCurrentFarm()
         {
+            _ = PersistWorldClockAsync();
             try
             {
                 var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
@@ -252,6 +325,7 @@ namespace LivestockDynasty.UnityPrototype
                 }
 
                 _clock = new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0);
+                _ = PersistWorldClockAsync();
                 if (_feedWorkbench != null) Destroy(_feedWorkbench);
                 _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
