@@ -34,8 +34,11 @@ namespace LivestockDynasty.Core
                 throw new InvalidOperationException("Both parents must be alive.");
             if (dam.IsPregnant) throw new InvalidOperationException("Dam already has an active pregnancy or reproductive cycle.");
 
-            long damAge = now.TotalHours - dam.Identity.BirthTime.TotalHours;
-            long sireAge = now.TotalHours - sire.Identity.BirthTime.TotalHours;
+            if (!dam.Identity.BirthTimeKnown || !sire.Identity.BirthTimeKnown)
+                throw new InvalidOperationException("Reproduction requires verified birth times for both parents.");
+            if (!dam.Identity.TryGetAgeHours(now, out long damAge) ||
+                !sire.Identity.TryGetAgeHours(now, out long sireAge))
+                throw new InvalidOperationException("Current simulation time cannot precede either parent's birth time.");
             if (damAge < profile.MinimumFemaleAgeHours || sireAge < profile.MinimumMaleAgeHours)
                 throw new InvalidOperationException("One or both parents have not reached the configured reproductive age.");
             if (now < dam.NextEligibleTime || now < sire.NextEligibleTime)
