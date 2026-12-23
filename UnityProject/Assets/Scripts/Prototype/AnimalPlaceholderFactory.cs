@@ -10,7 +10,7 @@ namespace LivestockDynasty.UnityPrototype
     {
         private static int _nextPrototypeSequence;
 
-        public static GameObject Create(string species, Vector3 position)
+        public static GameObject Create(string species, Vector3 position, string prototypeId = null, bool needsAttention = false)
         {
             if (string.IsNullOrWhiteSpace(species))
                 throw new System.ArgumentException("Species is required.", nameof(species));
@@ -18,7 +18,7 @@ namespace LivestockDynasty.UnityPrototype
             var root = new GameObject(species + " visual blockout");
             root.transform.position = position;
             var actor = root.AddComponent<PrototypeAnimalActor>();
-            actor.Initialize(species, CreatePrototypeId(species));
+            actor.Initialize(species, string.IsNullOrWhiteSpace(prototypeId) ? CreatePrototypeId(species) : prototypeId, needsAttention);
             Color coat = CoatFor(species);
 
             Part(root.transform, PrimitiveType.Sphere, "Body", new Vector3(0, 0.95f, 0),
