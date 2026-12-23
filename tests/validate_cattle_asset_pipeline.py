@@ -38,6 +38,15 @@ assert "normalize_root_to_ground" in source
 assert "calculate_evaluated_world_bounds" in source
 assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
+assert "def inspect_materials(meshes):" in source
+assert "def upstream_image_names(socket):" in source
+assert "principled_bsdf" in source
+assert "base_color_texture_images" in source
+assert "normal_texture_images" in source
+assert "metallic_texture_images" in source
+assert "roughness_texture_images" in source
+assert '"all_lods_have_principled_bsdf"' in source
+assert '"lod0_has_base_color_textures"' in source
 assert "vertex_group_names" in source
 assert "modifiers" in source
 assert "normalized_bounds_min" in source
@@ -63,6 +72,9 @@ assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
+assert "all_lods_have_materials" in workflow
+assert "all_lods_have_principled_bsdf" in workflow
+assert "PBR materials:" in workflow
 assert "all_lods_centered_on_ground_origin" in workflow
 assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
