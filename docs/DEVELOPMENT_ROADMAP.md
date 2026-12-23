@@ -207,3 +207,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Add the Unity 6-compatible URP 17.0.3 package and an idempotent Editor setup path for renderer/pipeline assets and all quality levels.
 - Gate cattle prefab generation on URP being active for the current quality level.
 - Next: validate FBX material extraction/texture assignment in Unity, then inspect the cattle prefab under real URP lighting and shadows. Unity Editor execution remains an external verification gate.
+
+
+### Cattle PBR -> Unity URP material bridge
+- Convert FBX-imported material slots into dedicated URP/Lit assets while copying base-colour and normal textures plus available scalar/maps.
+- Gate the saved prefab on all LOD base-colour textures and a hero LOD0 normal map.
+- Next: run the licensed Unity Editor batch-mode builder and inspect the actual URP-lit cattle prefab under farm lighting. This runtime gate remains pending.
