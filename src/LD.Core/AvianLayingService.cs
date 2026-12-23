@@ -63,7 +63,7 @@ namespace LivestockDynasty.Core
                 else
                 {
                     skipped++;
-                    attempts.Add(new AvianLayingAttempt(scheduledAt, profile.LayingIntervalHours, false, null));
+                    attemptRecords.Add(new AvianLayingAttempt(scheduledAt, profile.LayingIntervalHours, false, null));
                 }
                 schedule.RecordAttempt(scheduledAt, profile.LayingIntervalHours, eligible);
                 attempts++;
