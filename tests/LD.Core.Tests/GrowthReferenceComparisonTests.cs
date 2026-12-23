@@ -82,6 +82,40 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RossAsHatchedReferenceAcceptsUnknownSexAndUsesExactDailyWeight()
+        {
+            var identity = new AnimalIdentity(AnimalId.NewId(), "chicken", "ross-308", "farm",
+                AnimalSex.Unknown, new SimulationTime(0));
+            var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(28 * 24),
+                1.70, 3, 90, 95, 5);
+
+            var found = new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
+                Ross308GrowthReferenceFactory.CreateAsHatched(), out var comparison);
+
+            Assert.True(found);
+            Assert.Equal(28, comparison.AnimalAgeDays);
+            Assert.Equal(1.616, comparison.MeanWeightKg);
+            Assert.Equal("As-hatched; mixed-sex reference", comparison.SexScope);
+        }
+
+        [Fact]
+        public void PekinSeasonalPopulationReferenceAcceptsUnknownSexWithoutInterpolation()
+        {
+            var identity = new AnimalIdentity(AnimalId.NewId(), "duck", "pekin", "farm",
+                AnimalSex.Unknown, new SimulationTime(0));
+            var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(32 * 24),
+                2.50, 3, 90, 95, 5);
+
+            var found = new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
+                PekinDuckGrowthReferenceFactory.CreateSummer(), out var comparison);
+
+            Assert.True(found);
+            Assert.Equal(32, comparison.AnimalAgeDays);
+            Assert.Equal(2.35, comparison.MeanWeightKg);
+            Assert.Contains("Summer seasonal mean", comparison.SexScope);
+        }
+
+        [Fact]
         public void RejectsConditionForDifferentAnimal()
         {
             var identity = new AnimalIdentity(AnimalId.NewId(), "horse", "thoroughbred", "farm",
