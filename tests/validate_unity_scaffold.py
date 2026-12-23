@@ -61,6 +61,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -121,6 +122,15 @@ assert "_refreshing" in avian_workbench
 assert "_avianProductionWorkbench.InitializePersistent" in bootstrap
 assert "SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "poultry.IsVisible" in selection_controller
+hatchery_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs").read_text(encoding="utf-8")
+assert "SqliteAvianMatingStore" in hatchery_workbench
+assert "ReadByFarmAsync" in hatchery_workbench
+assert "AssessFertility" in hatchery_workbench
+assert "StartIncubation" in hatchery_workbench
+assert "RecordCandling" in hatchery_workbench
+assert "GetLifecycleStatusAsync" in hatchery_workbench
+assert "_avianHatcheryWorkbench.InitializePersistent" in bootstrap
+assert "hatchery.IsVisible" in selection_controller
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
@@ -206,6 +216,7 @@ assert "0024_horse_training_staff_capacity.sql" in [path.name for path in source
 assert "0025_horse_training_recovery_observations.sql" in [path.name for path in source_migrations]
 assert "0026_avian_egg_clutch_lifecycle.sql" in [path.name for path in source_migrations]
 assert "0027_avian_laying_schedule_history.sql" in [path.name for path in source_migrations]
+assert "0028_avian_mating_history.sql" in [path.name for path in source_migrations]
 assert "0028_avian_mating_history.sql" in [path.name for path in source_migrations]
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").exists()
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
