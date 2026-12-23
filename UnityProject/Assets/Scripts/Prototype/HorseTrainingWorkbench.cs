@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class HorseTrainingWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private static readonly string[] DisciplineNames =
         {
             "Groundwork", "Flatwork", "Jumping", "Trail", "Endurance",
@@ -72,6 +73,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _farmId = farmId.Trim();
@@ -373,6 +375,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordSession()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy) return;
             _busy = true;
             try
@@ -430,6 +433,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void HireAndAssignTrainer()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy) return;
             _busy = true;
             try
