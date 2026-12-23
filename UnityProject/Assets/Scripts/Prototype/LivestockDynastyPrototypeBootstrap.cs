@@ -232,6 +232,10 @@ namespace LivestockDynasty.UnityPrototype
                 WorldClockSnapshot savedClock = await _databaseBootstrap.WorldClockStore.LoadAsync();
                 if (savedClock != null)
                     _clock = savedClock.Restore(30.0);
+                else
+                    // The first prototype farm starts with mature 180-day starter layers.
+                    // This is a vertical-slice scenario setup, not a universal flock-age rule.
+                    _clock = new WorldClock(new SimulationTime(180 * 24), 30.0, 1.0);
 
                 var financeHistory = await _databaseBootstrap.FinanceStore.ReadAsync(
                     UnityFarmDatabaseBootstrap.PlayerFarmId);
