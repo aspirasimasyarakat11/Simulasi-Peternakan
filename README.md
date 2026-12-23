@@ -4,7 +4,7 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 
 ## Verified repository snapshot
 
-- Latest verified GitHub Actions run: [ #51244778015](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51243717534) (23 December 2026), validating the merged growth, laying, and breeding age-safety fixes.
+- Latest verified GitHub Actions run: [#51244778015](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015) (23 December 2026), validating the merged growth, laying, and breeding age-safety fixes.
 - Release build: passed; Unity-compatible persistence target built successfully.
 - Automated tests: **293 passed, 0 failed, 0 skipped**.
 - SQLite schema and Unity scaffold static validators passed.
