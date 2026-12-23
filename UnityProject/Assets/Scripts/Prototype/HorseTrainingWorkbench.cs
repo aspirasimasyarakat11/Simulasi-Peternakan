@@ -247,7 +247,9 @@ namespace LivestockDynasty.UnityPrototype
             {
                 var currentLoad = _workloadTrend.CurrentPeriod;
                 GUILayout.Space(6);
-                GUILayout.Label("TRAINING VOLUME  |  LAST 7 IN-GAME DAYS");
+                GUILayout.Label(_workloadTrend.HasFullCurrentPeriod
+                    ? "TRAINING VOLUME  |  LAST 7 IN-GAME DAYS"
+                    : "TRAINING VOLUME  |  SINCE FARM START (PARTIAL WINDOW)");
                 GUILayout.Label(currentLoad.SessionCount + " sessions  |  " +
                     currentLoad.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min  |  " +
                     currentLoad.RecordedDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) + " km");
