@@ -31,6 +31,7 @@ namespace LivestockDynasty.Tests
             var trend = new HorseTrainingWorkloadTrendAssessmentEngine().Compare(
                 ledger, new SimulationTime(336));
 
+            Assert.True(trend.HasFullCurrentPeriod);
             Assert.True(trend.HasFullPreviousPeriod);
             Assert.Equal(168, trend.PeriodHours);
             Assert.Equal(2, trend.CurrentPeriod.SessionCount);
@@ -56,6 +57,7 @@ namespace LivestockDynasty.Tests
             var trend = new HorseTrainingWorkloadTrendAssessmentEngine().Compare(
                 ledger, new SimulationTime(200));
 
+            Assert.False(trend.HasFullCurrentPeriod);
             Assert.False(trend.HasFullPreviousPeriod);
             Assert.Equal(60, trend.CurrentPeriod.TotalMinutes);
             Assert.Equal(0, trend.PreviousPeriod.SessionCount);
@@ -75,6 +77,7 @@ namespace LivestockDynasty.Tests
             var trend = new HorseTrainingWorkloadTrendAssessmentEngine().Compare(
                 ledger, new SimulationTime(336));
 
+            Assert.True(trend.HasFullCurrentPeriod);
             Assert.True(trend.HasFullPreviousPeriod);
             Assert.Equal(60, trend.TotalMinutesChange.Value);
             Assert.Null(trend.TotalMinutesChangePercent);
@@ -92,6 +95,9 @@ namespace LivestockDynasty.Tests
                 engine.Compare(ledger, new SimulationTime(336), -1));
             Assert.Throws<ArgumentNullException>(() =>
                 engine.Compare(null, new SimulationTime(336)));
+            var zeroHourTrend = engine.Compare(ledger, new SimulationTime(0));
+            Assert.False(zeroHourTrend.HasFullCurrentPeriod);
+            Assert.Equal(0, zeroHourTrend.CurrentPeriod.SessionCount);
         }
     }
 }
