@@ -230,3 +230,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Add a connection registry and exclusive database-access lease beneath FarmPersistenceCoordinator.
 - Save/restore backup service now drains every open application connection and blocks new ones while the snapshot/restore transaction is performed.
 - Continue auditing workbench mutations so operations cannot queue stale writes before opening their SQLite connection.
+
+
+### Remaining Unity persistence mutation audit
+- The final uncovered runtime write was scene-animal identity registration during scene startup/restore.
+- Startup and ordinary registration now acquire mutation leases; restore-time registration requires the exact active exclusive lease.
+- Continue checking new workbench/write paths against the shared operation coordinator.
