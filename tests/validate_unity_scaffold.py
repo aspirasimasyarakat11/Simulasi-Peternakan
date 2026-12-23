@@ -463,3 +463,5 @@ assert 'target.EnableKeyword("_NORMALMAP")' in urp_builder
 assert "Cattle material is not using URP/Lit" in urp_builder
 assert "lost its base-colour texture" in urp_builder
 assert "lost its normal map" in urp_builder
+
+assert "ModelImporterMaterialImportMode.ImportStandard" in urp_builder
