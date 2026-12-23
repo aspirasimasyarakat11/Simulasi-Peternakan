@@ -522,6 +522,7 @@ namespace LivestockDynasty.UnityPrototype
                         prototypeId = actors[i].PrototypeId,
                         persistentAnimalId = actors[i].PersistentAnimalId,
                         birthTimeKnown = actors[i].BirthTimeKnown,
+                        initialSexCode = actors[i].InitialSex.HasValue ? actors[i].InitialSex.Value.ToString() : null,
                         position = actors[i].transform.position,
                         rotation = actors[i].transform.rotation,
                         needsAttention = actors[i].NeedsAttention
@@ -600,7 +601,8 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     GameObject restored = AnimalPlaceholderFactory.Create(
                         animal.species, animal.position, animal.prototypeId, animal.needsAttention,
-                        animal.persistentAnimalId, animal.birthTimeKnown);
+                        animal.persistentAnimalId, animal.birthTimeKnown,
+                        UnityPrototypeSaveService.ParseInitialSex(animal.initialSexCode));
                     restored.transform.rotation = animal.rotation;
                 }
 
