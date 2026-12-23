@@ -132,3 +132,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Pause periodic world-clock writes while the full farm save/restore transaction is active.
 - [x] Reset the periodic clock-save accumulator after a completed save or restore so an immediate autosave cannot overwrite the just-restored clock.
 - [ ] Verify repeated button presses and interrupted save/restore behavior in Unity Editor Play Mode.
+
+
+### Exclusive SQLite restore coordination
+- `SqliteDatabase` tracks every application-owned connection opened through its connection factory and keeps the registration until the connection closes.
+- Restore requests an exclusive lease: new connections wait, existing connections drain, and only the restore path can open the replacement destination while the lease is held. The lease is released even when restore fails.
+- This moves the safety boundary below the Unity workbenches, so pending reads and writes using the shared database factory cannot overlap database replacement. Direct external connections that bypass `SqliteDatabase` remain outside this coordination contract.
+- Integration coverage verifies that restore remains blocked while an application connection is held and then restores the saved generation after that connection closes. Unity Editor interruption and platform-specific SQLite runtime tests remain pending.
