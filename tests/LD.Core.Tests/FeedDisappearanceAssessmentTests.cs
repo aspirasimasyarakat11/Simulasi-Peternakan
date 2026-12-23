@@ -33,6 +33,34 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void UsesAnimalTimeAndRationFromImmutableOfferedFeedEvent()
+        {
+            var inventory = new FeedInventory();
+            var hay = new FeedIngredient("hay", 0.9, 8, 100, 250, 5, 3, 2m);
+            inventory.Receive("hay", 2);
+            var finance = new FarmFinanceLedger("IDR", 100, new SimulationTime(0));
+            var offeredEvent = new IndividualFeedConsumptionService().RecordFeeding(
+                "animal-event", new SimulationTime(48),
+                new[] { new RationLine(hay, 2) }, inventory, finance, "feed-event-48");
+
+            var result = new FeedDisappearanceAssessmentEngine().Assess(offeredEvent,
+                new[] { new FeedDisappearanceMeasurement(0, 0.5, 0.25, true) });
+
+            Assert.Equal("animal-event", result.AnimalId);
+            Assert.Equal(new SimulationTime(48), result.RecordedAt);
+            Assert.Equal(2, result.TotalOfferedKgAsFed, 6);
+            Assert.Equal(1.25, result.TotalApparentDisappearanceKgAsFed, 6);
+        }
+
+        [Fact]
+        public void RejectsNullOfferedFeedEvent()
+        {
+            Assert.Throws<ArgumentNullException>(() =>
+                new FeedDisappearanceAssessmentEngine().Assess(null,
+                    new[] { new FeedDisappearanceMeasurement(0, 0, 0, true) }));
+        }
+
+        [Fact]
         public void IncompleteLossAccountingCannotBePresentedAsAnIntakeProxy()
         {
             var ration = new[] { new RationLine(new FeedIngredient("grain", 0.88, 12, 140, 80, 2, 4, 4m), 1) };
