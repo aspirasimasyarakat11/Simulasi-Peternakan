@@ -22,9 +22,9 @@ namespace LivestockDynasty.UnityPrototype.Editor
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
         {
-            var lod0Asset = LoadModel(Lod0Path);
-            var lod1Asset = LoadModel(Lod1Path);
-            var lod2Asset = LoadModel(Lod2Path);
+            var lod0Asset = LoadModel(Lod0Path, true);
+            var lod1Asset = LoadModel(Lod1Path, false);
+            var lod2Asset = LoadModel(Lod2Path, false);
             ValidateHeroAnimations(Lod0Path);
 
             GameObject root = new GameObject("LD_cattle_dairy_unassigned");
@@ -78,15 +78,29 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
-        private static GameObject LoadModel(string path)
+        private static GameObject LoadModel(string path, bool importAnimations)
         {
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (importer == null)
+                throw new InvalidOperationException("Missing imported cattle FBX: " + path +
+                    ". Run the Blender ingestion script first.");
+
+            bool changed = importer.animationType != ModelImporterAnimationType.Generic ||
+                importer.importAnimation != importAnimations ||
+                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel;
+            if (changed)
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importAnimation = importAnimations;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.SaveAndReimport();
+            }
+
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (model == null)
-                throw new InvalidOperationException("Missing imported cattle model: " + path +
-                    ". Run the Blender ingestion script first.");
+                throw new InvalidOperationException("Unity could not load imported cattle model: " + path);
             return model;
         }
-
         private static void ValidateHeroAnimations(string path)
         {
             var clips = AssetDatabase.LoadAllAssetsAtPath(path)
