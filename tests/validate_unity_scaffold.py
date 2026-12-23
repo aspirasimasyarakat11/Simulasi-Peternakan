@@ -36,6 +36,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeCameraController.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -55,5 +56,15 @@ assert "KeyCode.Escape" in selection_controller
 assert "ClearSelection();" in selection_controller
 assert "Close inspection" in selection_controller
 
-print("Unity scaffold validation passed: Unity 6 project metadata, local core/species packages, assembly definitions, and prototype scene scripts.")
+save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
+bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
+assert "CurrentSchemaVersion" in save_service
+assert "File.Replace(temporary, destination, null)" in save_service
+assert "File.Move(temporary, destination)" in save_service
+assert "SaveCurrentFarm()" in bootstrap and "LoadSavedFarm()" in bootstrap
+assert "prototypeId = actors[i].PrototypeId" in bootstrap
+assert "needsAttention = actors[i].NeedsAttention" in bootstrap
+assert "Feed inventory and transaction history start fresh" in bootstrap
+
+print("Unity scaffold validation passed: Unity 6 metadata, local packages, animal inspection, and prototype save/load wiring.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
