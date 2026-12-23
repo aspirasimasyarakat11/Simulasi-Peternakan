@@ -65,14 +65,14 @@ namespace LivestockDynasty.Tests
             var hen = Hen(4);
             var records = new[]
             {
-                Egg(hen.Id, -24),
                 Egg(hen.Id, 0),
                 Egg(hen.Id, 24),
-                Egg(hen.Id, 48)
+                Egg(hen.Id, 48),
+                Egg(hen.Id, 72)
             };
             var result = new KubHenDayProductionAssessmentEngine().Assess(
-                new[] { hen }, records, 2, new SimulationTime(0),
-                new SimulationTime(48), ChickenBiologyProfileFactory.Create());
+                new[] { hen }, records, 2, new SimulationTime(24),
+                new SimulationTime(72), ChickenBiologyProfileFactory.Create());
 
             Assert.Equal(2, result.EggsProduced);
             Assert.Equal(100, result.ActualHenDayPercent);
