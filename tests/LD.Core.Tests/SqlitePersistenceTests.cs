@@ -77,8 +77,10 @@ namespace LivestockDynasty.Tests
                 var avianEggMigration = new SqliteMigration("0026_avian_egg_clutch_lifecycle", avianEggSchema);
                 var avianLayingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0027_avian_laying_schedule_history.sql"));
                 var avianLayingMigration = new SqliteMigration("0027_avian_laying_schedule_history", avianLayingSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration, avianLayingMigration };
-                Assert.Equal(27, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var avianMatingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0028_avian_mating_history.sql"));
+                var avianMatingMigration = new SqliteMigration("0028_avian_mating_history", avianMatingSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration, avianLayingMigration, avianMatingMigration };
+                Assert.Equal(28, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -126,6 +128,17 @@ namespace LivestockDynasty.Tests
                 await animals.AddAsync(hen);
                 await animals.AddAsync(rooster);
                 await animals.AddAsync(chick);
+                var matingStore = new SqliteAvianMatingStore(database);
+                var mating = new AvianMatingRecord(hen, AnimalLifecycleStatus.Alive,
+                    rooster, AnimalLifecycleStatus.Alive, new SimulationTime(4990));
+                await matingStore.AppendAsync("farm-test", mating);
+                var damMatingHistory = await matingStore.ReadByDamAsync("farm-test", hen.Id);
+                Assert.Single(damMatingHistory);
+                Assert.Equal(mating.MatingId, damMatingHistory[0].MatingId);
+                Assert.Equal(rooster.Id, damMatingHistory[0].SireId);
+                Assert.Single(await matingStore.ReadBySireAsync("farm-test", rooster.Id));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    matingStore.AppendAsync("farm-other", mating));
 
                 var eventStore = new SqliteEventStore(database);
                 var first = new DomainEventEnvelope(Guid.NewGuid(), "AnimalRegistered", 1, "Animal",
@@ -1032,6 +1045,10 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, restoredLayingSchedule.Schedule.AttemptsSkipped);
                 Assert.Equal(3, (await new SqliteAvianLayingScheduleStore(restoredDatabase)
                     .ReadAttemptsAsync("farm-test", hen.Id)).Count);
+                var restoredMatingHistory = await new SqliteAvianMatingStore(restoredDatabase)
+                    .ReadByDamAsync("farm-test", hen.Id);
+                Assert.Single(restoredMatingHistory);
+                Assert.Equal(mating.MatingId, restoredMatingHistory[0].MatingId);
                 var restoredEggProduction = await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(hen.Id);
                 Assert.Single(restoredEggProduction);
