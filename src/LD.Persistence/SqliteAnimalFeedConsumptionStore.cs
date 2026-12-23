@@ -54,15 +54,15 @@ namespace LivestockDynasty.Persistence
                 insertLine.Transaction = (SqliteTransaction)transaction;
                 insertLine.CommandText = @"INSERT INTO animal_feed_consumption_lines
                     (feeding_event_id, line_number, ingredient_id, quantity_kg_as_fed,
-                     dry_matter_fraction, crude_protein_percent_dm, energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
+                     dry_matter_fraction, crude_protein_grams_per_kg_dm, metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
                     VALUES ($event, $number, $ingredient, $quantity, $dm, $protein, $energy, $cost)";
                 insertLine.Parameters.AddWithValue("$event", eventId);
                 insertLine.Parameters.AddWithValue("$number", i);
                 insertLine.Parameters.AddWithValue("$ingredient", line.Ingredient.IngredientId);
                 insertLine.Parameters.AddWithValue("$quantity", line.QuantityKgAsFed);
                 insertLine.Parameters.AddWithValue("$dm", line.Ingredient.DryMatterFraction);
-                insertLine.Parameters.AddWithValue("$protein", line.Ingredient.CrudeProteinPercentDryMatter);
-                insertLine.Parameters.AddWithValue("$energy", line.Ingredient.EnergyMjPerKgDryMatter);
+                insertLine.Parameters.AddWithValue("$protein", line.Ingredient.CrudeProteinGramsPerKgDm);
+                insertLine.Parameters.AddWithValue("$energy", line.Ingredient.MetabolizableEnergyMjPerKgDm);
                 insertLine.Parameters.AddWithValue("$cost", line.Ingredient.CostPerKgAsFed.ToString(CultureInfo.InvariantCulture));
                 await insertLine.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
