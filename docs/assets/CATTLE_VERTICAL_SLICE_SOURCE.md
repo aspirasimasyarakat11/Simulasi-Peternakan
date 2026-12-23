@@ -1,0 +1,26 @@
+# Cattle vertical-slice source asset
+
+The first cattle pipeline asset is registered as **Dairy Cow — source breed unassigned**.
+
+- Source: https://tevy.dev/models/dairy-cow
+- Pinned version: v2
+- License: CC0 1.0
+- Published asset facts: LOD0 24,480 triangles, LOD1 7,000, LOD2 900; idle, graze, trot and walk animations.
+- The source describes a black-and-white dairy cow, polled variant, udder, dewlap and short hair. It does not identify a registered breed.
+- Do not bind it to Holstein, Bali, PO, Madura or another breed until an evidence-backed visual review supports the mapping.
+
+## Import
+
+Install Blender 4.x, then run from the repository root:
+
+```bash
+blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .
+```
+
+The script downloads pinned GLB files, validates the GLB header, checks that all three LODs have matching armature bone names and animation action sets, exports FBX files to Unity's Art/Cattle/Imported folder, and writes a SHA-256/source report under tools/blender/generated.
+
+The script deliberately fails rather than silently accepting mismatched LOD skeletons or animation sets. The generated FBX files and report are local build artifacts; they are not committed to the repository by this source-only change.
+
+## Acceptance status
+
+Registered source asset and reproducible Blender ingestion script are present. No Blender execution, Unity Editor import, prefab creation, in-game animation, or visual review is claimed complete yet.
