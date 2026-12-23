@@ -826,6 +826,35 @@ namespace LivestockDynasty.Tests
                     eggEvents.Select(item => item.EventCode).ToArray());
                 Assert.Equal(5, eggEvents.Count);
 
+                var hatcheryClutch = new AvianEggClutch(Guid.NewGuid(), hen.Id,
+                    "chicken", new SimulationTime(2000));
+                await avianEggStore.CreateClutchAsync("farm-test", hatcheryClutch);
+                var hatcheryEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(2001));
+                hatcheryClutch.AddEgg(hatcheryEgg);
+                await avianEggStore.AppendEggAsync("farm-test", hatcheryClutch.ClutchId, hatcheryEgg);
+                hatcheryEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatcheryEgg, new SimulationTime(2002));
+                hatcheryEgg.BeginIncubation(new SimulationTime(2003), 21 * 24);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatcheryEgg, new SimulationTime(2003));
+                hatcheryEgg.RecordCandling(new SimulationTime(2100), true);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatcheryEgg, new SimulationTime(2100));
+                var hatchling = new AnimalIdentity(AnimalId.NewId(), "chicken", "layer-test",
+                    "farm-test", AnimalSex.Unknown, new SimulationTime(2507),
+                    damId: hen.Id, sireId: rooster.Id);
+                hatcheryEgg.Hatch(new SimulationTime(2507), hatchling.Id);
+                await avianEggStore.HatchWithHatchlingAsync("farm-test", hatcheryEgg,
+                    hatchling, new SimulationTime(2507));
+                var persistedHatchling = await animals.GetAsync(hatchling.Id);
+                Assert.NotNull(persistedHatchling);
+                Assert.Equal(hen.Id, persistedHatchling.DamId.Value);
+                Assert.Equal(rooster.Id, persistedHatchling.SireId.Value);
+                Assert.True(persistedHatchling.BirthTimeKnown);
+                var persistedHatcheryClutch = await avianEggStore.ReadClutchAsync(hatcheryClutch.ClutchId);
+                Assert.Equal(AvianEggStatus.Hatched, persistedHatcheryClutch.Eggs.Single().Status);
+                Assert.Equal(hatchling.Id, persistedHatcheryClutch.Eggs.Single().HatchlingId.Value);
+                var farmClutches = await avianEggStore.ReadClutchesByFarmAsync("farm-test");
+                Assert.Contains(farmClutches, item => item.ClutchId == hatcheryClutch.ClutchId);
+
                 var layingProfile = new AvianLayingProfile("chicken", 150, 24,
                     2.0, 4.0, 70, 70, 40, 1000);
                 var layingSchedule = new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000));
