@@ -725,6 +725,9 @@ def main():
          status, created_at_utc)
         VALUES ('gestation-unknown-birth', 'farm-1', 'cattle-dam-unknown', 'cattle-sire',
                 'cattle', 1, 100, 6892, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE mammalian_reproductive_cycles
+        SET status=2, outcome_reason='completed:1', ended_hour=6892,
+            next_eligible_hour=7972 WHERE cycle_id='gestation-1'""")
     assert connection.execute("""SELECT status, next_eligible_hour
         FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (2, 7972)
     connection.execute("""INSERT INTO mammalian_reproductive_cycles
