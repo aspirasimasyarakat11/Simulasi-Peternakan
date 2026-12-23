@@ -69,6 +69,29 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task<IReadOnlyList<AnimalFeedConsumptionLineSnapshot>> ReadRationLinesAsync(
+            string eventId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(eventId))
+                throw new ArgumentException("Feeding event ID is required.", nameof(eventId));
+
+            var results = new List<AnimalFeedConsumptionLineSnapshot>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT line_number, ingredient_id, quantity_kg_as_fed,
+                dry_matter_fraction, crude_protein_grams_per_kg_dm,
+                metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal
+                FROM animal_feed_consumption_lines
+                WHERE feeding_event_id = $event ORDER BY line_number";
+            command.Parameters.AddWithValue("$event", eventId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(new AnimalFeedConsumptionLineSnapshot(reader.GetInt32(0), reader.GetString(1),
+                    reader.GetDouble(2), reader.GetDouble(3), reader.GetDouble(4), reader.GetDouble(5),
+                    decimal.Parse(reader.GetString(6), CultureInfo.InvariantCulture)));
+            return results.AsReadOnly();
+        }
+
         public async Task<IReadOnlyList<AnimalFeedConsumptionSummary>> ReadByAnimalAsync(
             string animalId, CancellationToken cancellationToken = default)
         {
