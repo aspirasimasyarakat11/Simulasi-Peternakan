@@ -283,23 +283,26 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void FeedAnimal()
         {
-            if (string.IsNullOrWhiteSpace(_animalId) || _ration.Count == 0)
+            string targetAnimalId = string.IsNullOrWhiteSpace(_animalId) ? "" : _animalId.Trim();
+            if (string.IsNullOrWhiteSpace(targetAnimalId) || _ration.Count == 0)
             {
                 _status = "Permanent Animal ID and at least one ration line are required.";
                 return;
             }
             try
             {
+                string recordedAnimalId;
                 if (_persistentMode)
                 {
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
-                    if (!AnimalId.TryParse(_animalId.Trim(), out var permanentId))
+                    if (!AnimalId.TryParse(targetAnimalId, out var permanentId))
                         throw new InvalidOperationException("Enter a valid permanent AnimalId from the inspection panel.");
                     if (_beforeSettlement != null)
                         await _beforeSettlement();
                     var result = await _settlementStore.RecordFeedingAsync(_farmId,
                         permanentId.ToString(), _currentTime, _ration, _currencyCode,
                         "unity-feed-" + Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow);
+                    recordedAnimalId = result.AnimalId;
                     _persistedBalance = result.FarmBalanceAfter;
                     await RefreshPersistentStateAsync();
                     _status = "Persisted feeding for " + result.AnimalId + ": " +
@@ -308,13 +311,14 @@ namespace LivestockDynasty.UnityPrototype
                 }
                 else
                 {
-                    var record = _feeding.RecordFeeding(_animalId.Trim(), _currentTime, _ration,
+                    var record = _feeding.RecordFeeding(targetAnimalId, _currentTime, _ration,
                         _inventory, _finance, "unity-feed-" + (++_eventNumber).ToString(CultureInfo.InvariantCulture));
+                    recordedAnimalId = record.AnimalId;
                     _status = "Fed " + record.AnimalId + ": " +
                         record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
                         " kg; booked Rp " + record.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
                 }
-                PublishFeedingRecorded(_animalId.Trim());
+                PublishFeedingRecorded(recordedAnimalId);
                 _ration.Clear();
             }
             catch (Exception exception)
