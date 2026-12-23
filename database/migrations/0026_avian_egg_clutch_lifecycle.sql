@@ -179,7 +179,9 @@ BEGIN
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM avian_eggs e
         WHERE e.egg_id = NEW.egg_id AND e.farm_id = NEW.farm_id
-    ) THEN RAISE(ABORT, 'avian egg event must match a persisted egg and farm') END;
+          AND e.status_code = NEW.new_status
+          AND e.last_event_hour = NEW.simulation_hour
+    ) THEN RAISE(ABORT, 'avian egg event must match the persisted egg state and event time') END;
     SELECT CASE WHEN NOT (
         (NEW.event_code = 'laid' AND NEW.previous_status IS NULL AND NEW.new_status = 0) OR
         (NEW.event_code = 'fertilized' AND NEW.previous_status = 0 AND NEW.new_status = 1) OR
