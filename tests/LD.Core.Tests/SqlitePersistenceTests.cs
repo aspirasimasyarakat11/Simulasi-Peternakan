@@ -462,9 +462,9 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(horse1.Id, persistedTraining[0].HorseId);
                 Assert.Equal(HorseTrainingDiscipline.Flatwork, persistedTraining[0].Discipline);
                 Assert.Equal(HorseTrainingIntensity.Moderate, persistedTraining[0].Intensity);
-                Assert.Equal(60, persistedTraining[0].DurationMinutes);
+                Assert.Equal(60d, persistedTraining[0].DurationMinutes);
                 Assert.Equal(3.2, persistedTraining[0].DistanceKm.Value);
-                Assert.Equal(124, persistedTraining[0].AverageHeartRateBpm.Value);
+                Assert.Equal(124d, persistedTraining[0].AverageHeartRateBpm.Value);
                 Assert.Equal("Evening flatwork", persistedTraining[0].Notes);
                 Assert.Single(await trainingStore.ReadByFarmAsync("farm-test"));
 
