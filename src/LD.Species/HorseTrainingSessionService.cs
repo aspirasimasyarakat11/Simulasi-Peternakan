@@ -131,8 +131,9 @@ namespace LivestockDynasty.Species
 
             long currentStartHour = Math.Max(0, currentTime.TotalHours - periodHours);
             var currentStart = new SimulationTime(currentStartHour);
-            var currentSummary = new HorseTrainingLoadAssessmentEngine()
-                .Summarize(ledger, currentStart, currentTime);
+            var currentSummary = currentTime.TotalHours > currentStartHour
+                ? new HorseTrainingLoadAssessmentEngine().Summarize(ledger, currentStart, currentTime)
+                : new HorseTrainingLoadSummary(Array.Empty<HorseTrainingSessionRecord>());
 
             bool hasFullPrevious = currentTime.TotalHours >= periodHours * 2;
             long previousStartHour = hasFullPrevious
