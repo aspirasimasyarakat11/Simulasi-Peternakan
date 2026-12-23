@@ -16,6 +16,7 @@ namespace LivestockDynasty.Persistence
         private int _activeMutations;
         private int _waitingExclusive;
         private bool _exclusive;
+        private Lease _activeExclusiveLease;
 
         public int ActiveMutationCount
         {
@@ -25,6 +26,17 @@ namespace LivestockDynasty.Persistence
         public bool IsExclusiveOperationActive
         {
             get { lock (_sync) return _exclusive; }
+        }
+
+        public bool IsActiveExclusiveLease(IDisposable lease)
+        {
+            lock (_sync)
+            {
+                return lease is Lease candidate &&
+                    ReferenceEquals(candidate._owner, this) &&
+                    candidate._exclusive &&
+                    ReferenceEquals(_activeExclusiveLease, candidate);
+            }
         }
 
         public async Task<IDisposable> EnterMutationAsync(CancellationToken cancellationToken = default)
@@ -61,7 +73,8 @@ namespace LivestockDynasty.Persistence
                         {
                             _waitingExclusive--;
                             _exclusive = true;
-                            return new Lease(this, true);
+                            _activeExclusiveLease = new Lease(this, true);
+                            return _activeExclusiveLease;
                         }
                         waitTask = _changed.Task;
                     }
@@ -97,13 +110,15 @@ namespace LivestockDynasty.Persistence
             await waitTask.ConfigureAwait(false);
         }
 
-        private void Exit(bool exclusive)
+        private void Exit(Lease lease)
         {
             lock (_sync)
             {
-                if (exclusive)
+                if (lease._exclusive)
                 {
-                    if (!_exclusive) throw new InvalidOperationException("No exclusive farm operation is active.");
+                    if (!_exclusive || !ReferenceEquals(_activeExclusiveLease, lease))
+                        throw new InvalidOperationException("The exclusive farm operation lease is not active.");
+                    _activeExclusiveLease = null;
                     _exclusive = false;
                 }
                 else
@@ -138,7 +153,8 @@ namespace LivestockDynasty.Persistence
 
             public void Dispose()
             {
-                Interlocked.Exchange(ref _owner, null)?.Exit(_exclusive);
+                var owner = Interlocked.Exchange(ref _owner, null);
+                owner?.Exit(this);
             }
         }
     }
