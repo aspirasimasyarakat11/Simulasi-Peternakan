@@ -36,3 +36,7 @@ The pinned Blender ingestion now records per-LOD material diagnostics: Principle
 
 
 The main-branch publisher independently rechecks the PBR diagnostics before copying FBX files and the generated manifest into the repository. This prevents a malformed or incomplete build artifact from being published even if the asset-build workflow's earlier validation is accidentally weakened.
+
+
+### Reproducible visual review render
+The Blender ingestion workflow now produces a neutral 1600×900 studio render of the textured LOD0 in its idle pose, with a ground plane, key/fill/rim lighting, and AgX colour management. The PNG is checked for size and safe path, included in the CI artifact, and published alongside the FBX files and provenance manifest as `docs/assets/generated/cattle_lod0_studio_preview.png`. This is a source-model preview, not yet a Unity in-game screenshot or visual acceptance sign-off.
