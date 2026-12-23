@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(51, catalog.Count);
+            Assert.Equal(52, catalog.Count)
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
@@ -24,7 +24,8 @@ namespace LivestockDynasty.Tests
                     Assert.False(string.IsNullOrWhiteSpace(breed.SourceTitle));
                     Assert.StartsWith("https://", breed.SourceUri);
                     Assert.True(breed.EvidenceGrade == BiologicalEvidenceGrade.GovernmentOrUniversity ||
-                        breed.EvidenceGrade == BiologicalEvidenceGrade.PeerReviewed);
+                        breed.EvidenceGrade == BiologicalEvidenceGrade.PeerReviewed ||
+                        breed.EvidenceGrade == BiologicalEvidenceGrade.IndustryReference);
                 }
             }
         }
@@ -52,6 +53,9 @@ namespace LivestockDynasty.Tests
             Assert.Contains("native-genetic-resource", bali.ProductionPurposes);
             Assert.True(catalog.TryGet("chicken", "kub-1", out var kub));
             Assert.Contains("dual-purpose", kub.ProductionPurposes);
+            Assert.True(catalog.TryGet("chicken", "ross-308", out var ross));
+            Assert.Contains("commercial-broiler-line", ross.ProductionPurposes);
+            Assert.Equal(BiologicalEvidenceGrade.IndustryReference, ross.EvidenceGrade);
             Assert.True(catalog.TryGet("goat", "peranakan-etawah", out var pe));
             Assert.Contains("dairy", pe.ProductionPurposes);
             Assert.True(catalog.TryGet("sheep", "garut", out var garut));
