@@ -15,7 +15,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 
 - A small 3D farm layout with a barn, paddocks, silo, troughs, trees and a free-fly camera.
 - Seven distinct species blockout meshes: cattle, chicken, goat, sheep, pig, duck and horse.
-- Click-to-inspect animal interaction with unique session-only prototype IDs and a care-check flag.
+- Click-to-inspect animal interaction with unique session-only prototype IDs, a visible ground selection marker, Escape/empty-ground deselection, and a care-check flag.
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
 - Temporary prototype buttons for pausing, advancing time, feeding, selling a milk lot and placing another barn.
 

@@ -46,5 +46,14 @@ assert "_nextPrototypeSequence++" in animal_factory
 assert '"-P"' in animal_factory
 assert '"-001"' not in animal_factory, "Prototype animal IDs must not be hard-coded per species."
 
+
+animal_actor = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+selection_controller = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+assert "SetSelected(bool selected)" in animal_actor
+assert "_selectionMarker.SetActive(selected)" in animal_actor
+assert "KeyCode.Escape" in selection_controller
+assert "ClearSelection();" in selection_controller
+assert "Close inspection" in selection_controller
+
 print("Unity scaffold validation passed: Unity 6 project metadata, local core/species packages, assembly definitions, and prototype scene scripts.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
