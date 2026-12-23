@@ -474,6 +474,57 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(trainingRecord.RecordId, restoredTrainingLedger.Records[0].RecordId);
                 Assert.Equal(trainingRecord.DurationMinutes, restoredTrainingLedger.Records[0].DurationMinutes);
 
+                var trainerStaffId = Guid.NewGuid();
+                var trainingAssignmentId = Guid.NewGuid();
+                await using (var staffSetup = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await staffSetup.OpenAsync();
+                    await using var insertTrainer = staffSetup.CreateCommand();
+                    insertTrainer.CommandText = @"INSERT INTO farm_staff_members
+                        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+                         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+                        VALUES ($staff, 'farm-test', 'Horse Trainer', 'trainer', 80, '100000',
+                                0, 1, NULL, 0, '2026-12-23T00:00:00Z')";
+                    insertTrainer.Parameters.AddWithValue("$staff", trainerStaffId.ToString("D"));
+                    await insertTrainer.ExecuteNonQueryAsync();
+
+                    await using var insertAssignment = staffSetup.CreateCommand();
+                    insertAssignment.CommandText = @"INSERT INTO farm_staff_assignments
+                        (assignment_id, staff_id, farm_id, building_instance_id, species_code,
+                         task_code, assigned_hour, ended_hour, last_updated_hour)
+                        VALUES ($assignment, $staff, 'farm-test', NULL, 'horse',
+                                'horse_training', 1700, NULL, 1700)";
+                    insertAssignment.Parameters.AddWithValue("$assignment", trainingAssignmentId.ToString("D"));
+                    insertAssignment.Parameters.AddWithValue("$staff", trainerStaffId.ToString("D"));
+                    await insertAssignment.ExecuteNonQueryAsync();
+                }
+
+                var assignedTrainingOne = HorseTrainingSessionRecord.Create(horse1.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Flatwork, HorseTrainingIntensity.Moderate,
+                    null, 124, trainerStaffId, "Trainer session one");
+                await trainingStore.AppendWithStaffAssignmentAsync("farm-test",
+                    assignedTrainingOne, trainingAssignmentId, 1.0);
+                var assignedTrainingTwo = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1702), new SimulationTime(1703),
+                    HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light,
+                    null, 118, trainerStaffId, "Trainer session two");
+                await trainingStore.AppendWithStaffAssignmentAsync("farm-test",
+                    assignedTrainingTwo, trainingAssignmentId, 1.0);
+                var overlappingTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Trail, HorseTrainingIntensity.Light,
+                    null, 110, trainerStaffId, "Overlapping session");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    trainingStore.AppendWithStaffAssignmentAsync("farm-test",
+                        overlappingTraining, trainingAssignmentId, 1.0));
+                var staffTrainingWork = await trainingStore.ReadStaffWorkByAssignmentAsync(trainingAssignmentId);
+                Assert.Equal(2, staffTrainingWork.Count);
+                Assert.Equal(1.15, staffTrainingWork[0].WorkUnits, 2);
+                Assert.Equal(1.0, staffTrainingWork[0].HoursUsed);
+                Assert.Equal(2.3, staffTrainingWork[0].WorkUnits + staffTrainingWork[1].WorkUnits, 2);
+                Assert.Equal(2.0, staffTrainingWork[0].HoursUsed + staffTrainingWork[1].HoursUsed);
+
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     trainingStore.AppendAsync("farm-other", trainingRecord));
                 var nonHorseTraining = HorseTrainingSessionRecord.Create(dam.Id,
