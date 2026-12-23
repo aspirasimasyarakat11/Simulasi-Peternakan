@@ -32,10 +32,10 @@ The SQLite store writes the current egg state. Database triggers append a corres
 ## Current limitations
 
 - Per-bird laying schedules and due-attempt catch-up are persisted by migration 0027.
-- The Unity prototype now exposes mating exposure recording, fertility assessment, individual incubation start, and candling through the Avian Hatchery Workbench. It does not yet register hatched chicks/ducklings from this screen.
+- The Unity prototype exposes mating exposure recording, fertility assessment, incubation start, candling, parent marker-genotype entry, and hatchling registration through the Avian Hatchery Workbench. Hatchling identity, parentage, inherited genotype loci, ownership, and the egg hatch event are committed in one SQLite transaction.
 - The persistence layer does not infer fertility, embryo viability, or hatch outcomes. Those are explicit player/system observations supplied to the domain lifecycle.
-- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema. Hatchling creation requires recorded genotypes for both parents and a future atomic persistence operation for the new animal, inherited genotype, and egg hatch event.
+- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema. The hatchery workbench currently blocks cross-breed hatchling registration until a dedicated crossbreed registry exists. Player-defined genetic marker loci are inherited but do not yet affect visible phenotype or production.
 
 ## Verification
 
-The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable mating/clutch/egg/event history, farm-wide egg listing, validated domain restoration, and backup/restore.
+The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable mating/clutch/egg/event history, farm-wide egg listing, validated domain restoration, atomic hatchling/genotype/egg persistence, and backup/restore.
