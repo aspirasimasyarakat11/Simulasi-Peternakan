@@ -201,3 +201,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Save-slot lifecycle operations
 - Save, restore, and delete all use the exclusive farm-operation coordinator.
 - Read-only slot listing remains available for UI/metadata inspection; destructive deletion waits for active farm mutations and other exclusive operations.
+
+
+### Rendering foundation: Unity 6 + URP
+- Add the Unity 6-compatible URP 17.0.3 package and an idempotent Editor setup path for renderer/pipeline assets and all quality levels.
+- Gate cattle prefab generation on URP being active for the current quality level.
+- Next: validate FBX material extraction/texture assignment in Unity, then inspect the cattle prefab under real URP lighting and shadows. Unity Editor execution remains an external verification gate.
