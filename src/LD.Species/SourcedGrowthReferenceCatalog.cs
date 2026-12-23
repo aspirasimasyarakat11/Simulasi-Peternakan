@@ -67,11 +67,6 @@ namespace LivestockDynasty.Species
             catalog.Add(GarutSheepGrowthReferenceFactory.Create());
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Male));
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Female));
-            catalog.Add(Ross308GrowthReferenceFactory.CreateAsHatched());
-            catalog.Add(PekinDuckGrowthReferenceFactory.CreateSpring());
-            catalog.Add(PekinDuckGrowthReferenceFactory.CreateSummer());
-            catalog.Add(PekinDuckGrowthReferenceFactory.CreateAutumn());
-            catalog.Add(PekinDuckGrowthReferenceFactory.CreateWinter());
             catalog.Add(BaliCattleGrowthProfileFactory.CreateRegionalReference("Bali"));
             catalog.Add(BaliCattleGrowthProfileFactory.CreateRegionalReference("NTT"));
             catalog.Add(BaliCattleGrowthProfileFactory.CreateRegionalReference("Sulawesi Selatan"));
