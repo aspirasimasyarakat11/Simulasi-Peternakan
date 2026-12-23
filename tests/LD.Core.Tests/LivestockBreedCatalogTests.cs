@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(50, catalog.Count);
+            Assert.Equal(51, catalog.Count);
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
@@ -86,6 +86,19 @@ namespace LivestockDynasty.Tests
             Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, ma.EvidenceGrade);
             Assert.Contains("Alabio sire", am.Notes);
             Assert.Contains("Mojosari sire", ma.Notes);
+        }
+
+
+        [Fact]
+        public void SaperaIsRegisteredAsDirectionSpecificDairyCrossbredLine()
+        {
+            var catalog = DefaultLivestockBreedCatalog.Create();
+            Assert.True(catalog.TryGet("goat", "sapera", out var sapera));
+            Assert.Contains("dairy", sapera.ProductionPurposes);
+            Assert.Contains("crossbred-line", sapera.ProductionPurposes);
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, sapera.EvidenceGrade);
+            Assert.Contains("Saanen sire", sapera.DisplayName);
+            Assert.Contains("PE dam", sapera.DisplayName);
         }
 
         [Fact]
