@@ -76,7 +76,7 @@ namespace LivestockDynasty.Tests
             Assert.Equal(4.318, reference.FindBenchmark(56).MeanWeightKg);
             Assert.Null(reference.FindBenchmark(57));
             Assert.Equal(BiologicalEvidenceGrade.IndustryReference, reference.EvidenceGrade);
-            Assert.Contains("not an individual", reference.PopulationScope.ToLowerInvariant());
+            Assert.Contains("not a local-breed target", reference.PopulationScope.ToLowerInvariant());
         }
 
         [Theory]
