@@ -69,6 +69,23 @@ namespace LivestockDynasty.UnityPrototype
             return false;
         }
 
+        public void OnFeedingRecorded(string animalId)
+        {
+            if (string.IsNullOrWhiteSpace(animalId)) return;
+            var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
+            foreach (var actor in actors)
+            {
+                if (actor != null && string.Equals(actor.PersistentAnimalId, animalId,
+                    System.StringComparison.OrdinalIgnoreCase))
+                {
+                    actor.SetPresentationActivity(AnimalPresentationActivity.Graze);
+                    if (_selected == actor)
+                        _message = "Feeding recorded. Showing feeding animation; simulation record is saved separately.";
+                    return;
+                }
+            }
+        }
+
         public void SelectAnimal(PrototypeAnimalActor actor)
         {
             if (actor == null) throw new System.ArgumentNullException(nameof(actor));

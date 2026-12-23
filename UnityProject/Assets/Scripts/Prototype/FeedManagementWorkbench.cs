@@ -49,11 +49,13 @@ namespace LivestockDynasty.UnityPrototype
         private string _rationQuantity = "1";
         private string _status = "Register feed composition from a real label or laboratory analysis.";
         private int _eventNumber;
+        private bool _feedingInProgress;
 
         public decimal Balance => _persistentMode ? _persistedBalance : (_finance == null ? 0m : _finance.Balance);
         public bool IsVisible => _visible;
         public bool IsPersistent => _persistentMode;
         public bool IsPersistentReady => _persistentReady;
+        public event Action<string> FeedingRecorded;
 
         public void Initialize(FarmFinanceLedger finance)
         {
@@ -140,8 +142,11 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label(line.Ingredient.IngredientId + "  |  " +
                     line.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
             if (GUILayout.Button("Clear ration")) _ration.Clear();
-            if (GUILayout.Button(_persistentMode ? "Feed animal — settle in SQLite" : "Feed animal and book prototype cost"))
+            GUI.enabled = !_feedingInProgress;
+            if (GUILayout.Button(_feedingInProgress ? "Recording feeding..." :
+                (_persistentMode ? "Feed animal — settle in SQLite" : "Feed animal and book prototype cost")))
                 FeedAnimal();
+            GUI.enabled = true;
 
             GUILayout.Space(7);
             GUILayout.Label("Stock on hand");
@@ -282,23 +287,31 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void FeedAnimal()
         {
-            if (string.IsNullOrWhiteSpace(_animalId) || _ration.Count == 0)
+            if (_feedingInProgress) return;
+            string targetAnimalId = string.IsNullOrWhiteSpace(_animalId) ? "" : _animalId.Trim();
+            RationLine[] rationSnapshot = _ration.ToArray();
+            SimulationTime feedingAt = _currentTime;
+            if (string.IsNullOrWhiteSpace(targetAnimalId) || rationSnapshot.Length == 0)
             {
                 _status = "Permanent Animal ID and at least one ration line are required.";
                 return;
             }
+
+            _feedingInProgress = true;
             try
             {
+                string recordedAnimalId;
                 if (_persistentMode)
                 {
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
-                    if (!AnimalId.TryParse(_animalId.Trim(), out var permanentId))
+                    if (!AnimalId.TryParse(targetAnimalId, out var permanentId))
                         throw new InvalidOperationException("Enter a valid permanent AnimalId from the inspection panel.");
                     if (_beforeSettlement != null)
                         await _beforeSettlement();
                     var result = await _settlementStore.RecordFeedingAsync(_farmId,
-                        permanentId.ToString(), _currentTime, _ration, _currencyCode,
+                        permanentId.ToString(), feedingAt, rationSnapshot, _currencyCode,
                         "unity-feed-" + Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow);
+                    recordedAnimalId = result.AnimalId;
                     _persistedBalance = result.FarmBalanceAfter;
                     await RefreshPersistentStateAsync();
                     _status = "Persisted feeding for " + result.AnimalId + ": " +
@@ -307,17 +320,37 @@ namespace LivestockDynasty.UnityPrototype
                 }
                 else
                 {
-                    var record = _feeding.RecordFeeding(_animalId.Trim(), _currentTime, _ration,
+                    var record = _feeding.RecordFeeding(targetAnimalId, feedingAt, rationSnapshot,
                         _inventory, _finance, "unity-feed-" + (++_eventNumber).ToString(CultureInfo.InvariantCulture));
+                    recordedAnimalId = record.AnimalId;
                     _status = "Fed " + record.AnimalId + ": " +
                         record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
                         " kg; booked Rp " + record.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
                 }
-                _ration.Clear();
+                PublishFeedingRecorded(recordedAnimalId);
+                foreach (var submittedLine in rationSnapshot)
+                    _ration.Remove(submittedLine);
             }
             catch (Exception exception)
             {
                 _status = "Feeding not recorded: " + exception.Message;
+            }
+            finally
+            {
+                _feedingInProgress = false;
+            }
+        }
+
+        private void PublishFeedingRecorded(string animalId)
+        {
+            try
+            {
+                FeedingRecorded?.Invoke(animalId);
+            }
+            catch (Exception exception)
+            {
+                // Presentation listeners must never turn a committed feeding record into a false failure.
+                Debug.LogWarning("Feeding was recorded, but a presentation listener failed: " + exception.Message);
             }
         }
 

@@ -49,6 +49,7 @@ namespace LivestockDynasty.UnityPrototype
             _feedWorkbench.Initialize(_finance);
             _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
             _selectionController = gameObject.AddComponent<PrototypeAnimalSelectionController>();
+            _feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded;
             BuildFarm();
             SpawnSpecies();
             InitializePersistentDatabaseAsync();

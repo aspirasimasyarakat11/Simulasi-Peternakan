@@ -150,3 +150,10 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 
 ## Completion standard
 No milestone is called finished solely because its design document exists. Each must have implemented source, tests where applicable, and documented limitations. Unity playability and production-ready 3D assets require separate verified builds and content reviews.
+
+
+### Presentation integration follow-up
+
+- [x] Connect successful feed-record events to the matching persistent animal's Graze animation state (presentation-only).
+- [ ] Verify the event-to-animation bridge in Unity Editor Play Mode with imported cattle assets.
+- [ ] Replace manual preview-only locomotion with authored, simulation-driven activity scheduling after domain activity events and movement/navigation are available.
