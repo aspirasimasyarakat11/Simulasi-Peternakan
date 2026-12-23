@@ -111,6 +111,17 @@ namespace LivestockDynasty.Persistence
             if (totalCost > currentBalance)
                 throw new InvalidOperationException("Insufficient farm funds for feeding cost.");
 
+            await using (var animalCheck = connection.CreateCommand())
+            {
+                animalCheck.Transaction = (SqliteTransaction)transaction;
+                animalCheck.CommandText = @"SELECT COUNT(*) FROM animals
+                    WHERE animal_id = $animal AND farm_id = $farm";
+                animalCheck.Parameters.AddWithValue("$animal", normalizedAnimal);
+                animalCheck.Parameters.AddWithValue("$farm", normalizedFarm);
+                if (Convert.ToInt32(await animalCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) != 1)
+                    throw new InvalidOperationException("Animal does not belong to the specified farm.");
+            }
+
             foreach (var item in required.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 await using var stockUpdate = connection.CreateCommand();
