@@ -301,6 +301,31 @@ namespace LivestockDynasty.Tests
                 Assert.Single(growthTrends);
                 Assert.Equal(1.5, growthTrends[0].AverageDailyGainKg, 6);
                 Assert.Equal(1.5 / 412.5 * 100, growthTrends[0].WeightChangePercent, 6);
+                var reportInventory = new FeedInventory();
+                reportInventory.Receive("alfalfa-hay", 2);
+                var reportFinance = new FarmFinanceLedger("IDR", 100m, new SimulationTime(0));
+                var reportFeedEvent = new IndividualFeedConsumptionService().RecordFeeding(
+                    damId.ToString(), new SimulationTime(1310),
+                    new[] { new RationLine(hay, 1) }, reportInventory, reportFinance,
+                    "feed-dam-report-1310");
+                await feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-report-1310",
+                    reportFeedEvent, DateTimeOffset.UtcNow);
+                var reportLossEvent = new FeedDisappearanceAssessmentEngine().Assess(reportFeedEvent,
+                    new[] { new FeedDisappearanceMeasurement(0, 0.1, 0.1, true) });
+                await disappearanceStore.SaveAsync("farm-test", "disappearance-dam-report-1312",
+                    reportLossEvent, DateTimeOffset.UtcNow);
+                var persistedReportService = new SqliteAnimalFeedingGrowthReportService(
+                    healthStore, feedingStore, disappearanceStore);
+                var persistedReport = await persistedReportService.BuildLatestAsync(dam, "farm-test");
+                Assert.Equal(1300, persistedReport.WindowStartHour);
+                Assert.Equal(1324, persistedReport.WindowEndHour);
+                Assert.Equal(1, persistedReport.FeedingEventCount);
+                Assert.Equal(1, persistedReport.TotalOfferedKgAsFed, 6);
+                Assert.Equal(1m, persistedReport.TotalOfferedFeedCost);
+                Assert.Equal(1, persistedReport.DisappearanceEventCount);
+                Assert.Equal(0.8, persistedReport.TotalApparentDisappearanceKgAsFed, 6);
+                Assert.Equal(1, persistedReport.FullyMeasuredDisappearanceEventCount);
+                Assert.Equal(1m / 1.5m, persistedReport.OfferedFeedCostPerObservedKgGain.Value, 6);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     healthStore.AppendConditionAsync("farm-test",
                         new AnimalConditionSnapshot(damId, new SimulationTime(1300), 413, 3.3, 93, 89, 10)));
@@ -670,7 +695,7 @@ namespace LivestockDynasty.Tests
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 var restoredFeedStore = new SqliteAnimalFeedConsumptionStore(restoredDatabase);
                 var restoredFeedHistory = await restoredFeedStore.ReadByAnimalAsync(damId.ToString());
-                Assert.Single(restoredFeedHistory);
+                Assert.Equal(2, restoredFeedHistory.Count);
                 var restoredRationLines = await restoredFeedStore.ReadRationLinesAsync(restoredFeedHistory[0].EventId);
                 Assert.Single(restoredRationLines);
                 Assert.Equal("alfalfa-hay", restoredRationLines[0].IngredientId);
