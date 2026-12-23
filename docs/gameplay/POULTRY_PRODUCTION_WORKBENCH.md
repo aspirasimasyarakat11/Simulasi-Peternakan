@@ -14,7 +14,7 @@ The workbench does not invent sensor readings. Its condition fields are explicit
 
 ## Starting prototype flock
 
-For a fresh prototype database, the starter chicken and duck are registered as female with known birth time at simulation hour zero. The new-farm prototype clock starts at day 181 so the poultry vertical slice can be exercised immediately. This is a deliberate demo scenario, not a universal husbandry recommendation. Existing saved poultry records with unknown sex or unknown birth time are not silently rewritten; a new eligible starter identity is created for the scene actor instead.
+For a fresh prototype database, the starter chicken and duck are registered as female with known birth time at simulation hour zero. The new-farm prototype clock starts at day 180 so the poultry vertical slice can be exercised immediately. This is a deliberate demo scenario, not a universal husbandry recommendation. Existing saved poultry records with unknown sex or unknown birth time are not silently rewritten; a new eligible starter identity is created for the scene actor instead.
 
 ## Profile assumptions
 
