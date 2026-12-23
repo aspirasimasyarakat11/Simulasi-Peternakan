@@ -3,6 +3,14 @@ using LivestockDynasty.Core;
 
 namespace LivestockDynasty.Species
 {
+    public enum GoatMilkingSession
+    {
+        Unspecified = 0,
+        Morning = 1,
+        Noon = 2,
+        Evening = 3
+    }
+
     /// <summary>Records measured milk from an individual female goat; yield is never fabricated.</summary>
     public sealed class GoatMilkRecordingService
     {
@@ -45,6 +53,21 @@ namespace LivestockDynasty.Species
 
             return RecordMeasuredMilk(goat, ledger, measuredAt, quantityLitres,
                 qualityScore, lotId, "goat_lactation_" + lactationNumber, notes);
+        }
+
+        public AnimalProductionRecord RecordMeasuredMilk(AnimalIdentity goat,
+            AnimalProductionLedger ledger, SimulationTime kiddingAt, SimulationTime measuredAt,
+            int lactationNumber, GoatMilkingSession session, double quantityLitres,
+            double qualityScore, string lotId, string notes = null)
+        {
+            if (!Enum.IsDefined(typeof(GoatMilkingSession), session))
+                throw new ArgumentOutOfRangeException(nameof(session));
+            if (lactationNumber < 1)
+                throw new ArgumentOutOfRangeException(nameof(lactationNumber));
+            return RecordMeasuredMilk(goat, ledger, kiddingAt, measuredAt, lactationNumber,
+                quantityLitres, qualityScore, lotId,
+                "goat_lactation_" + lactationNumber + "_" + session.ToString().ToLowerInvariant(),
+                notes ?? session.ToString().ToLowerInvariant());
         }
     }
 
