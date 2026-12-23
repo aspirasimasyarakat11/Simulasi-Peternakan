@@ -23,6 +23,7 @@ namespace LivestockDynasty.UnityPrototype
         private static readonly string[] IntensityNames = { "Light", "Moderate", "Heavy" };
 
         private SqliteHorseTrainingStore _trainingStore;
+        private SqliteHorseTrainingRecoveryStore _recoveryStore;
         private SqliteFarmStaffStore _staffStore;
         private SqliteFarmStaffAssignmentStore _assignmentStore;
         private PrototypeAnimalSelectionController _selection;
@@ -30,6 +31,8 @@ namespace LivestockDynasty.UnityPrototype
             new List<PersistedFarmStaffAssignment>();
         private readonly List<PersistedHorseTrainingSessionRecord> _recentRecords =
             new List<PersistedHorseTrainingSessionRecord>();
+        private readonly List<PersistedHorseTrainingRecoveryObservation> _recentRecoveryObservations =
+            new List<PersistedHorseTrainingRecoveryObservation>();
 
         private string _farmId;
         private SimulationTime _currentTime = new SimulationTime(0);
@@ -45,10 +48,17 @@ namespace LivestockDynasty.UnityPrototype
         private string _trainerName = "";
         private string _trainerSkill = "50";
         private string _trainerDailyWage = "";
+        private string _recoveryMinutes = "5";
+        private string _recoveryHeartRate = "";
+        private string _recoveryRespiration = "";
+        private string _recoveryProtocol = "standard_1_5_15";
+        private string _recoveryEnvironment = "";
+        private string _recoveryNotes = "";
         private Vector2 _scrollPosition;
         private int _disciplineIndex;
         private int _intensityIndex;
         private int _assignmentIndex;
+        private int _recoverySessionIndex;
         private string _status = "Select a horse to inspect its training record.";
 
         public bool IsVisible => _visible;
@@ -62,6 +72,7 @@ namespace LivestockDynasty.UnityPrototype
             _farmId = farmId.Trim();
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _trainingStore = new SqliteHorseTrainingStore(database);
+            _recoveryStore = new SqliteHorseTrainingRecoveryStore(database);
             _staffStore = new SqliteFarmStaffStore(database);
             _assignmentStore = new SqliteFarmStaffAssignmentStore(database);
             _ = RefreshAsync();
@@ -112,6 +123,7 @@ namespace LivestockDynasty.UnityPrototype
         {
             var selected = _selection == null ? null : _selection.SelectedAnimal;
             _recentRecords.Clear();
+            _recentRecoveryObservations.Clear();
             if (selected == null || selected.Species != "horse" ||
                 !AnimalId.TryParse(selected.PersistentAnimalId, out var horseId))
                 return;
@@ -120,6 +132,8 @@ namespace LivestockDynasty.UnityPrototype
             _recentRecords.AddRange((await _trainingStore.ReadByHorseAsync(horseId))
                 .OrderByDescending(item => item.StartedAt.TotalHours)
                 .Take(5));
+            _recoverySessionIndex = Math.Max(0, Math.Min(_recoverySessionIndex, Math.Max(0, _recentRecords.Count - 1)));
+            _recentRecoveryObservations.AddRange((await _recoveryStore.ReadByHorseAsync(horseId)).Take(12));
         }
 
         private void Update()
@@ -218,6 +232,56 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label(record.StartedAt.TotalHours + "–" + record.EndedAt.TotalHours +
                     "  |  " + record.Discipline + " / " + record.Intensity +
                     "  |  " + record.DurationMinutes.ToString("0", CultureInfo.InvariantCulture) + " min");
+
+            GUILayout.Space(8);
+            GUILayout.Label("POST-SESSION RECOVERY OBSERVATIONS");
+            GUILayout.Label("Measured values only. Compare the same protocol and minute mark after similar exercise; no diagnosis is inferred.");
+            if (_recentRecords.Count > 0)
+            {
+                var recoverySessionNames = _recentRecords.Select(item =>
+                    item.StartedAt.TotalHours + "–" + item.EndedAt.TotalHours + " | " +
+                    item.Discipline + " | " + item.Intensity).ToArray();
+                _recoverySessionIndex = GUILayout.SelectionGrid(_recoverySessionIndex,
+                    recoverySessionNames, 1);
+                _recoveryMinutes = LabeledField("Minutes after session", _recoveryMinutes);
+                _recoveryHeartRate = LabeledField("Recovery HR bpm", _recoveryHeartRate);
+                _recoveryRespiration = LabeledField("Recovery breaths/min", _recoveryRespiration);
+                _recoveryProtocol = LabeledField("Protocol tag", _recoveryProtocol);
+                _recoveryEnvironment = LabeledField("Environment", _recoveryEnvironment);
+                _recoveryNotes = LabeledField("Observation notes", _recoveryNotes);
+                if (GUILayout.Button("Save recovery observation"))
+                    RecordRecoveryObservation();
+
+                if (int.TryParse(_recoveryMinutes, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out int compareMinute))
+                {
+                    var selectedRecoverySession = _recentRecords[_recoverySessionIndex];
+                    var comparable = _recentRecoveryObservations
+                        .Where(item => item.ProtocolCode == _recoveryProtocol &&
+                            item.MinutesAfterEnd == compareMinute && item.HeartRateBpm.HasValue)
+                        .OrderBy(item => item.SessionEndedAt.TotalHours).ToArray();
+                    if (comparable.Length >= 2)
+                    {
+                        double first = comparable[0].HeartRateBpm.Value;
+                        double latest = comparable[comparable.Length - 1].HeartRateBpm.Value;
+                        GUILayout.Label("Same protocol / minute mark: " +
+                            first.ToString("0.0", CultureInfo.InvariantCulture) + " → " +
+                            latest.ToString("0.0", CultureInfo.InvariantCulture) + " bpm (Δ " +
+                            (latest - first).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + ")");
+                    }
+                }
+            }
+            else
+            {
+                GUILayout.Label("Record a training session before adding recovery measurements.");
+            }
+            foreach (var observation in _recentRecoveryObservations.Take(5))
+                GUILayout.Label(observation.SessionEndedAt.TotalHours + "h +" +
+                    observation.MinutesAfterEnd + "m | " + observation.ProtocolCode +
+                    " | HR " + (observation.HeartRateBpm.HasValue
+                        ? observation.HeartRateBpm.Value.ToString("0", CultureInfo.InvariantCulture) : "—") +
+                    " | RR " + (observation.RespirationRateBpm.HasValue
+                        ? observation.RespirationRateBpm.Value.ToString("0", CultureInfo.InvariantCulture) : "—"));
             GUILayout.Label(_status, GUI.skin.textArea);
             if (GUILayout.Button("Close training workbench")) _visible = false;
             GUILayout.EndScrollView();
