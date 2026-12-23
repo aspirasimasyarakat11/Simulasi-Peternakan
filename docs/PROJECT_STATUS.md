@@ -162,3 +162,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Save and restore acquire exclusive farm-operation leases.
 - [x] Delete now acquires the same exclusive lease, so it cannot race an active mutation, save snapshot, or restore.
 - [x] Caller-held snapshot APIs validate the exact active lease; foreign and expired leases are rejected by integration tests.
+
+
+### Unity 6 rendering foundation (2026-12-23)
+- [x] Pin Universal Render Pipeline 17.0.3 for the Unity 6000.0.0f1 project.
+- [x] Add an idempotent Editor setup path that creates a dedicated Universal Renderer Data asset and URP Pipeline asset, assigns the pipeline globally, and applies it across all quality levels.
+- [x] Make cattle prefab validation reject a non-URP active quality configuration.
+- Unity Editor package resolution, asset creation, render-pipeline activation, and Play Mode visual validation remain pending because no licensed Editor run has been executed.
