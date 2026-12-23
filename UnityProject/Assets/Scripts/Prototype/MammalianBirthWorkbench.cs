@@ -15,6 +15,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class MammalianBirthWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private static readonly string[] SexLabels = { "Female", "Male" };
 
         private SqliteReproductiveCycleStore _cycles;
@@ -51,6 +52,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _farmId = farmId.Trim();
@@ -262,6 +264,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void Deliver()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || _dueCycles.Length == 0) return;
             _busy = true;
             try
