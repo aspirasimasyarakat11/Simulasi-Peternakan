@@ -54,8 +54,10 @@ namespace LivestockDynasty.Tests
             Assert.False(plan.HasSufficientStock);
             Assert.False(plan.IsExecutable);
             Assert.Equal(2, plan.StockShortfalls.Count);
-            Assert.Equal(1, plan.StockShortfalls[0].MissingKgAsFed, 6);
-            Assert.Equal(0.75, plan.StockShortfalls[1].MissingKgAsFed, 6);
+            Assert.Equal("grain", plan.StockShortfalls[0].IngredientId);
+            Assert.Equal(0.75, plan.StockShortfalls[0].MissingKgAsFed, 6);
+            Assert.Equal("hay", plan.StockShortfalls[1].IngredientId);
+            Assert.Equal(1, plan.StockShortfalls[1].MissingKgAsFed, 6);
             Assert.Equal(1, inventory.GetAvailable("hay"), 6);
             Assert.Equal(0.25, inventory.GetAvailable("grain"), 6);
         }
