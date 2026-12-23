@@ -18,7 +18,7 @@ namespace LivestockDynasty.Tests
             var ledger = new HorseTrainingLedger(horse.Id);
             var trainerId = Guid.NewGuid();
             var record = new HorseTrainingSessionService().Record(horse, ledger,
-                new SimulationTime(10), new SimulationTime(70),
+                new SimulationTime(10), new SimulationTime(11),
                 HorseTrainingDiscipline.Flatwork, HorseTrainingIntensity.Moderate,
                 5.5, 128, trainerId, "Morning schooling");
 
@@ -36,28 +36,28 @@ namespace LivestockDynasty.Tests
             var horse = Horse();
             var ledger = new HorseTrainingLedger(horse.Id);
             var service = new HorseTrainingSessionService();
-            service.Record(horse, ledger, new SimulationTime(0), new SimulationTime(60),
+            service.Record(horse, ledger, new SimulationTime(0), new SimulationTime(1),
                 HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light);
-            service.Record(horse, ledger, new SimulationTime(100), new SimulationTime(145),
+            service.Record(horse, ledger, new SimulationTime(2), new SimulationTime(3),
                 HorseTrainingDiscipline.Jumping, HorseTrainingIntensity.Moderate,
                 5, 120);
-            service.Record(horse, ledger, new SimulationTime(200), new SimulationTime(290),
+            service.Record(horse, ledger, new SimulationTime(4), new SimulationTime(6),
                 HorseTrainingDiscipline.Endurance, HorseTrainingIntensity.Heavy,
                 12, 150);
-            service.Record(horse, ledger, new SimulationTime(400), new SimulationTime(460),
+            service.Record(horse, ledger, new SimulationTime(10), new SimulationTime(11),
                 HorseTrainingDiscipline.Trail, HorseTrainingIntensity.Light);
 
             var summary = new HorseTrainingLoadAssessmentEngine().Summarize(
-                ledger, new SimulationTime(0), new SimulationTime(300));
+                ledger, new SimulationTime(0), new SimulationTime(8));
 
             Assert.Equal(3, summary.SessionCount);
-            Assert.Equal(195, summary.TotalMinutes);
+            Assert.Equal(240, summary.TotalMinutes);
             Assert.Equal(60, summary.LightMinutes);
-            Assert.Equal(45, summary.ModerateMinutes);
-            Assert.Equal(90, summary.HeavyMinutes);
+            Assert.Equal(60, summary.ModerateMinutes);
+            Assert.Equal(120, summary.HeavyMinutes);
             Assert.Equal(17, summary.RecordedDistanceKm);
             Assert.Equal(2, summary.DistanceSessionCount);
-            Assert.Equal(140, summary.DurationWeightedAverageHeartRateBpm);
+            Assert.Equal(140, summary.DurationWeightedAverageHeartRateBpm.Value);
         }
 
         [Fact]
