@@ -100,7 +100,8 @@ namespace LivestockDynasty.Persistence
                       AND a.task_code = 'horse_training'
                       AND a.ended_hour IS NULL
                       AND s.is_active = 1
-                      AND (a.species_code IS NULL OR a.species_code = 'horse')";
+                      AND (a.species_code IS NULL OR a.species_code = 'horse')
+                      AND a.building_instance_id IS NULL";
                 assignmentCommand.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
                 assignmentCommand.Parameters.AddWithValue("$farm", farmId.Trim());
 
@@ -127,8 +128,9 @@ namespace LivestockDynasty.Persistence
                 await using var usedHoursCommand = connection.CreateCommand();
                 usedHoursCommand.Transaction = (SqliteTransaction)transaction;
                 usedHoursCommand.CommandText = @"SELECT COALESCE(SUM(hours_used), 0)
-                    FROM farm_staff_horse_training_work WHERE assignment_id = $assignment";
+                    FROM farm_staff_horse_training_work WHERE assignment_id = $assignment AND simulation_hour <= $currentHour";
                 usedHoursCommand.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
+                usedHoursCommand.Parameters.AddWithValue("$currentHour", record.EndedAt.TotalHours);
                 var alreadyUsed = Convert.ToDouble(
                     await usedHoursCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
                 if (alreadyUsed + hoursUsed.Value > availableHours + 0.0000001d)
