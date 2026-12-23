@@ -26,7 +26,7 @@ jobs:
           curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION-linux-x64.tar.xz" --output "$RUNNER_TEMP/blender.tar.xz"
           curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" --output "$RUNNER_TEMP/blender.sha256"
           cd "$RUNNER_TEMP"
-          sha256sum --check blender.sha256
+          grep "blender-$BLENDER_VERSION-linux-x64.tar.xz" blender.sha256 | sha256sum --check --status
           tar -xf blender.tar.xz
           echo "$RUNNER_TEMP/blender-$BLENDER_VERSION-linux-x64" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/blender-$BLENDER_VERSION-linux-x64/blender" --version
