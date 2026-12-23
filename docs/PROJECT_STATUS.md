@@ -136,7 +136,7 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 
 ### Farm save/restore lifecycle-write isolation
 - World-clock persistence now rejects lifecycle-triggered writes while farm save/restore is active; the explicit save/restore path may still drain the semaphore-protected in-flight clock write before taking or restoring the database generation.
-- This closes the application pause/quit callback race that remained after periodic autosave was suspended. Other workbench mutations are still not globally quiesced and remain a separate persistence-coordination task.
+- This closes the application pause/quit callback race that remained after periodic autosave was suspended. A shared farm-operation coordinator has since been integrated with named save-slot save/restore and the listed gameplay workbench mutation paths. Remaining persistence write paths still require an explicit audit before claiming an application-wide guarantee.
 - Static scaffold assertions cover the gate and explicit drain; Unity Editor pause/quit interruption tests remain pending.
 
 
