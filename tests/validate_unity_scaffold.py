@@ -465,3 +465,14 @@ assert "lost its base-colour texture" in urp_builder
 assert "lost its normal map" in urp_builder
 
 assert "ModelImporterMaterialImportMode.ImportStandard" in urp_builder
+
+
+# Cattle URP look-development scene builder.
+lookdev_builder = (ROOT / "UnityProject" / "Assets" / "Editor" / "CattleUrpLookDevSceneBuilder.cs").read_text(encoding="utf-8")
+assert "CattleVerticalSlicePrefabBuilder.SetupUrpRendering();" in lookdev_builder
+assert "CattleURPLookDev.unity" in lookdev_builder
+assert "Universal Render Pipeline/Lit" in lookdev_builder
+assert "ReflectionProbeMode.Realtime" in lookdev_builder
+assert "LightShadows.Soft" in lookdev_builder
+assert "BuildForBatchMode()" in lookdev_builder
+assert "LIVESTOCK_DYNASTY_CATTLE_LOOKDEV_VALIDATION:PASS" in lookdev_builder
