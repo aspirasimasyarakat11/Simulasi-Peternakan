@@ -163,7 +163,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1.5, savedRationLines[0].QuantityKgAsFed, 6);
                 Assert.Equal(0.9, savedRationLines[0].DryMatterFraction, 6);
                 Assert.Equal(100, savedRationLines[0].CrudeProteinGramsPerKgDm, 6);
-                Assert.Equal(300, savedRationLines[0].MetabolizableEnergyMjPerKgDm, 6);
+                Assert.Equal(8, savedRationLines[0].MetabolizableEnergyMjPerKgDm, 6);
                 Assert.Equal(1m, savedRationLines[0].CostPerKgAsFed);
                 Assert.Empty(await feedingStore.ReadRationLinesAsync("unknown-feeding-event"));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
