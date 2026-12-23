@@ -164,3 +164,10 @@ No milestone is called finished solely because its design document exists. Each 
 - [x] Publish successful persisted horse-training sessions by the captured permanent Horse AnimalId and route the status to the matching selected actor.
 - [x] Keep training-session records separate from inferred gait animation; no movement animation is triggered without measured/observed activity evidence.
 - [ ] Verify the horse-training event bridge in Unity Editor Play Mode with the final horse rig and authored animation controller.
+
+
+### Prototype save/load integrity follow-up
+
+- [x] Validate the complete scene sidecar before restoring SQLite or destroying/recreating scene actors.
+- [x] Reject unsupported species, duplicate prototype IDs, duplicate permanent AnimalIds, non-finite transforms, invalid rotations, and malformed building snapshots.
+- [ ] Exercise corrupt-sidecar and restore-failure recovery in Unity Editor Play Mode.
