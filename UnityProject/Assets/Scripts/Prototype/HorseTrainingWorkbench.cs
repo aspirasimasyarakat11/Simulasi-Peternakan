@@ -330,7 +330,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (assignment == null)
                     await _trainingStore.AppendAsync(_farmId, record);
                 else
-                    await _trainingStore.AppendWithStaffWorkAsync(_farmId, record, assignment.AssignmentId);
+                    await _trainingStore.AppendWithStaffWorkAsync(_farmId, record, assignment.AssignmentId, 60d);
 
                 await RefreshSelectedHorseAsync();
                 _status = assignment == null
