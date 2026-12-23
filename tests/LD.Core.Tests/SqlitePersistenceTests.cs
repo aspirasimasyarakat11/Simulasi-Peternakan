@@ -75,8 +75,10 @@ namespace LivestockDynasty.Tests
                 var horseRecoveryMigration = new SqliteMigration("0025_horse_training_recovery_observations", horseRecoverySchema);
                 var avianEggSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0026_avian_egg_clutch_lifecycle.sql"));
                 var avianEggMigration = new SqliteMigration("0026_avian_egg_clutch_lifecycle", avianEggSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration };
-                Assert.Equal(26, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var avianLayingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0027_avian_laying_schedule_history.sql"));
+                var avianLayingMigration = new SqliteMigration("0027_avian_laying_schedule_history", avianLayingSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration, avianLayingMigration };
+                Assert.Equal(27, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -824,6 +826,54 @@ namespace LivestockDynasty.Tests
                     eggEvents.Select(item => item.EventCode).ToArray());
                 Assert.Equal(5, eggEvents.Count);
 
+                var layingProfile = new AvianLayingProfile("chicken", 150, 24,
+                    2.0, 4.0, 70, 70, 40, 1000);
+                var layingSchedule = new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000));
+                var layingService = new AvianLayingService();
+                var layingStore = new SqliteAvianLayingScheduleStore(database);
+                await layingStore.CreateAsync("farm-test", layingSchedule);
+                var healthyHenCondition = new AnimalConditionSnapshot(hen.Id,
+                    new SimulationTime(5000), 1.8, 3.0, 90, 90, 10);
+                var firstLayingBatch = layingService.ProcessDue(hen, AnimalLifecycleStatus.Alive,
+                    healthyHenCondition, layingProfile, layingSchedule, clutch, new SimulationTime(5000));
+                Assert.Single(firstLayingBatch.EggsLaid);
+                Assert.Single(firstLayingBatch.Attempts);
+                clutch.AddEgg(firstLayingBatch.EggsLaid[0]);
+                await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
+                    layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid);
+
+                var poorHenCondition = new AnimalConditionSnapshot(hen.Id,
+                    new SimulationTime(5024), 1.8, 3.0, 20, 90, 10);
+                var skippedLayingBatch = layingService.ProcessDue(hen, AnimalLifecycleStatus.Alive,
+                    poorHenCondition, layingProfile, layingSchedule, clutch, new SimulationTime(5048));
+                Assert.Empty(skippedLayingBatch.EggsLaid);
+                Assert.Equal(2, skippedLayingBatch.AttemptsSkipped);
+                Assert.Equal(2, skippedLayingBatch.Attempts.Count);
+                await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
+                    layingSchedule, skippedLayingBatch.Attempts, skippedLayingBatch.EggsLaid);
+
+                var persistedSchedule = await layingStore.ReadAsync("farm-test", hen.Id);
+                Assert.NotNull(persistedSchedule);
+                Assert.Equal(new SimulationTime(5072), persistedSchedule.Schedule.NextLayAt);
+                Assert.Equal(new SimulationTime(5048), persistedSchedule.Schedule.LastAttemptAt.Value);
+                Assert.Equal(1, persistedSchedule.Schedule.EggsLaid);
+                Assert.Equal(2, persistedSchedule.Schedule.AttemptsSkipped);
+                var layingAttempts = await layingStore.ReadAttemptsAsync("farm-test", hen.Id);
+                Assert.Equal(3, layingAttempts.Count);
+                Assert.True(layingAttempts[0].Attempt.EggLaid);
+                Assert.False(layingAttempts[1].Attempt.EggLaid);
+                Assert.False(layingAttempts[2].Attempt.EggLaid);
+                Assert.Equal(firstLayingBatch.EggsLaid[0].EggId, layingAttempts[0].Attempt.EggId.Value);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
+                        AvianLayingSchedule.Restore(hen.Id, "chicken", new SimulationTime(5096),
+                            new SimulationTime(5072), 2, 2),
+                        new[] { new AvianLayingAttempt(new SimulationTime(5072), 24, false, null) },
+                        Array.Empty<AvianEgg>()));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    layingStore.CreateAsync("farm-other",
+                        new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000))));
+
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     avianEggStore.CreateClutchAsync("farm-other",
                         new AvianEggClutch(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1000))));
@@ -948,6 +998,13 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
                 Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
                     .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
+                var restoredLayingSchedule = await new SqliteAvianLayingScheduleStore(restoredDatabase)
+                    .ReadAsync("farm-test", hen.Id);
+                Assert.Equal(new SimulationTime(5072), restoredLayingSchedule.Schedule.NextLayAt);
+                Assert.Equal(1, restoredLayingSchedule.Schedule.EggsLaid);
+                Assert.Equal(2, restoredLayingSchedule.Schedule.AttemptsSkipped);
+                Assert.Equal(3, (await new SqliteAvianLayingScheduleStore(restoredDatabase)
+                    .ReadAttemptsAsync("farm-test", hen.Id)).Count);
                 Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
