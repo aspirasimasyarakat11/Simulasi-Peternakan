@@ -274,19 +274,21 @@ namespace LivestockDynasty.UnityPrototype
                     (birth.OffspringGenotypes.Count == 0 ? "none" :
                         birth.OffspringGenotypes[0].Loci.Count.ToString()) + ".";
 
+                string deliveryStatus;
                 try
                 {
                     SpawnOffspring(cycle, birth);
-                    _status = "Birth and all offspring records saved. Postpartum recovery is now active.";
+                    deliveryStatus = "Birth and all offspring records saved. Postpartum recovery is now active.";
                 }
                 catch (Exception sceneException)
                 {
-                    _status = "Birth records saved successfully, but scene spawning needs refresh: " +
+                    deliveryStatus = "Birth records saved successfully, but scene spawning needs refresh: " +
                         sceneException.Message;
                 }
 
                 _busy = false;
                 await RefreshAsync();
+                _status = deliveryStatus;
             }
             catch (Exception exception)
             {
