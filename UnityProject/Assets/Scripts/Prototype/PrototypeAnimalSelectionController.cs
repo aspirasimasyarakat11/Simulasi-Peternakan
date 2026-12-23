@@ -3,9 +3,8 @@ using UnityEngine;
 namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
-    /// First player-facing animal interaction: click a visible animal to inspect its
-    /// scene identity, then flag it for a care check. Flags are session-only prototype
-    /// state and are not a substitute for health simulation or persistent records.
+    /// Player-facing inspection interaction for the seven temporary animal blockouts.
+    /// Selection feedback and care flags are session-only prototype state.
     /// </summary>
     public sealed class PrototypeAnimalSelectionController : MonoBehaviour
     {
@@ -14,6 +13,13 @@ namespace LivestockDynasty.UnityPrototype
 
         private void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                ClearSelection();
+                _message = "Selection cleared.";
+                return;
+            }
+
             if (!Input.GetMouseButtonDown(0) || Camera.main == null)
                 return;
 
@@ -23,15 +29,35 @@ namespace LivestockDynasty.UnityPrototype
                 var actor = hit.collider.GetComponentInParent<PrototypeAnimalActor>();
                 if (actor != null)
                 {
-                    _selected = actor;
-                    _message = "Selected " + actor.Species + ".";
+                    Select(actor);
+                    return;
                 }
             }
+
+            ClearSelection();
+            _message = "No animal selected. Click an animal to inspect it.";
+        }
+
+        private void Select(PrototypeAnimalActor actor)
+        {
+            if (_selected != null && _selected != actor)
+                _selected.SetSelected(false);
+
+            _selected = actor;
+            _selected.SetSelected(true);
+            _message = "Selected " + actor.Species + ".";
+        }
+
+        private void ClearSelection()
+        {
+            if (_selected != null)
+                _selected.SetSelected(false);
+            _selected = null;
         }
 
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(16, 340, 370, 190), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, 340, 370, 220), GUI.skin.box);
             GUILayout.Label("ANIMAL INSPECTION");
             if (_selected == null)
             {
@@ -44,6 +70,7 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label("Scene ID: " + _selected.PrototypeId);
                 GUILayout.Label("Care flag: " + (_selected.NeedsAttention ? "Needs attention" : "No flag"));
                 GUILayout.Label("Breed, age and health: not assessed in this blockout.");
+
                 if (_selected.NeedsAttention)
                 {
                     if (GUILayout.Button("Clear care flag"))
@@ -56,6 +83,12 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _selected.MarkForCare();
                     _message = "Animal flagged for a care check.";
+                }
+
+                if (GUILayout.Button("Close inspection"))
+                {
+                    ClearSelection();
+                    _message = "Inspection closed.";
                 }
             }
             GUILayout.Label(_message, GUI.skin.textArea);
