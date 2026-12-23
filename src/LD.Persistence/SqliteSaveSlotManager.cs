@@ -126,6 +126,7 @@ namespace LivestockDynasty.Persistence
                 }
                 catch (SqliteException) { }
                 catch (InvalidDataException) { }
+                catch (IOException) { }
             }
             return slots.AsReadOnly();
         }
