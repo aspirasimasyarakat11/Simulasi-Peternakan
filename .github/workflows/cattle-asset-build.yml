@@ -74,6 +74,10 @@ jobs:
               raise SystemExit("Every cattle LOD must have at least one assigned material.")
           if not report.get("validation", {}).get("all_lods_have_principled_bsdf"):
               raise SystemExit("Every cattle LOD material must expose a Principled BSDF for PBR import.")
+          if not report.get("validation", {}).get("all_lods_have_base_color_textures"):
+              raise SystemExit("Every cattle LOD must retain a base-colour texture.")
+          if not report.get("validation", {}).get("lod0_has_normal_textures"):
+              raise SystemExit("Hero LOD0 must retain its normal texture for close inspection.")
           for lod, values in report.get("lods", {}).items():
               print(lod, "pivot:", json.dumps(values.get("pivot", {}), indent=2))
               print(lod, "PBR materials:", json.dumps(values.get("material_diagnostics", {}), indent=2))
