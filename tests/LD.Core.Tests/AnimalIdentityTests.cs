@@ -17,6 +17,8 @@ namespace LivestockDynasty.Tests
             Assert.Equal("cattle", animal.SpeciesCode);
             Assert.Equal("holstein", animal.BreedId);
             Assert.True(animal.BirthTimeKnown);
+            Assert.True(animal.TryGetAgeHours(new SimulationTime(150), out long ageHours));
+            Assert.Equal(50, ageHours);
         }
 
         [Fact]
@@ -27,6 +29,8 @@ namespace LivestockDynasty.Tests
 
             Assert.False(animal.BirthTimeKnown);
             Assert.Equal(0, animal.BirthTime.TotalHours);
+            Assert.False(animal.TryGetAgeHours(new SimulationTime(500), out long unknownAge));
+            Assert.Equal(0, unknownAge);
         }
 
         [Fact]
