@@ -41,6 +41,10 @@ assert "material_names" in source
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
 assert "import_ktx_texture=True" in source
+assert "def prepare_glb_for_ktx_import(path):" in source
+assert "0x004E4942" in source
+assert "image/ktx2" in source
+assert "Externalized" in source
 assert "import_pack_images=True" in source
 assert "CYCLES" in source
 assert 'scene.cycles.device = "CPU"' in source
