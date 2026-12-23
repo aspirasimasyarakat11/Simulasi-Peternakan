@@ -506,6 +506,37 @@ def main():
     expect_integrity_error(connection, "UPDATE horse_training_sessions SET intensity=2 WHERE record_id='training-1'")
     expect_integrity_error(connection, "DELETE FROM horse_training_sessions WHERE record_id='training-1'")
 
+    connection.executescript((ROOT / "database" / "migrations" / "0022_horse_training_staff_work.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO farm_staff_members
+        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+        VALUES ('trainer-1', 'farm-1', 'Horse Trainer', 'trainer', 80,
+                '100000', 0, 1, NULL, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_staff_assignments
+        (assignment_id, staff_id, farm_id, building_instance_id, species_code,
+         task_code, assigned_hour, ended_hour, last_updated_hour)
+        VALUES ('training-assignment-1', 'trainer-1', 'farm-1', NULL, 'horse',
+                'horse_training', 1, NULL, 1)""")
+    connection.execute("""INSERT INTO horse_training_sessions
+        (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
+         duration_minutes, trainer_staff_id, recorded_at_utc)
+        VALUES ('training-staff-1', 'farm-1', 'horse-1', 2, 3, 1, 1, 60,
+                'trainer-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_staff_horse_training_work
+        (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
+        VALUES ('training-assignment-1', 'training-staff-1', 3, 'horse_training', 1.15, 1)""")
+    assert connection.execute("SELECT work_units, hours_used FROM farm_staff_horse_training_work WHERE training_record_id='training-staff-1'").fetchone() == (1.15, 1.0)
+    connection.execute("""INSERT INTO horse_training_sessions
+        (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
+         duration_minutes, trainer_staff_id, recorded_at_utc)
+        VALUES ('training-overlap', 'farm-1', 'horse-2', 2, 3, 1, 1, 60,
+                'trainer-1', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO farm_staff_horse_training_work
+        (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
+        VALUES ('training-assignment-1', 'training-overlap', 3, 'horse_training', 1.15, 1)""")
+    expect_integrity_error(connection, "UPDATE farm_staff_horse_training_work SET hours_used=0.5 WHERE training_record_id='training-staff-1'")
+    expect_integrity_error(connection, "DELETE FROM farm_staff_horse_training_work WHERE training_record_id='training-staff-1'")
+
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, and prototype scene building placements.")
     connection.close()
