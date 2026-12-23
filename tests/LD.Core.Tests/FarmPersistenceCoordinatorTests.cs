@@ -33,6 +33,59 @@ namespace LD.Core.Tests
         }
 
         [Fact]
+        public async Task QueuedExclusiveOperationsKeepLaterMutationsBlocked()
+        {
+            var coordinator = new FarmPersistenceCoordinator();
+            var initialMutation = await coordinator.EnterMutationAsync();
+            Task<IDisposable> firstExclusiveTask = coordinator.EnterExclusiveAsync();
+            Task<IDisposable> secondExclusiveTask = coordinator.EnterExclusiveAsync();
+            Task<IDisposable> laterMutationTask = coordinator.EnterMutationAsync();
+
+            Assert.False(firstExclusiveTask.IsCompleted);
+            Assert.False(secondExclusiveTask.IsCompleted);
+            Assert.False(laterMutationTask.IsCompleted);
+
+            initialMutation.Dispose();
+            Task<IDisposable> acquiredFirstTask = await Task.WhenAny(firstExclusiveTask, secondExclusiveTask);
+            Task<IDisposable> remainingExclusiveTask = acquiredFirstTask == firstExclusiveTask
+                ? secondExclusiveTask : firstExclusiveTask;
+            using (IDisposable acquiredFirst = await acquiredFirstTask)
+            {
+                Assert.True(coordinator.IsExclusiveOperationActive);
+                Assert.False(laterMutationTask.IsCompleted);
+                Assert.False(remainingExclusiveTask.IsCompleted);
+            }
+
+            using (IDisposable acquiredSecond = await remainingExclusiveTask)
+            {
+                Assert.True(coordinator.IsExclusiveOperationActive);
+                Assert.False(laterMutationTask.IsCompleted);
+            }
+
+            using (IDisposable laterMutation = await laterMutationTask)
+            {
+                Assert.False(coordinator.IsExclusiveOperationActive);
+                Assert.Equal(1, coordinator.ActiveMutationCount);
+            }
+        }
+
+        [Fact]
+        public async Task OnlyTheCurrentExclusiveLeaseIsRecognized()
+        {
+            var coordinator = new FarmPersistenceCoordinator();
+            using (IDisposable mutation = await coordinator.EnterMutationAsync())
+                Assert.False(coordinator.IsActiveExclusiveLease(mutation));
+
+            IDisposable expired = await coordinator.EnterExclusiveAsync();
+            Assert.True(coordinator.IsActiveExclusiveLease(expired));
+            expired.Dispose();
+            Assert.False(coordinator.IsActiveExclusiveLease(expired));
+
+            using (IDisposable current = await coordinator.EnterExclusiveAsync())
+                Assert.True(coordinator.IsActiveExclusiveLease(current));
+        }
+
+        [Fact]
         public async Task MutationsCanRunConcurrently()
         {
             var coordinator = new FarmPersistenceCoordinator();
