@@ -102,6 +102,8 @@ assert "lod0_has_normal_textures" in workflow
 assert "PBR materials:" in workflow
 assert "cattle_lod0_studio_preview.png" in workflow
 assert "preview_path.stat().st_size < 10000" in workflow
+assert "Studio preview SHA-256 does not match the manifest." in workflow
+assert "preview.get(\"sha256\")" in workflow
 assert "cattle_lod0_studio_preview.png" in publish_workflow
 assert "all_lods_centered_on_ground_origin" in workflow
 assert "all_lods_have_principled_bsdf" in publish_workflow
@@ -109,6 +111,8 @@ assert "all_lods_have_base_color_textures" in publish_workflow
 assert "lod0_has_normal_textures" in publish_workflow
 assert 'record.get("material_diagnostics", {})' in publish_workflow
 assert 'materials.get("base_color_texture_loaded_count", 0) > 0' in publish_workflow
+assert "preview_file.read_bytes()" in publish_workflow
+assert "preview.get(\"sha256\")" in publish_workflow
 assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
 assert "pivot_validation_passed" in source
