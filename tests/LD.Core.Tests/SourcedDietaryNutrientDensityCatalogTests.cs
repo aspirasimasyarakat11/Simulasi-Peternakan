@@ -63,7 +63,7 @@ namespace LivestockDynasty.Tests
         public void RejectsInvalidDietDensityValuesAndMissingNutrientBasis()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new DietaryNutrientDensityReference(
-                "chicken", "broiler", "starter", "population", "ME", 3000, 20,
+                "chicken", "broiler", "starter", "population", "ME", -3000, 20,
                 1.0, "total", 1.0, 0.5, "available", "Source",
                 "https://example.org/source", "Publisher",
                 BiologicalEvidenceGrade.GovernmentOrUniversity, "research"));
