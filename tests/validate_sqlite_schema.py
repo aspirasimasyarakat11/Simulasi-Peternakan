@@ -676,8 +676,57 @@ def main():
     expect_integrity_error(connection, "UPDATE avian_egg_clutches SET started_hour=11 WHERE clutch_id='clutch-1'")
     expect_integrity_error(connection, "DELETE FROM avian_egg_clutches WHERE clutch_id='clutch-1'")
 
+    connection.executescript((ROOT / "database" / "migrations" / "0029_mammalian_reproductive_cycles.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('cattle-dam', 'cattle', 'bali', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('cattle-sire', 'cattle', 'bali', 'farm-1', 2, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-dam', 'farm-1')")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-sire', 'farm-1')")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, birth_time_known, created_at_utc)
+        VALUES ('cattle-dam-unknown', 'cattle', 'bali', 'farm-1', 1, 0, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-dam-unknown', 'farm-1')")
+    connection.execute("""INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc)
+        VALUES ('gestation-1', 'farm-1', 'cattle-dam', 'cattle-sire', 'cattle', 1,
+                100, 6892, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
+    assert connection.execute("""SELECT status, due_hour, recovery_hours
+        FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (1, 6892, 1080)
+    expect_integrity_error(connection, """INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc)
+        VALUES ('gestation-duplicate', 'farm-1', 'cattle-dam', 'cattle-sire', 'cattle', 1,
+                101, 6893, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc)
+        VALUES ('gestation-bird', 'farm-1', 'chicken-parent', 'chicken-rooster', 'chicken', 1,
+                100, 604, 1, 1, 0, 1, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET due_hour=6893 WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, """INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc)
+        VALUES ('gestation-unknown-birth', 'farm-1', 'cattle-dam-unknown', 'cattle-sire',
+                'cattle', 1, 100, 6892, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE mammalian_reproductive_cycles
+        SET status=2, outcome_reason='completed:1', ended_hour=6892,
+            next_eligible_hour=7972 WHERE cycle_id='gestation-1'""")
+    assert connection.execute("""SELECT status, next_eligible_hour
+        FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (2, 7972)
+    expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET status=3 WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET outcome_reason='tampered' WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, "DELETE FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'")
+
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history, durable mammalian gestation and postpartum recovery history.")
     connection.close()
 
 if __name__ == "__main__":

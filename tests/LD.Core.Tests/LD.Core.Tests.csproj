@@ -45,5 +45,6 @@
     <None Include="../../database/migrations/0026_avian_egg_clutch_lifecycle.sql" Link="0026_avian_egg_clutch_lifecycle.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0027_avian_laying_schedule_history.sql" Link="0027_avian_laying_schedule_history.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0028_avian_mating_history.sql" Link="0028_avian_mating_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0029_mammalian_reproductive_cycles.sql" Link="0029_mammalian_reproductive_cycles.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
