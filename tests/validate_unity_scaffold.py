@@ -117,6 +117,7 @@ assert "SellOldestEggLot" in avian_workbench
 assert "Quantity to sell from oldest lot" in avian_workbench
 assert "quantity != decimal.Truncate(quantity)" in avian_workbench
 assert "PersistAttemptsAsync" in avian_workbench
+assert "_refreshing" in avian_workbench
 assert "_avianProductionWorkbench.InitializePersistent" in bootstrap
 assert "SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "poultry.IsVisible" in selection_controller
