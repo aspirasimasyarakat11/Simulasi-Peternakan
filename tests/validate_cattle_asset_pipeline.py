@@ -37,7 +37,8 @@ assert "all_lods_centered_on_ground_origin" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
 assert "workflow_dispatch" in workflow
-assert "apt-get install --no-install-recommends -y blender python3-numpy" in workflow
+assert "Blender 5.2.5 LTS" in workflow
+assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
