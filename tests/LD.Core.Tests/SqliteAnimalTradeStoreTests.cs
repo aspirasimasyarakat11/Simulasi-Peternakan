@@ -83,6 +83,40 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public async Task DuplicateSellerFinanceReferenceRollsBackBuyerDebitAndOwnership()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path, "farm-seller", "farm-buyer");
+                var finance = new SqliteFarmFinanceStore(database);
+                await OpenLedgerAsync(finance, "farm-seller", 1000m);
+                await OpenLedgerAsync(finance, "farm-buyer", 5000m);
+                var sellerLedger = new FarmFinanceLedger("IDR", 1000m, new SimulationTime(0));
+                var priorIncome = sellerLedger.Receive(new SimulationTime(2),
+                    FinanceTransactionType.OtherIncome, 100m, "Existing income", "trade-collision-001");
+                await finance.AppendAsync("farm-seller", priorIncome);
+                AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
+
+                await Assert.ThrowsAsync<SqliteException>(() =>
+                    new SqliteAnimalTradeSettlementStore(database).SettleSaleAsync(
+                        animalId, "farm-seller", "farm-buyer", new SimulationTime(5),
+                        500m, "IDR", "trade-collision-001"));
+
+                Assert.Equal("farm-seller", await new SqliteAnimalOwnershipStore(database).GetCurrentOwnerAsync(animalId));
+                Assert.Equal(5000m, await finance.GetBalanceAsync("farm-buyer"));
+                Assert.Equal(1100m, await finance.GetBalanceAsync("farm-seller"));
+                Assert.Single(await new SqliteAnimalOwnershipStore(database).ReadHistoryAsync(animalId));
+                Assert.Single(await finance.ReadAsync("farm-buyer"));
+                Assert.Equal(2, (await finance.ReadAsync("farm-seller")).Count);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Fact]
         public async Task AFormerOwnerCannotSellTheAnimalAgain()
         {
             string path = Path.GetTempFileName();
