@@ -27,3 +27,5 @@ jobs:
         run: python3 tests/validate_sqlite_schema.py
       - name: Validate Unity project scaffold
         run: python3 tests/validate_unity_scaffold.py
+      - name: Validate cattle asset ingestion pipeline
+        run: python3 tests/validate_cattle_asset_pipeline.py
