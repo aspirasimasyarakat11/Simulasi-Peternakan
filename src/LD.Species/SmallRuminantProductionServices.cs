@@ -8,7 +8,8 @@ namespace LivestockDynasty.Species
     {
         public AnimalProductionRecord RecordMeasuredMilk(AnimalIdentity goat,
             AnimalProductionLedger ledger, SimulationTime measuredAt,
-            double quantityLitres, double qualityScore, string lotId, string productionStageCode)
+            double quantityLitres, double qualityScore, string lotId,
+            string productionStageCode, string notes = null)
         {
             if (goat == null) throw new ArgumentNullException(nameof(goat));
             if (ledger == null) throw new ArgumentNullException(nameof(ledger));
@@ -18,12 +19,14 @@ namespace LivestockDynasty.Species
                 throw new InvalidOperationException("Production ledger belongs to another goat.");
             if (string.IsNullOrWhiteSpace(lotId))
                 throw new ArgumentException("A traceable milk lot ID is required.", nameof(lotId));
+            if (string.IsNullOrWhiteSpace(productionStageCode))
+                throw new ArgumentException("A production stage code is required.", nameof(productionStageCode));
             if (double.IsNaN(quantityLitres) || double.IsInfinity(quantityLitres) || quantityLitres <= 0)
                 throw new ArgumentOutOfRangeException(nameof(quantityLitres));
 
             var record = new AnimalProductionRecord(goat.Id, measuredAt,
                 ProductionOutputType.Milk, quantityLitres, "litre", qualityScore,
-                lotId, productionStageCode, "Measured goat milk output.");
+                lotId, productionStageCode, notes ?? "Measured goat milk output.");
             ledger.Append(record);
             return record;
         }
@@ -33,30 +36,15 @@ namespace LivestockDynasty.Species
             int lactationNumber, double quantityLitres, double qualityScore, string lotId,
             string notes = null)
         {
+            if (goat == null) throw new ArgumentNullException(nameof(goat));
+            if (ledger == null) throw new ArgumentNullException(nameof(ledger));
             if (measuredAt < kiddingAt)
                 throw new ArgumentException("Milk measurement cannot precede kidding.", nameof(measuredAt));
             if (lactationNumber < 1)
                 throw new ArgumentOutOfRangeException(nameof(lactationNumber));
-            if (string.IsNullOrWhiteSpace(lotId))
-                throw new ArgumentException("A traceable milk lot ID is required.", nameof(lotId));
-            if (double.IsNaN(quantityLitres) || double.IsInfinity(quantityLitres) || quantityLitres <= 0)
-                throw new ArgumentOutOfRangeException(nameof(quantityLitres));
-            if (double.IsNaN(qualityScore) || double.IsInfinity(qualityScore) ||
-                qualityScore < 0 || qualityScore > 100)
-                throw new ArgumentOutOfRangeException(nameof(qualityScore));
-            if (goat == null) throw new ArgumentNullException(nameof(goat));
-            if (ledger == null) throw new ArgumentNullException(nameof(ledger));
-            if (goat.SpeciesCode != "goat" || goat.Sex != AnimalSex.Female)
-                throw new InvalidOperationException("Goat milk output requires an individual female goat.");
-            if (ledger.AnimalId != goat.Id)
-                throw new InvalidOperationException("Production ledger belongs to another goat.");
 
-            var stageCode = "goat_lactation_" + lactationNumber;
-            var record = new AnimalProductionRecord(goat.Id, measuredAt,
-                ProductionOutputType.Milk, quantityLitres, "litre", qualityScore,
-                lotId, stageCode, notes ?? "Measured goat milk output.");
-            ledger.Append(record);
-            return record;
+            return RecordMeasuredMilk(goat, ledger, measuredAt, quantityLitres,
+                qualityScore, lotId, "goat_lactation_" + lactationNumber, notes);
         }
     }
 
