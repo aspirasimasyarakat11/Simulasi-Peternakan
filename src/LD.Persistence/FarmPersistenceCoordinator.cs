@@ -29,6 +29,7 @@ namespace LivestockDynasty.Persistence
 
         public async Task<IDisposable> EnterMutationAsync(CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             while (true)
             {
                 Task waitTask;
@@ -41,12 +42,13 @@ namespace LivestockDynasty.Persistence
                     }
                     waitTask = _changed.Task;
                 }
-                await waitTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await WaitForSignalAsync(waitTask, cancellationToken).ConfigureAwait(false);
             }
         }
 
         public async Task<IDisposable> EnterExclusiveAsync(CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             lock (_sync) _waitingExclusive++;
             try
             {
@@ -63,7 +65,7 @@ namespace LivestockDynasty.Persistence
                         }
                         waitTask = _changed.Task;
                     }
-                    await waitTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    await WaitForSignalAsync(waitTask, cancellationToken).ConfigureAwait(false);
                 }
             }
             catch
@@ -75,6 +77,24 @@ namespace LivestockDynasty.Persistence
                 }
                 throw;
             }
+        }
+
+        private static async Task WaitForSignalAsync(Task waitTask, CancellationToken cancellationToken)
+        {
+            if (!cancellationToken.CanBeCanceled)
+            {
+                await waitTask.ConfigureAwait(false);
+                return;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
+            {
+                await Task.WhenAny(waitTask, cancelled.Task).ConfigureAwait(false);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            await waitTask.ConfigureAwait(false);
         }
 
         private void Exit(bool exclusive)
