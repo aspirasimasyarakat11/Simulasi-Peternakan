@@ -17,14 +17,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string Lod0Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx";
         private const string Lod1Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx";
         private const string Lod2Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx";
-        private const string PrefabPath = "Assets/Art/Cattle/Prefabs/LD_cattle_dairy_unassigned.prefab";
+        private const string PrefabPath = "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
         {
-            var lod0Asset = LoadModel(Lod0Path);
-            var lod1Asset = LoadModel(Lod1Path);
-            var lod2Asset = LoadModel(Lod2Path);
+            var lod0Asset = LoadModel(Lod0Path, true);
+            var lod1Asset = LoadModel(Lod1Path, false);
+            var lod2Asset = LoadModel(Lod2Path, false);
             ValidateHeroAnimations(Lod0Path);
 
             GameObject root = new GameObject("LD_cattle_dairy_unassigned");
@@ -68,7 +68,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 collider.height = Mathf.Max(0.1f, bounds.size.y);
                 collider.radius = Mathf.Max(0.1f, Mathf.Max(bounds.size.x, bounds.size.z) * 0.28f);
 
-                EnsureFolder("Assets/Art/Cattle/Prefabs");
+                EnsureFolder("Assets/Resources/Animals/Cattle");
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Debug.Log("Built cattle vertical-slice prefab: " + PrefabPath);
             }
@@ -78,15 +78,29 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
-        private static GameObject LoadModel(string path)
+        private static GameObject LoadModel(string path, bool importAnimations)
         {
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (importer == null)
+                throw new InvalidOperationException("Missing imported cattle FBX: " + path +
+                    ". Run the Blender ingestion script first.");
+
+            bool changed = importer.animationType != ModelImporterAnimationType.Generic ||
+                importer.importAnimation != importAnimations ||
+                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel;
+            if (changed)
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importAnimation = importAnimations;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.SaveAndReimport();
+            }
+
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (model == null)
-                throw new InvalidOperationException("Missing imported cattle model: " + path +
-                    ". Run the Blender ingestion script first.");
+                throw new InvalidOperationException("Unity could not load imported cattle model: " + path);
             return model;
         }
-
         private static void ValidateHeroAnimations(string path)
         {
             var clips = AssetDatabase.LoadAllAssetsAtPath(path)

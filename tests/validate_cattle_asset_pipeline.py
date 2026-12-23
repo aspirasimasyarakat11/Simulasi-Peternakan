@@ -35,4 +35,14 @@ assert "Build Cattle Vertical Slice Prefab" in prefab_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
 assert "ValidateHeroAnimations" in prefab_builder
+assert "ModelImporterAnimationType.Generic" in prefab_builder
+assert "ModelImporterAvatarSetup.CreateFromThisModel" in prefab_builder
+assert "LoadModel(Lod0Path, true)" in prefab_builder
+assert "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab" in prefab_builder
+factory = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
+assert "Resources.Load<GameObject>" in factory
+assert "Animals/Cattle/LD_cattle_dairy_unassigned" in factory
+assert "Object.Instantiate(productionCattle" in factory
+assert "initialSex == AnimalSex.Female" in factory
+assert "productionActor.SetPersistentAnimalId" in factory
 print("Cattle asset pipeline static validation passed.")
