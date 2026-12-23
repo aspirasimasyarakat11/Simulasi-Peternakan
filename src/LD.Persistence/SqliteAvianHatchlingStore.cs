@@ -83,6 +83,22 @@ namespace LivestockDynasty.Persistence
                 !string.Equals(identity.SpeciesCode, eggSpecies, StringComparison.Ordinal))
                 throw new InvalidOperationException("Hatchling parentage and species must match the incubated egg.");
 
+            await using (var breedCheck = connection.CreateCommand())
+            {
+                breedCheck.Transaction = (SqliteTransaction)transaction;
+                breedCheck.CommandText = @"SELECT COUNT(*) FROM animals a
+                    INNER JOIN animal_current_ownership o ON o.animal_id = a.animal_id
+                    WHERE a.animal_id IN ($dam, $sire) AND a.species_code = $species
+                      AND a.breed_id = $breed AND o.farm_id = $farm";
+                breedCheck.Parameters.AddWithValue("$dam", identity.DamId.Value.ToString());
+                breedCheck.Parameters.AddWithValue("$sire", identity.SireId.Value.ToString());
+                breedCheck.Parameters.AddWithValue("$species", identity.SpeciesCode);
+                breedCheck.Parameters.AddWithValue("$breed", identity.BreedId);
+                breedCheck.Parameters.AddWithValue("$farm", farmId.Trim());
+                if (Convert.ToInt64(await breedCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) != 2)
+                    throw new InvalidOperationException("Both parents must be currently owned by this farm and share the hatchling's registered breed.");
+            }
+
             foreach (var parentId in new[] { identity.DamId.Value, identity.SireId.Value })
             {
                 await using var parent = connection.CreateCommand();
