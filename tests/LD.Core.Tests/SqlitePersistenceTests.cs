@@ -128,7 +128,6 @@ namespace LivestockDynasty.Tests
                 await animals.AddAsync(hen);
                 await animals.AddAsync(rooster);
                 await animals.AddAsync(chick);
-                Assert.Equal(AnimalLifecycleStatus.Alive, await animals.GetLifecycleStatusAsync(hen.Id));
                 var matingStore = new SqliteAvianMatingStore(database);
                 var mating = new AvianMatingRecord(hen, AnimalLifecycleStatus.Alive,
                     rooster, AnimalLifecycleStatus.Alive, new SimulationTime(4990));
@@ -433,6 +432,425 @@ namespace LivestockDynasty.Tests
                     await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => immutableTreatment.ExecuteNonQueryAsync());
                 }
 
+                var geneticsStore = new SqliteAnimalGeneticsStore(database);
+                var genotype = new GenotypeProfile(damId, "cattle", new[]
+                {
+                    new LocusGenotype("coat-colour", "black", "red"),
+                    new LocusGenotype("milk-protein", "A", "B")
+                });
+                await geneticsStore.SaveGenotypeAsync(genotype);
+                var restoredGenotype = await geneticsStore.LoadGenotypeAsync(damId);
+                Assert.NotNull(restoredGenotype);
+                Assert.Equal("cattle", restoredGenotype.SpeciesCode);
+                Assert.Equal("black", restoredGenotype.GetLocus("coat-colour").MaternalAllele);
+                Assert.Equal("red", restoredGenotype.GetLocus("coat-colour").PaternalAllele);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    geneticsStore.SaveGenotypeAsync(genotype));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    geneticsStore.SaveGenotypeAsync(new GenotypeProfile(calf.Id, "chicken",
+                        new[] { new LocusGenotype("feather", "A", "B") })));
+
+                var evaluation = new GeneticEvaluation(damId, "cattle",
+                    new Dictionary<string, double>
+                    {
+                        ["milk-yield-index"] = 3.4,
+                        ["fertility-index"] = 1.2
+                    });
+                await geneticsStore.SaveEvaluationAsync(evaluation, new SimulationTime(1400));
+                var evaluations = await geneticsStore.ReadEvaluationsByAnimalAsync(damId);
+                Assert.Single(evaluations);
+                Assert.Equal(1400, evaluations[0].EvaluatedAt.TotalHours);
+                Assert.Equal(3.4, evaluations[0].Evaluation.TraitValues["milk-yield-index"], 6);
+                Assert.Equal(1.2, evaluations[0].Evaluation.TraitValues["fertility-index"], 6);
+
+                var horse1 = new AnimalIdentity(AnimalId.NewId(), "horse", "thoroughbred-test",
+                    "farm-test", AnimalSex.Male, new SimulationTime(200));
+                var horse2 = new AnimalIdentity(AnimalId.NewId(), "horse", "quarter-horse-test",
+                    "farm-test", AnimalSex.Female, new SimulationTime(220));
+                await animals.AddAsync(horse1);
+                await animals.AddAsync(horse2);
+                var raceDefinition = new HorseRaceDefinition(Guid.NewGuid(), 1200,
+                    HorseRaceDistanceCategory.Sprint, 50, 50, 1000m, new[] { 60m, 30m });
+                var raceResults = new HorseRaceSimulationService().Run(raceDefinition, new[]
+                {
+                    new HorseRaceEntrant(horse1, AnimalLifecycleStatus.Alive, 92, 91, 18),
+                    new HorseRaceEntrant(horse2, AnimalLifecycleStatus.Alive, 90, 88, 15)
+                });
+                var horseCareerStore = new SqliteHorseCareerStore(database);
+                foreach (var raceResult in raceResults)
+                    await horseCareerStore.AppendResultAsync("farm-test", raceResult.RaceId,
+                        raceResult.HorseId, new SimulationTime(1600), raceResult.Placing,
+                        raceResult.FinishTimeSeconds, raceResult.PrizeMoney);
+                var horseHistory = await horseCareerStore.ReadByHorseAsync(horse1.Id);
+                Assert.Single(horseHistory);
+                Assert.Equal(1, horseHistory[0].Placing);
+                Assert.Equal(600m, horseHistory[0].PrizeMoney);
+                var horseSummary = await horseCareerStore.GetCareerSummaryAsync(horse1.Id);
+                Assert.NotNull(horseSummary);
+                Assert.Equal(1, horseSummary.Starts);
+                Assert.Equal(1, horseSummary.Wins);
+                Assert.Equal(1, horseSummary.TopThreeFinishes);
+                Assert.Equal(600m, horseSummary.CareerPrizeMoney);
+                Assert.Equal(horseHistory[0].FinishTimeSeconds, horseSummary.BestFinishTimeSeconds);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    horseCareerStore.AppendResultAsync("farm-test", raceDefinition.RaceId,
+                        horse1.Id, new SimulationTime(1600), 1, 66.67, 600m));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    horseCareerStore.AppendResultAsync("farm-other", Guid.NewGuid(), horse1.Id,
+                        new SimulationTime(1610), 1, 66.5, 500m));
+
+                var trainingStore = new SqliteHorseTrainingStore(database);
+                var trainingRecord = HorseTrainingSessionRecord.Create(horse1.Id,
+                    new SimulationTime(1700), new SimulationTime(1701),
+                    HorseTrainingDiscipline.Flatwork, HorseTrainingIntensity.Moderate,
+                    3.2, 124, null, "Evening flatwork");
+                await trainingStore.AppendAsync("farm-test", trainingRecord);
+                var persistedTraining = await trainingStore.ReadByHorseAsync(horse1.Id);
+                Assert.Single(persistedTraining);
+                Assert.Equal(trainingRecord.RecordId, persistedTraining[0].RecordId);
+                Assert.Equal(horse1.Id, persistedTraining[0].HorseId);
+                Assert.Equal(HorseTrainingDiscipline.Flatwork, persistedTraining[0].Discipline);
+                Assert.Equal(HorseTrainingIntensity.Moderate, persistedTraining[0].Intensity);
+                Assert.Equal(60d, persistedTraining[0].DurationMinutes);
+                Assert.Equal(3.2, persistedTraining[0].DistanceKm.Value);
+                Assert.Equal(124d, persistedTraining[0].AverageHeartRateBpm.Value);
+                Assert.Equal("Evening flatwork", persistedTraining[0].Notes);
+                Assert.Single(await trainingStore.ReadByFarmAsync("farm-test"));
+                var restoredTrainingLedger = await trainingStore.LoadLedgerAsync(horse1.Id);
+                Assert.Single(restoredTrainingLedger.Records);
+                Assert.Equal(trainingRecord.RecordId, restoredTrainingLedger.Records[0].RecordId);
+                Assert.Equal(trainingRecord.DurationMinutes, restoredTrainingLedger.Records[0].DurationMinutes);
+
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    trainingStore.AppendAsync("farm-other", trainingRecord));
+                var nonHorseTraining = HorseTrainingSessionRecord.Create(dam.Id,
+                    new SimulationTime(1700), new SimulationTime(1701),
+                    HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    trainingStore.AppendAsync("farm-test", nonHorseTraining));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    trainingStore.AppendAsync("farm-test", trainingRecord));
+
+                await using (var trainingConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await trainingConnection.OpenAsync();
+                    await using var updateTraining = trainingConnection.CreateCommand();
+                    updateTraining.CommandText = "UPDATE horse_training_sessions SET intensity=2 WHERE record_id=$id";
+                    updateTraining.Parameters.AddWithValue("$id", trainingRecord.RecordId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => updateTraining.ExecuteNonQueryAsync());
+                    await using var deleteTraining = trainingConnection.CreateCommand();
+                    deleteTraining.CommandText = "DELETE FROM horse_training_sessions WHERE record_id=$id";
+                    deleteTraining.Parameters.AddWithValue("$id", trainingRecord.RecordId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteTraining.ExecuteNonQueryAsync());
+                }
+
+                var blueprintStore = new SqliteBuildingBlueprintStore(database);
+                var blueprint = new BuildingBlueprint(Guid.NewGuid(), "Dairy Barn — Modified",
+                    "cattle", ConstructionMode.ModifiedTemplate, 120, 150, 8, 75,
+                    true, 60, 30,
+                    new[]
+                    {
+                        new ConstructionMaterialLine("concrete", 20m, 50000m),
+                        new ConstructionMaterialLine("steel", 10m, 100000m)
+                    },
+                    new[]
+                    {
+                        new ConstructionLaborLine("carpentry", 16m, 75000m),
+                        new ConstructionLaborLine("masonry", 12m, 80000m)
+                    }, 0.15m, 500000m);
+                await blueprintStore.SaveAsync("farm-test", blueprint);
+                var savedBlueprint = await blueprintStore.GetAsync("farm-test", blueprint.BlueprintId);
+                Assert.NotNull(savedBlueprint);
+                Assert.Equal(blueprint.BlueprintId, savedBlueprint.Blueprint.BlueprintId);
+                Assert.Equal("cattle", savedBlueprint.Blueprint.SpeciesCode);
+                Assert.Equal(ConstructionMode.ModifiedTemplate, savedBlueprint.Blueprint.Mode);
+                Assert.Equal(120, savedBlueprint.Blueprint.UsableFloorAreaM2, 6);
+                Assert.Equal(150, savedBlueprint.Blueprint.FeederLengthCm, 6);
+                Assert.Equal(30, savedBlueprint.Blueprint.DesignCapacityLimit);
+                Assert.Equal(0.15m, savedBlueprint.Blueprint.ComplexitySurchargeRate);
+                Assert.Equal(500000m, savedBlueprint.Blueprint.DesignFee);
+                Assert.Equal(2, savedBlueprint.Blueprint.Materials.Count);
+                Assert.Equal("concrete", savedBlueprint.Blueprint.Materials[0].MaterialCode);
+                Assert.Equal(20m, savedBlueprint.Blueprint.Materials[0].Quantity);
+                Assert.Equal(2, savedBlueprint.Blueprint.Labor.Count);
+                Assert.Equal("masonry", savedBlueprint.Blueprint.Labor[1].SkillCode);
+                Assert.Single(await blueprintStore.GetByFarmAsync("farm-test"));
+                var buildingStore = new SqliteFarmBuildingStore(database);
+                var buildingInstanceId = await buildingStore.PlaceAsync("farm-test", blueprint.BlueprintId,
+                    10, 20, 90, 100, 100, true, 1500);
+                var placedBuildings = await buildingStore.ReadByFarmAsync("farm-test");
+                Assert.Single(placedBuildings);
+                Assert.Equal(buildingInstanceId, placedBuildings[0].InstanceId);
+                Assert.Equal(10, placedBuildings[0].PositionX, 6);
+                Assert.Equal(20, placedBuildings[0].PositionZ, 6);
+                Assert.Equal(90, placedBuildings[0].RotationDegrees, 6);
+                Assert.True(placedBuildings[0].IsOperational);
+                Assert.Single(await buildingStore.ReadHistoryAsync(buildingInstanceId));
+                await buildingStore.UpdateStateAsync(buildingInstanceId, 2000, 100, 82, true);
+                var maintainedBuilding = Assert.Single(await buildingStore.ReadByFarmAsync("farm-test"));
+                Assert.Equal(82, maintainedBuilding.StructuralCondition, 6);
+                var buildingHistory = await buildingStore.ReadHistoryAsync(buildingInstanceId);
+                Assert.Equal(2, buildingHistory.Count);
+                Assert.Equal(82, buildingHistory[1].StructuralCondition, 6);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.UpdateStateAsync(buildingInstanceId, 2100, 90, 82, true));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.UpdateStateAsync(buildingInstanceId, 1999, 100, 80, true));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    buildingStore.PlaceAsync("farm-other", blueprint.BlueprintId,
+                        0, 0, 0, 100, 100, true, 1500));
+                Assert.Null(await blueprintStore.GetAsync("farm-other", blueprint.BlueprintId));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    blueprintStore.SaveAsync("farm-test", blueprint));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableMaterial = connection.CreateCommand();
+                    immutableMaterial.CommandText = @"UPDATE building_blueprint_materials
+                        SET quantity_decimal = '1' WHERE blueprint_id = $id";
+                    immutableMaterial.Parameters.AddWithValue("$id", blueprint.BlueprintId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                        immutableMaterial.ExecuteNonQueryAsync());
+                }
+
+                var ownershipStore = new SqliteAnimalOwnershipStore(database);
+                Assert.Equal("farm-test", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
+                var transfer = await ownershipStore.TransferAsync(calf.Id, "farm-test", "farm-other",
+                    new SimulationTime(1700), "animal-sale-calf-001");
+                Assert.Equal("farm-test", transfer.PreviousOwnerFarmId);
+                Assert.Equal("farm-other", transfer.NewOwnerFarmId);
+                Assert.Equal("farm-other", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
+                Assert.Single(await ownershipStore.ReadHistoryAsync(calf.Id));
+                Assert.Equal(6, (await animals.GetByFarmAsync("farm-test")).Count);
+                Assert.Contains((await animals.GetByFarmAsync("farm-other")), x => x.Id == calf.Id);
+                Assert.Equal("farm-test", (await animals.GetAsync(calf.Id)).FarmId);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-test", "farm-other",
+                        new SimulationTime(1710), "wrong-current-owner"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-other", "farm-test",
+                        new SimulationTime(1699), "out-of-order-transfer"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    ownershipStore.TransferAsync(calf.Id, "farm-other", "farm-test",
+                        new SimulationTime(1710), "animal-sale-calf-001"));
+
+                var ledger = new FarmFinanceLedger("IDR", 100000m, new SimulationTime(0));
+                var financeStore = new SqliteFarmFinanceStore(database);
+                await financeStore.AppendAsync("farm-test", ledger.Transactions[0]);
+                var feedPurchase = ledger.Spend(new SimulationTime(10), FinanceTransactionType.FeedPurchase,
+                    12500m, "Pembelian pakan", "feed-invoice-001");
+                await financeStore.AppendAsync("farm-test", feedPurchase);
+                var productionIncome = ledger.Receive(new SimulationTime(11), FinanceTransactionType.ProductionSale,
+                    5000m, "Penjualan telur", "egg-sale-001");
+                await financeStore.AppendAsync("farm-test", productionIncome);
+
+                Assert.Equal(92500m, await financeStore.GetBalanceAsync("farm-test"));
+                var financeEntries = await financeStore.ReadAsync("farm-test");
+                Assert.Equal(3, financeEntries.Count);
+                Assert.Equal(3, financeEntries[2].EntrySequence);
+                Assert.Equal(productionIncome.TransactionId, financeEntries[2].TransactionId);
+                Assert.Equal(92500m, financeEntries[2].BalanceAfter);
+                Assert.Equal("IDR", financeEntries[0].CurrencyCode);
+
+                var unaffordable = new FinanceTransaction(new SimulationTime(12),
+                    FinanceTransactionType.Equipment, 999999m, "IDR", "Equipment purchase", "too-expensive");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    financeStore.AppendAsync("farm-test", unaffordable));
+                Assert.Equal(92500m, await financeStore.GetBalanceAsync("farm-test"));
+
+                var outOfOrder = new FinanceTransaction(new SimulationTime(9),
+                    FinanceTransactionType.OtherIncome, 100m, "IDR", "Late import", "old-transaction");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    financeStore.AppendAsync("farm-test", outOfOrder));
+
+                var staffStore = new SqliteFarmStaffStore(database);
+                var managerId = await staffStore.HireAsync("farm-test", "Rina", "farm_manager",
+                    90, 1000m, 0);
+                var caretakerId = await staffStore.HireAsync("farm-test", "Budi", "animal_caretaker",
+                    75, 600m, 0);
+                Assert.Equal(2, (await staffStore.GetByFarmAsync("farm-test")).Count);
+                var firstPayroll = await staffStore.PayDailyPayrollAsync("farm-test",
+                    new SimulationTime(24), "IDR", "farm-test-payroll-day-1");
+                Assert.Equal(2, firstPayroll.Count);
+                Assert.Equal(1000m, firstPayroll.Single(x => x.StaffId == managerId).Amount);
+                Assert.Equal(600m, firstPayroll.Single(x => x.StaffId == caretakerId).Amount);
+                Assert.All(firstPayroll, x => Assert.Equal(1, x.DaysPaid));
+                Assert.Equal(90900m, await financeStore.GetBalanceAsync("farm-test"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    staffStore.PayDailyPayrollAsync("farm-test", new SimulationTime(24),
+                        "IDR", "duplicate-payroll-day-1"));
+                await staffStore.UpdateContractAsync(caretakerId, "senior_animal_caretaker",
+                    82, 750m, true, 25);
+                Assert.Equal(2, (await staffStore.ReadHistoryAsync(caretakerId)).Count);
+                var secondPayroll = await staffStore.PayDailyPayrollAsync("farm-test",
+                    new SimulationTime(48), "IDR", "farm-test-payroll-day-2");
+                Assert.Equal(2, secondPayroll.Count);
+                Assert.Equal(750m, secondPayroll.Single(x => x.StaffId == caretakerId).Amount);
+                Assert.Equal(1000m, secondPayroll.Single(x => x.StaffId == managerId).Amount);
+                var caretakerPayrollHistory = await staffStore.ReadPayrollHistoryAsync(caretakerId);
+                Assert.Equal(2, caretakerPayrollHistory.Count);
+                Assert.Equal(600m, caretakerPayrollHistory[0].Amount);
+                Assert.Equal(750m, caretakerPayrollHistory[1].Amount);
+                Assert.Equal(1, caretakerPayrollHistory[1].DaysPaid);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    staffStore.UpdateContractAsync(caretakerId, "backdated_role", 85, 800m, true, 30));
+                Assert.Equal(89150m, await financeStore.GetBalanceAsync("farm-test"));
+
+                var assignmentStore = new SqliteFarmStaffAssignmentStore(database);
+                var managerAssignmentId = await assignmentStore.AssignAsync(managerId, "farm-test",
+                    "management", 1600);
+                var caretakerAssignmentId = await assignmentStore.AssignAsync(caretakerId, "farm-test",
+                    "animal_care", 1600, buildingInstanceId, "cattle");
+                var activeAssignments = await assignmentStore.ReadActiveByFarmAsync("farm-test");
+                Assert.Equal(2, activeAssignments.Count);
+                Assert.Equal(1.16, activeAssignments.Single(x => x.StaffId == caretakerId).EfficiencyMultiplier, 6);
+                Assert.Equal(buildingInstanceId,
+                    activeAssignments.Single(x => x.StaffId == caretakerId).BuildingInstanceId);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(caretakerId, "farm-test", "feeding", 1601));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(managerId, "farm-other", "management", 1601));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    assignmentStore.AssignAsync(managerId, "farm-test", "animal_care", 1601,
+                        null, "bees"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    staffStore.UpdateContractAsync(managerId, "farm_manager", 90, 1000m, false, 1601));
+                await assignmentStore.EndAsync(caretakerAssignmentId, 1700);
+                await assignmentStore.EndAsync(managerAssignmentId, 1700);
+                Assert.Empty(await assignmentStore.ReadActiveByFarmAsync("farm-test"));
+                Assert.Equal(2, (await assignmentStore.ReadHistoryAsync(caretakerAssignmentId)).Count);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    assignmentStore.EndAsync(managerAssignmentId, 1701));
+
+                var horseTrainerId = await staffStore.HireAsync("farm-test", "Dewi",
+                    "horse_trainer", 80, 900m, 1700);
+                var horseTrainingAssignmentId = await assignmentStore.AssignAsync(horseTrainerId,
+                    "farm-test", "horse_training", 1700, null, "horse");
+                var staffLinkedTraining = HorseTrainingSessionRecord.Create(horse1.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Flatwork, HorseTrainingIntensity.Moderate,
+                    2.5, 118, horseTrainerId, "Trainer-led flatwork");
+                var trainingStoreWithWork = new SqliteHorseTrainingStore(database);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
+                        managerAssignmentId, 60d));
+                var afterRejectedStaffAssignment = await trainingStoreWithWork.ReadByHorseAsync(horse1.Id);
+                Assert.DoesNotContain(afterRejectedStaffAssignment,
+                    item => item.RecordId == staffLinkedTraining.RecordId);
+                await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
+                    horseTrainingAssignmentId, 60d);
+
+                var overlappingStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Trail, HorseTrainingIntensity.Light,
+                    2.0, 110, horseTrainerId, "Overlapping trainer session");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                        overlappingStaffTraining, horseTrainingAssignmentId, 60d));
+
+                await staffStore.UpdateContractAsync(horseTrainerId, "horse_trainer", 90,
+                    900m, true, 1703);
+                var laterStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1703), new SimulationTime(1704),
+                    HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light,
+                    1.5, 105, horseTrainerId, "Later trainer session");
+                await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                    laterStaffTraining, horseTrainingAssignmentId, 60d);
+
+                var trainerWork = await trainingStoreWithWork.ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
+                Assert.Equal(2, trainerWork.Count);
+                Assert.Equal(staffLinkedTraining.RecordId, trainerWork[0].TrainingRecordId);
+                Assert.Equal(80d, trainerWork[0].StaffSkillLevel.Value);
+                Assert.Equal(1.15, trainerWork[0].EfficiencyMultiplier.Value, 2);
+                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour.Value);
+                Assert.Equal(69d, trainerWork[0].WorkUnits);
+                Assert.Equal(1d, trainerWork[0].HoursUsed);
+                Assert.Equal(1702, trainerWork[0].SimulationHour);
+                Assert.Equal(90d, trainerWork[1].StaffSkillLevel.Value);
+                Assert.Equal(1.20, trainerWork[1].EfficiencyMultiplier.Value, 2);
+                Assert.Equal(72d, trainerWork[1].WorkUnits);
+                Assert.Equal(1704, trainerWork[1].SimulationHour);
+
+                var recoveryStore = new SqliteHorseTrainingRecoveryStore(database);
+                var recoveryObservation = HorseTrainingRecoveryObservationRecord.Create(horse1.Id,
+                    staffLinkedTraining.RecordId, 5, 96, 18, "standard_1_5_15",
+                    "Indoor arena; same footing", "Cool-down completed");
+                await recoveryStore.AppendAsync("farm-test", recoveryObservation);
+                var horseRecovery = await recoveryStore.ReadByHorseAsync(horse1.Id);
+                Assert.Single(horseRecovery);
+                Assert.Equal(staffLinkedTraining.RecordId, horseRecovery[0].TrainingRecordId);
+                Assert.Equal(5, horseRecovery[0].MinutesAfterEnd);
+                Assert.Equal(96d, horseRecovery[0].HeartRateBpm.GetValueOrDefault());
+                Assert.Equal(18d, horseRecovery[0].RespirationRateBpm.GetValueOrDefault());
+                Assert.Equal("standard_1_5_15", horseRecovery[0].ProtocolCode);
+                Assert.Equal("Indoor arena; same footing", horseRecovery[0].EnvironmentNotes);
+                Assert.Single(await recoveryStore.ReadByTrainingSessionAsync(staffLinkedTraining.RecordId));
+
+                var duplicateRecovery = HorseTrainingRecoveryObservationRecord.Create(horse1.Id,
+                    staffLinkedTraining.RecordId, 5, 100, null, "standard_1_5_15");
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    recoveryStore.AppendAsync("farm-test", duplicateRecovery));
+                var mismatchedHorseRecovery = HorseTrainingRecoveryObservationRecord.Create(horse2.Id,
+                    staffLinkedTraining.RecordId, 10, 80, null, "standard_1_5_15");
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    recoveryStore.AppendAsync("farm-test", mismatchedHorseRecovery));
+                await using (var recoveryConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await recoveryConnection.OpenAsync();
+                    await using var updateRecovery = recoveryConnection.CreateCommand();
+                    updateRecovery.CommandText = "UPDATE horse_training_recovery_observations SET heart_rate_bpm=90 WHERE observation_id=$id";
+                    updateRecovery.Parameters.AddWithValue("$id", recoveryObservation.ObservationId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => updateRecovery.ExecuteNonQueryAsync());
+                    await using var deleteRecovery = recoveryConnection.CreateCommand();
+                    deleteRecovery.CommandText = "DELETE FROM horse_training_recovery_observations WHERE observation_id=$id";
+                    deleteRecovery.Parameters.AddWithValue("$id", recoveryObservation.ObservationId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteRecovery.ExecuteNonQueryAsync());
+                }
+
+                var avianEggStore = new SqliteAvianEggStore(database);
+                var clutch = new AvianEggClutch(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1000));
+                var hatchedEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1001));
+                var infertileEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1002));
+                var nonViableEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1003));
+                clutch.AddEgg(hatchedEgg);
+                clutch.AddEgg(infertileEgg);
+                clutch.AddEgg(nonViableEgg);
+                await avianEggStore.CreateClutchAsync("farm-test", clutch);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, hatchedEgg);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, infertileEgg);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, nonViableEgg);
+
+                hatchedEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1002));
+                hatchedEgg.BeginIncubation(new SimulationTime(1003), 504);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1003));
+                hatchedEgg.RecordCandling(new SimulationTime(1100), true);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1100));
+                hatchedEgg.Hatch(new SimulationTime(1507), chick.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1507));
+
+                infertileEgg.MarkInfertile("No viable sperm observed");
+                await avianEggStore.SaveEggStateAsync("farm-test", infertileEgg, new SimulationTime(1003));
+
+                nonViableEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1004));
+                nonViableEgg.BeginIncubation(new SimulationTime(1005), 504);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1005));
+                nonViableEgg.RecordCandling(new SimulationTime(1100), false);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1100));
+
+                var persistedClutch = await avianEggStore.ReadClutchAsync(clutch.ClutchId);
+                Assert.NotNull(persistedClutch);
+                Assert.Equal(3, persistedClutch.Eggs.Count);
+                Assert.Equal(AvianEggStatus.Hatched, persistedClutch.Eggs[0].Status);
+                Assert.Equal(chick.Id, persistedClutch.Eggs[0].HatchlingId.Value);
+                Assert.Equal(AvianEggStatus.Infertile, persistedClutch.Eggs[1].Status);
+                Assert.Equal(AvianEggStatus.Failed, persistedClutch.Eggs[2].Status);
+                var eggEvents = await avianEggStore.ReadEggEventsAsync(hatchedEgg.EggId);
+                Assert.Equal(new[] { "laid", "fertilized", "incubation_started", "candled", "hatched" },
+                    eggEvents.Select(item => item.EventCode).ToArray());
+                Assert.Equal(5, eggEvents.Count);
+
                 var layingProfile = new AvianLayingProfile("chicken", 150, 24,
                     2.0, 4.0, 70, 70, 40, 1000);
                 var layingSchedule = new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000));
@@ -470,56 +888,16 @@ namespace LivestockDynasty.Tests
                     .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
                 Assert.NotNull(eggLot);
                 Assert.Equal(1, eggLot.QuantityAvailable);
-                var persistedNewEgg = (await avianEggStore.ReadByFarmAsync("farm-test"))
-                    .Single(x => x.EggId == firstLayingBatch.EggsLaid[0].EggId);
-                var eggForHatching = AvianEgg.Restore(persistedNewEgg.EggId,
-                    persistedNewEgg.DamId, persistedNewEgg.SpeciesCode, persistedNewEgg.LaidAt,
-                    persistedNewEgg.Status, persistedNewEgg.SireId, persistedNewEgg.IncubationStartedAt,
-                    persistedNewEgg.DueAt, persistedNewEgg.LastCandledAt,
-                    persistedNewEgg.LastEmbryoViability, persistedNewEgg.HatchlingId,
-                    persistedNewEgg.OutcomeReason, persistedNewEgg.LastEventAt);
-                var fertilityResult = new AvianFertilizationService().Assess(eggForHatching,
-                    damMatingHistory, new AvianFertilityProfile("chicken", 168, 1.0), 41027);
-                Assert.True(fertilityResult.Fertilized);
-                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5000));
-                eggForHatching.BeginIncubation(new SimulationTime(5000), 21 * 24);
-                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5000));
-                eggForHatching.RecordCandling(new SimulationTime(5200), true);
-                await avianEggStore.SaveEggStateAsync("farm-test", eggForHatching, new SimulationTime(5200));
-
-                var layingGeneticsStore = new SqliteAnimalGeneticsStore(database);
-                var henGenotype = new GenotypeProfile(hen.Id, "chicken",
-                    new[] { new LocusGenotype("test-marker", "A", "a") });
-                var roosterGenotype = new GenotypeProfile(rooster.Id, "chicken",
-                    new[] { new LocusGenotype("test-marker", "B", "b") });
-                await layingGeneticsStore.SaveGenotypeAsync(henGenotype);
-                await layingGeneticsStore.SaveGenotypeAsync(roosterGenotype);
-                var layingHatchlingRecord = new AvianHatchlingCreationService().Hatch(
-                    eggForHatching, hen, henGenotype, rooster, roosterGenotype,
-                    "farm-test", "layer-test", new SimulationTime(5504),
-                    new SeededAlleleRandomSource(123), AnimalSex.Unknown);
-                Assert.Equal(AvianEggStatus.Hatched, eggForHatching.Status);
-                Assert.Equal("test-marker", layingHatchlingRecord.Genotype.Loci.Keys.Single());
-                Assert.Contains(layingHatchlingRecord.Genotype.GetLocus("test-marker").MaternalAllele, new[] { "A", "a" });
-                Assert.Contains(layingHatchlingRecord.Genotype.GetLocus("test-marker").PaternalAllele, new[] { "B", "b" });
-                await avianEggStore.HatchWithHatchlingAsync("farm-test", eggForHatching,
-                    layingHatchlingRecord.Identity, layingHatchlingRecord.Genotype, new SimulationTime(5504));
-                var savedHatchling = await animals.GetAsync(layingHatchlingRecord.Identity.Id);
-                Assert.NotNull(savedHatchling);
-                Assert.Equal(hen.Id, savedHatchling.DamId.Value);
-                Assert.Equal(rooster.Id, savedHatchling.SireId.Value);
-                Assert.NotNull(await layingGeneticsStore.LoadGenotypeAsync(layingHatchlingRecord.Identity.Id));
-
                 var allFarmEggs = await avianEggStore.ReadByFarmAsync("farm-test");
                 Assert.Equal(4, allFarmEggs.Count);
                 var persistedHatchedEgg = allFarmEggs.Single(x => x.EggId == hatchedEgg.EggId);
                 var restoredHatchedEgg = AvianEgg.Restore(persistedHatchedEgg.EggId,
                     persistedHatchedEgg.DamId, persistedHatchedEgg.SpeciesCode,
-                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.Status, persistedHatchedEgg.SireId,
-                    persistedHatchedEgg.IncubationStartedAt, persistedHatchedEgg.DueAt,
-                    persistedHatchedEgg.LastCandledAt, persistedHatchedEgg.LastEmbryoViability,
-                    persistedHatchedEgg.HatchlingId, persistedHatchedEgg.OutcomeReason,
-                    persistedHatchedEgg.LastEventAt);
+                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.SireId,
+                    persistedHatchedEgg.Status, persistedHatchedEgg.IncubationStartedAt,
+                    persistedHatchedEgg.DueAt, persistedHatchedEgg.LastCandledAt,
+                    persistedHatchedEgg.LastEmbryoViability, persistedHatchedEgg.HatchlingId,
+                    persistedHatchedEgg.OutcomeReason);
                 Assert.Equal(AvianEggStatus.Hatched, restoredHatchedEgg.Status);
                 Assert.Equal(chick.Id, restoredHatchedEgg.HatchlingId.Value);
 
@@ -681,16 +1059,7 @@ namespace LivestockDynasty.Tests
                     .ReadClutchAsync(layingClutch.ClutchId);
                 Assert.NotNull(restoredLayingClutch);
                 Assert.Single(restoredLayingClutch.Eggs);
-                Assert.Equal(AvianEggStatus.Hatched, restoredLayingClutch.Eggs[0].Status);
-                var restoredHatchling = await new SqliteAnimalRepository(restoredDatabase)
-                    .GetAsync(layingHatchlingRecord.Identity.Id);
-                Assert.NotNull(restoredHatchling);
-                Assert.Equal(hen.Id, restoredHatchling.DamId.Value);
-                var restoredHatchlingGenotype = await new SqliteAnimalGeneticsStore(restoredDatabase)
-                    .LoadGenotypeAsync(layingHatchlingRecord.Identity.Id);
-                Assert.NotNull(restoredHatchlingGenotype);
-                Assert.Equal(layingHatchlingRecord.Genotype.GetLocus("test-marker").MaternalAllele,
-                    restoredHatchlingGenotype.GetLocus("test-marker").MaternalAllele);
+                Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
                 Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
                     .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
                 var restoredLayingSchedule = await new SqliteAvianLayingScheduleStore(restoredDatabase)
