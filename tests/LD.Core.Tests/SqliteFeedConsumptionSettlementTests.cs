@@ -41,7 +41,9 @@ namespace LivestockDynasty.Tests
                         INSERT INTO breeds (breed_id, species_code, display_name)
                         VALUES ('bali-atomic', 'cattle', 'Bali Atomic');
                         INSERT INTO animals (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
-                        VALUES ('animal-atomic', 'cattle', 'bali-atomic', 'farm-atomic', 1, 0, '2026-12-23T00:00:00Z');";
+                        VALUES ('animal-atomic', 'cattle', 'bali-atomic', 'farm-atomic', 1, 0, '2026-12-23T00:00:00Z');
+                        INSERT INTO animal_current_ownership (animal_id, farm_id)
+                        VALUES ('animal-atomic', 'farm-atomic');";
                     await seed.ExecuteNonQueryAsync();
                 }
 
@@ -133,7 +135,9 @@ namespace LivestockDynasty.Tests
                         INSERT INTO breeds (breed_id, species_code, display_name)
                         VALUES ('bali-rollback', 'cattle', 'Bali Rollback');
                         INSERT INTO animals (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
-                        VALUES ('animal-rollback', 'cattle', 'bali-rollback', 'farm-rollback', 1, 0, '2026-12-23T00:00:00Z');";
+                        VALUES ('animal-rollback', 'cattle', 'bali-rollback', 'farm-rollback', 1, 0, '2026-12-23T00:00:00Z');
+                        INSERT INTO animal_current_ownership (animal_id, farm_id)
+                        VALUES ('animal-rollback', 'farm-rollback');";
                     await seed.ExecuteNonQueryAsync();
                 }
 
