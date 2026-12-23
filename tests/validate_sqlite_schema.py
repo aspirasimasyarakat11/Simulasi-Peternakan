@@ -50,6 +50,7 @@ def main():
     assert species == {"cattle", "chicken", "goat", "sheep", "pig", "duck", "horse"}
 
     connection.execute("INSERT INTO farms VALUES ('farm-1', 'Validation Farm', '2026-12-23T00:00:00Z')")
+    connection.execute("INSERT INTO farms VALUES ('farm-2', 'Other Validation Farm', '2026-12-23T00:00:00Z')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('bali', 'cattle', 'Bali')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('kampung', 'chicken', 'Kampung')")
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('thoroughbred', 'horse', 'Thoroughbred')")
