@@ -21,6 +21,7 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteAnimalRepository _animals;
         private SqliteAnimalGeneticsStore _genetics;
         private SqliteAvianEggStore _eggs;
+        private SqliteAvianHatchlingStore _hatchlings;
         private SqliteAvianMatingStore _matings;
         private PrototypeAnimalSelectionController _selection;
         private string _farmId;
@@ -62,6 +63,7 @@ namespace LivestockDynasty.UnityPrototype
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _animals = new SqliteAnimalRepository(database);
             _eggs = new SqliteAvianEggStore(database);
+            _hatchlings = new SqliteAvianHatchlingStore(database);
             _genetics = new SqliteAnimalGeneticsStore(database);
             _matings = new SqliteAvianMatingStore(database);
             _worldSeed = worldSeed;
@@ -365,8 +367,7 @@ namespace LivestockDynasty.UnityPrototype
                     sire, sireGenotype, _farmId, dam.BreedId, _currentTime,
                     new SeededAlleleRandomSource(inheritanceSeed), AnimalSex.Unknown);
 
-                await _eggs.HatchWithHatchlingAsync(_farmId, egg, hatchling.Identity,
-                    hatchling.Genotype, _currentTime);
+                await _hatchlings.SaveHatchlingAsync(_farmId, hatchling, _currentTime);
 
                 string visualWarning = null;
                 try
