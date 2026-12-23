@@ -12,7 +12,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public static class UnityPrototypeSaveService
     {
-        private const int CurrentSchemaVersion = 2;
+        private const int CurrentSchemaVersion = 3;
         private static readonly HashSet<string> PlayableSpecies = new HashSet<string>(
             new[] { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" },
             StringComparer.OrdinalIgnoreCase);
@@ -35,6 +35,7 @@ namespace LivestockDynasty.UnityPrototype
             public string species;
             public string prototypeId;
             public string persistentAnimalId;
+            public string initialSexCode;
             public bool birthTimeKnown;
             public Vector3 position;
             public Quaternion rotation;
@@ -76,8 +77,32 @@ namespace LivestockDynasty.UnityPrototype
             if (!File.Exists(SavePath))
                 throw new FileNotFoundException("No prototype farm save exists yet.", SavePath);
             FarmSnapshot snapshot = JsonUtility.FromJson<FarmSnapshot>(File.ReadAllText(SavePath));
+            UpgradeLegacySnapshot(snapshot);
             Validate(snapshot);
             return snapshot;
+        }
+
+        private static void UpgradeLegacySnapshot(FarmSnapshot snapshot)
+        {
+            // Schema 2 did not persist sex. Preserve permanent AnimalIds and leave
+            // sex explicitly unknown rather than silently reassigning poultry.
+            if (snapshot != null && snapshot.schemaVersion == 2)
+            {
+                snapshot.schemaVersion = CurrentSchemaVersion;
+                if (snapshot.animals != null)
+                    foreach (AnimalSnapshot animal in snapshot.animals)
+                        if (animal != null)
+                            animal.initialSexCode = null;
+            }
+        }
+
+        public static AnimalSex? ParseInitialSex(string sexCode)
+        {
+            if (string.IsNullOrWhiteSpace(sexCode)) return null;
+            if (!Enum.TryParse(sexCode, true, out AnimalSex sex) ||
+                !Enum.IsDefined(typeof(AnimalSex), sex))
+                throw new InvalidDataException("A saved animal has an invalid sex code.");
+            return sex;
         }
 
         private static void Validate(FarmSnapshot snapshot)
@@ -110,6 +135,7 @@ namespace LivestockDynasty.UnityPrototype
                     throw new InvalidDataException("Saved prototype animal IDs must be unique.");
                 if (!IsFinite(animal.position) || !IsValidRotation(animal.rotation))
                     throw new InvalidDataException("A saved animal has an invalid transform.");
+                ParseInitialSex(animal.initialSexCode);
                 if (!string.IsNullOrWhiteSpace(animal.persistentAnimalId))
                 {
                     if (!AnimalId.TryParse(animal.persistentAnimalId, out _))
