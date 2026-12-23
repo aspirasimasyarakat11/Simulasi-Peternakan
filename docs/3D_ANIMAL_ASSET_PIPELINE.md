@@ -113,3 +113,14 @@ A species visual asset is **production-ready** only when all applicable gates pa
 ## 9. First vertical-slice scope
 
 Cattle is the first art-pipeline proof. It must include one clearly identified breed/line only where the evidence-backed visual catalogue supports it, a neutral fallback variant, one adult body, the minimum animation set, and a Unity inspection loop. Once the cattle pipeline is validated, adapt the skeleton, materials, and animation requirements independently for chicken, goat, sheep, pig, duck, and horse.
+
+## 10. First cattle source asset and reproducible ingestion
+
+A pinned CC0 source candidate is registered in `docs/assets/cattle_dairy_source_unassigned_v2.json`:
+- Source page: https://tevy.dev/models/dairy-cow
+- Version: v2, with separate LOD0/LOD1/LOD2 GLB downloads.
+- Published source facts: 24,480 / 7,000 / 900 triangles; idle, graze, trot and walk clips; 1.45 m shoulder height.
+- License: CC0 1.0.
+- The source calls it a dairy cow but does not identify a registered breed. Its visual asset ID therefore has `breed_id: null`; it must not be assigned to Holstein, Bali, PO, or Madura without a separate visual review and supported mapping.
+
+The Blender 4.x ingestion script is `tools/blender/import_cc0_cattle_vertical_slice.py`. It downloads the pinned source versions, calculates SHA-256 hashes, checks GLB signatures, requires matching armature bone names across all three LODs, verifies the idle/graze/trot/walk animation set on LOD0, and exports FBX files for Unity. CI statically validates the script and manifest, but does not execute Blender. A Unity Editor builder now assembles the imported FBX LODs into one LODGroup prefab and rebinds lower-LOD bones to the hero LOD skeleton. No FBX export, Unity import, prefab creation, or visual-review pass is claimed complete until run and reviewed in the actual authoring/editor environment.
