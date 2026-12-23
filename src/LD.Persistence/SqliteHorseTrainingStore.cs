@@ -49,15 +49,15 @@ namespace LivestockDynasty.Persistence
         public Guid AssignmentId { get; }
         public Guid TrainingRecordId { get; }
         public long SimulationHour { get; }
-        public double StaffSkillLevel { get; }
-        public double EfficiencyMultiplier { get; }
-        public double BaseWorkUnitsPerHour { get; }
+        public double? StaffSkillLevel { get; }
+        public double? EfficiencyMultiplier { get; }
+        public double? BaseWorkUnitsPerHour { get; }
         public double WorkUnits { get; }
         public double HoursUsed { get; }
 
         internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
-            long simulationHour, double staffSkillLevel, double efficiencyMultiplier,
-            double baseWorkUnitsPerHour, double workUnits, double hoursUsed)
+            long simulationHour, double? staffSkillLevel, double? efficiencyMultiplier,
+            double? baseWorkUnitsPerHour, double workUnits, double hoursUsed)
         {
             AssignmentId = assignmentId;
             TrainingRecordId = trainingRecordId;
@@ -285,8 +285,11 @@ namespace LivestockDynasty.Persistence
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 results.Add(new PersistedHorseTrainingStaffWork(Guid.Parse(reader.GetString(0)),
-                    Guid.Parse(reader.GetString(1)), reader.GetInt64(2), reader.GetDouble(3),
-                    reader.GetDouble(4), reader.GetDouble(5), reader.GetDouble(6), reader.GetDouble(7)));
+                    Guid.Parse(reader.GetString(1)), reader.GetInt64(2),
+                    reader.IsDBNull(3) ? (double?)null : reader.GetDouble(3),
+                    reader.IsDBNull(4) ? (double?)null : reader.GetDouble(4),
+                    reader.IsDBNull(5) ? (double?)null : reader.GetDouble(5),
+                    reader.GetDouble(6), reader.GetDouble(7)));
             return results.AsReadOnly();
         }
 
