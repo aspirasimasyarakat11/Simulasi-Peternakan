@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class PoultryPerformanceWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private SqliteAnimalRepository _animals;
         private SqliteAnimalHealthStore _health;
         private SourcedPoultryPerformanceCatalog _catalog;
@@ -44,6 +45,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _farmId = farmId.Trim();
@@ -225,6 +227,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordCondition()
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready || _identity == null) return;
             _busy = true;
             try
