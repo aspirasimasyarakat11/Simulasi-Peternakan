@@ -393,7 +393,7 @@ def main():
                 'feed-reference-1', '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO animal_feed_consumption_lines
         (feeding_event_id, line_number, ingredient_id, quantity_kg_as_fed,
-         dry_matter_fraction, crude_protein_grams_per_kg_dm, metabolizable_metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
+         dry_matter_fraction, crude_protein_grams_per_kg_dm, metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
         VALUES ('feed-event-1', 0, 'hay', 2.5, 0.9, 8, 10, '50')""")
     assert connection.execute("SELECT COUNT(*) FROM animal_feed_consumption_lines WHERE feeding_event_id='feed-event-1'").fetchone()[0] == 1
     expect_integrity_error(connection, """INSERT INTO animal_feed_consumption_events
