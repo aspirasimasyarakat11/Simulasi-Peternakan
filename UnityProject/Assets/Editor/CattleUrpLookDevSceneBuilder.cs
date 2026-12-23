@@ -38,7 +38,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
             EnsureFolder(SceneFolder);
             EnsureFolder("Assets/Art/Cattle/Materials");
 
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            EditorSceneManager.SetActiveScene(scene);
             ConfigureAmbientLighting();
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
