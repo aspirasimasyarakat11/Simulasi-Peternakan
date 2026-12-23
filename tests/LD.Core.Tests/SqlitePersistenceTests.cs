@@ -139,6 +139,18 @@ namespace LivestockDynasty.Tests
                 Assert.Single(await matingStore.ReadBySireAsync("farm-test", rooster.Id));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     matingStore.AppendAsync("farm-other", mating));
+                await using (var matingConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await matingConnection.OpenAsync();
+                    await using var updateMating = matingConnection.CreateCommand();
+                    updateMating.CommandText = "UPDATE avian_mating_records SET mated_hour=4991 WHERE mating_id=$id";
+                    updateMating.Parameters.AddWithValue("$id", mating.MatingId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => updateMating.ExecuteNonQueryAsync());
+                    await using var deleteMating = matingConnection.CreateCommand();
+                    deleteMating.CommandText = "DELETE FROM avian_mating_records WHERE mating_id=$id";
+                    deleteMating.Parameters.AddWithValue("$id", mating.MatingId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteMating.ExecuteNonQueryAsync());
+                }
 
                 var eventStore = new SqliteEventStore(database);
                 var first = new DomainEventEnvelope(Guid.NewGuid(), "AnimalRegistered", 1, "Animal",
@@ -876,6 +888,18 @@ namespace LivestockDynasty.Tests
                     .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
                 Assert.NotNull(eggLot);
                 Assert.Equal(1, eggLot.QuantityAvailable);
+                var allFarmEggs = await avianEggStore.ReadByFarmAsync("farm-test");
+                Assert.Equal(4, allFarmEggs.Count);
+                var persistedHatchedEgg = allFarmEggs.Single(x => x.EggId == hatchedEgg.EggId);
+                var restoredHatchedEgg = AvianEgg.Restore(persistedHatchedEgg.EggId,
+                    persistedHatchedEgg.DamId, persistedHatchedEgg.SpeciesCode,
+                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.SireId,
+                    persistedHatchedEgg.Status, persistedHatchedEgg.IncubationStartedAt,
+                    persistedHatchedEgg.DueAt, persistedHatchedEgg.LastCandledAt,
+                    persistedHatchedEgg.LastEmbryoViability, persistedHatchedEgg.HatchlingId,
+                    persistedHatchedEgg.OutcomeReason);
+                Assert.Equal(AvianEggStatus.Hatched, restoredHatchedEgg.Status);
+                Assert.Equal(chick.Id, restoredHatchedEgg.HatchlingId.Value);
 
                 var poorHenCondition = new AnimalConditionSnapshot(hen.Id,
                     new SimulationTime(5024), 1.8, 3.0, 20, 90, 10);
