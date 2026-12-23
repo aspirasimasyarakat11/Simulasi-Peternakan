@@ -167,3 +167,7 @@ print("Cattle asset pipeline static validation passed.")
 assert "preview_conversions = optimize_textures_for_fbx(" in source
 assert '"texture_representation": "packed 8-bit PNG"' in source
 assert '"output_bit_depth": 8' in source
+
+assert 'preview.get("texture_representation")' in workflow
+assert 'preview.get("texture_conversion_count", 0) <= 0' in workflow
+assert 'preview.get("texture_representation") == "packed 8-bit PNG"' in publish_workflow
