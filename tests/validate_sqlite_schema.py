@@ -493,6 +493,16 @@ def main():
          duration_minutes, recorded_at_utc)
         VALUES ('training-non-horse', 'farm-1', 'animal-1', 1, 2, 1, 1, 60,
                 '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO farm_staff_members
+        (staff_id, farm_id, display_name, role_code, skill_level, daily_wage_decimal,
+         hired_hour, is_active, last_paid_hour, last_updated_hour, created_at_utc)
+        VALUES ('trainer-other', 'farm-other', 'Other Trainer', 'trainer', 80,
+                '100000', 0, 1, NULL, 0, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO horse_training_sessions
+        (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
+         duration_minutes, trainer_staff_id, recorded_at_utc)
+        VALUES ('training-wrong-trainer', 'farm-1', 'horse-1', 1, 2, 1, 1, 60,
+                'trainer-other', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, "UPDATE horse_training_sessions SET intensity=2 WHERE record_id='training-1'")
     expect_integrity_error(connection, "DELETE FROM horse_training_sessions WHERE record_id='training-1'")
 
