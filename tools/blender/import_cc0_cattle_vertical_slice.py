@@ -315,6 +315,75 @@ def upstream_image_details(socket):
     return [images[name] for name in sorted(images)]
 
 
+def optimize_textures_for_fbx(meshes, texture_dir):
+    """Create compact 8-bit PNG copies of high-bit-depth PBR maps for FBX embedding.
+
+    PNG compression is lossless after conversion, but mapping high-precision EXR pixels
+    to standard 8-bit channels can quantize source values. This is a deliberate runtime
+    size tradeoff; the original GLB files and their hashes remain untouched.
+    """
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    converted_by_source = {}
+    conversions = []
+
+    for mesh in meshes:
+        for slot in mesh.material_slots:
+            material = slot.material
+            if material is None or not material.use_nodes or material.node_tree is None:
+                continue
+            for node in material.node_tree.nodes:
+                if node.type != "TEX_IMAGE" or node.image is None:
+                    continue
+                source = node.image
+                key = source.as_pointer()
+                if key not in converted_by_source:
+                    safe_name = "".join(
+                        character if character.isalnum() or character in "_-" else "_"
+                        for character in source.name
+                    ).strip("_") or "texture"
+                    output_path = texture_dir / (safe_name + "_" + str(len(conversions)) + ".png")
+                    converted = bpy.data.images.new(
+                        source.name + "_LD_PNG",
+                        width=int(source.size[0]),
+                        height=int(source.size[1]),
+                        alpha=(source.channels == 4),
+                        float_buffer=False,
+                    )
+                    converted.colorspace_settings.name = source.colorspace_settings.name
+                    converted.pixels.foreach_set(source.pixels[:])
+                    converted.file_format = "PNG"
+                    converted.filepath_raw = str(output_path)
+                    converted.save()
+                    if not output_path.is_file() or output_path.stat().st_size <= 0:
+                        raise RuntimeError("PNG texture conversion did not produce a file: " + str(output_path))
+                    if converted.file_format != "PNG":
+                        raise RuntimeError("Blender did not configure the generated texture as PNG: " + source.name)
+                    converted.pack()
+                    if not converted.packed_file:
+                        raise RuntimeError("PNG texture could not be packed for FBX embedding: " + source.name)
+                    converted_by_source[key] = converted
+                    conversions.append({
+                        "source_name": source.name,
+                        "source_format": source.file_format,
+                        "output_name": output_path.name,
+                        "output_format": converted.file_format,
+                        "output_bit_depth": 8,
+                        "width": int(converted.size[0]),
+                        "height": int(converted.size[1]),
+                        "bytes": output_path.stat().st_size,
+                        "sha256": sha256(output_path),
+                        "packed_for_fbx": bool(converted.packed_file),
+                        "colorspace": converted.colorspace_settings.name,
+                    })
+                node.image = converted_by_source[key]
+
+    if not conversions:
+        raise RuntimeError("No source PBR images were found to optimize for FBX embedding.")
+    if any(not item["packed_for_fbx"] for item in conversions):
+        raise RuntimeError("One or more optimized PBR textures could not be packed for FBX embedding.")
+    return conversions
+
+
 def inspect_materials(meshes):
     """Record imported PBR shader inputs and image-texture provenance per LOD."""
     records = {}
@@ -421,6 +490,9 @@ def render_studio_preview(source_path, preview_path):
     """Render a reproducible, neutral studio preview of the textured hero LOD."""
     meshes, armature, bones, actions, triangles, excluded = import_glb(source_path)
     normalize_root_to_ground(meshes)
+    preview_conversions = optimize_textures_for_fbx(
+        meshes, preview_path.parent / "preview_texture_conversions"
+    )
 
     idle_action = next((action for action in bpy.data.actions
                         if "idle" in action.name.lower()), None)
@@ -490,6 +562,8 @@ def render_studio_preview(source_path, preview_path):
         "render_engine": scene.render.engine,
         "animation_pose": idle_action.name,
         "source_lod": "LOD0",
+        "texture_representation": "packed 8-bit PNG",
+        "texture_conversion_count": len(preview_conversions),
     }
 
 
@@ -580,6 +654,7 @@ def main():
         source_path = source_dir / (lod.lower() + ".glb")
         meshes, armature, bones, actions, triangles, excluded_helpers = import_glb(source_path)
         pivot_report = normalize_root_to_ground(meshes)
+        texture_report = optimize_textures_for_fbx(meshes, report_dir / "textures" / lod.lower())
         material_report = inspect_materials(meshes)
         if canonical_bones is None:
             canonical_bones = bones
@@ -602,6 +677,7 @@ def main():
             "triangle_count_imported": triangles,
             "pivot": pivot_report,
             "material_diagnostics": material_report,
+            "texture_optimization": texture_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
             "bounds_delta_from_lod0_m": bounds_delta,

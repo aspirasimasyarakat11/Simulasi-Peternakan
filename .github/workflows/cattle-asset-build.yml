@@ -28,9 +28,9 @@ jobs:
       - name: Install pinned Blender 5.3.0 LTS
         run: |
           BLENDER_VERSION=5.3.0
-          BLENDER_BASE="https://download.blender.org/release/Blender5.3"
-          curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION-linux-x64.tar.xz" --output "$RUNNER_TEMP/blender.tar.xz"
-          curl --fail --location --retry 3 "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" --output "$RUNNER_TEMP/blender.sha256"
+          BLENDER_BASE="https://mirror.blender.org/release/Blender5.3"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$BLENDER_BASE/blender-$BLENDER_VERSION-linux-x64.tar.xz" --output "$RUNNER_TEMP/blender.tar.xz"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" --output "$RUNNER_TEMP/blender.sha256"
           cd "$RUNNER_TEMP"
           EXPECTED_SHA="$(grep "blender-$BLENDER_VERSION-linux-x64.tar.xz" blender.sha256 | awk '{print $1}')"
           test -n "$EXPECTED_SHA"
@@ -76,6 +76,8 @@ jobs:
           if not preview_path.is_file() or preview_path.stat().st_size < 10000:
               raise SystemExit("Generated cattle studio preview is missing or unexpectedly small.")
           preview = report.get("preview", {})
+          if preview.get("texture_representation") != "packed 8-bit PNG" or preview.get("texture_conversion_count", 0) <= 0:
+              raise SystemExit("Studio preview did not use the optimized packed PNG textures.")
           if preview.get("bytes") != preview_path.stat().st_size:
               raise SystemExit("Studio preview byte count does not match the manifest.")
           if preview.get("sha256") != hashlib.sha256(preview_path.read_bytes()).hexdigest():
@@ -92,7 +94,14 @@ jobs:
               raise SystemExit("Every cattle LOD must retain a base-colour texture.")
           if not report.get("validation", {}).get("lod0_has_normal_textures"):
               raise SystemExit("Hero LOD0 must retain its normal texture for close inspection.")
+          max_fbx_bytes = {"LOD0": 10_000_000, "LOD1": 3_000_000, "LOD2": 1_000_000}
           for lod, values in report.get("lods", {}).items():
+              if values.get("export_bytes", 0) > max_fbx_bytes[lod]:
+                  raise SystemExit(lod + " FBX exceeds the compact asset budget: " + str(values.get("export_bytes")))
+              textures = values.get("texture_optimization", [])
+              if not textures or any(item.get("output_format") != "PNG" or not item.get("packed_for_fbx") for item in textures):
+                  raise SystemExit(lod + " contains an unconverted or unpacked texture; expected actual packed PNG images.")
+              print(lod, "texture optimization:", json.dumps(textures, indent=2))
               print(lod, "pivot:", json.dumps(values.get("pivot", {}), indent=2))
               print(lod, "PBR materials:", json.dumps(values.get("material_diagnostics", {}), indent=2))
           if not report.get("validation", {}).get("all_lods_centered_on_ground_origin"):

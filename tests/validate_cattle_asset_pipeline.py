@@ -38,6 +38,14 @@ assert "normalize_root_to_ground" in source
 assert "calculate_evaluated_world_bounds" in source
 assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
+assert "def optimize_textures_for_fbx(meshes, texture_dir):" in source
+assert "converted.file_format = \"PNG\"" in source
+assert "converted.pack()" in source
+assert "texture_optimization" in source
+assert "packed_for_fbx" in source
+assert "if converted.file_format != \"PNG\"" in source
+assert "bpy.data.images.new(" in source
+assert 'max_fbx_bytes = {"LOD0": 10_000_000, "LOD1": 3_000_000, "LOD2": 1_000_000}' in workflow
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
 assert "import_ktx_texture=True" in source
@@ -91,6 +99,8 @@ assert "actions/download-artifact@v4" in publish_workflow
 assert "git push origin HEAD:main" in publish_workflow
 assert "docs/assets/generated/cattle_asset_manifest.json" in publish_workflow
 assert "Blender 5.3.0" in workflow
+assert "https://mirror.blender.org/release/Blender5.3" in workflow
+assert workflow.count("--retry-all-errors") == 2
 assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
@@ -153,3 +163,11 @@ assert "stateMachine.AddAnyStateTransition(state)" in prefab_builder
 assert "settings.loopTime = true" in prefab_builder
 assert "LoadRequiredClip(modelPath, activity.Token)" in prefab_builder
 print("Cattle asset pipeline static validation passed.")
+
+assert "preview_conversions = optimize_textures_for_fbx(" in source
+assert '"texture_representation": "packed 8-bit PNG"' in source
+assert '"output_bit_depth": 8' in source
+
+assert 'preview.get("texture_representation")' in workflow
+assert 'preview.get("texture_conversion_count", 0) <= 0' in workflow
+assert 'preview.get("texture_representation") == "packed 8-bit PNG"' in publish_workflow
