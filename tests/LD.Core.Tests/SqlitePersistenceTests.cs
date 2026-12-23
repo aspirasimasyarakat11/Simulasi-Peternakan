@@ -1131,6 +1131,19 @@ namespace LivestockDynasty.Tests
                 Assert.Single(await new SqliteProductionInventoryStore(restoredDatabase)
                     .ReadSalesByLotAsync("farm-test", "milk-2026-001"));
 
+                var appliedMigrationIds = new List<string>();
+                await using (var migrationConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await migrationConnection.OpenAsync();
+                    await using var migrationCommand = migrationConnection.CreateCommand();
+                    migrationCommand.CommandText = "SELECT migration_id FROM schema_migrations ORDER BY migration_id";
+                    await using var migrationReader = await migrationCommand.ExecuteReaderAsync();
+                    while (await migrationReader.ReadAsync())
+                        appliedMigrationIds.Add(migrationReader.GetString(0));
+                }
+                Assert.True(appliedMigrationIds.Count == 27,
+                    "Unexpected schema migration rows: " + string.Join(", ", appliedMigrationIds));
+
                 var saveSlots = new SqliteSaveSlotManager(database, saveDirectory, "0.1.0");
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
