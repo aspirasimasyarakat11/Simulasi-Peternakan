@@ -7,11 +7,11 @@ This document records the current evidence-backed growth-reference layer. A refe
 | Playable species | Reference population / breed | Reported age coverage | Available measurements | Evidence class |
 |---|---|---|---|---|
 | Cattle | Bali cattle, regional source populations (South Sulawesi, NTT and other supported regions) | Birth, 120 d, 205 d, 365 d, first-calving (~30 mo), adult (~5 y) | Live weight | Peer-reviewed / Indonesian source population |
-| Chicken | Ross 308 / Ross 308 FF, as-hatched | Daily, day 0–56 | Live-weight objectives only in the current age-band reference; source also publishes daily/cumulative feed and FCR, which are not yet represented by this reference type | Industry performance objectives |
+| Chicken | Ross 308 / Ross 308 FF, as-hatched | Daily, day 0–56 | Live weight, daily feed intake, cumulative feed intake, FCR | Industry performance objectives |
 | Goat | Kacang kids (male/female); Peranakan Etawah females | Birth and ~3-mo weaning; PE age bands 0.5–4 y | Live weight, SD where reported | Peer-reviewed / Indonesian National Standard |
 | Sheep | Garut sheep | 6, 9 and 12 mo | Live weight | Peer-reviewed Indonesian population |
 | Pig | US commercial-genetics weaned pigs | 6–26 weeks, two-week intervals | Live weight, daily gain, daily feed intake, FCR | University extension reference |
-| Domestic duck | Pekin; Cherry Valley and Orvia averaged together | Day 0, 7, 14, 21, 28, 32, 35 and 42 | Four separate seasonal mean live-weight references; seasonal min/max are not stored as a statistical deviation | Industry / extension reference |
+| Domestic duck | Pekin; Cherry Valley and Orvia averaged together | Day 0, 7, 14, 21, 28, 32, 35 and 42 | Mean live weight plus observed seasonal minimum and maximum; seasonal spread is not a statistical standard deviation | Industry / extension reference |
 | Horse | Thoroughbred colts and fillies from a Brazilian farm population | Birth, 6, 12 and 18 mo | Live weight and withers height, sex-specific mean and SD | Peer-reviewed study |
 
 ## Source register and scope notes
@@ -40,7 +40,7 @@ This document records the current evidence-backed growth-reference layer. A refe
 
 ### Domestic duck — Pekin
 - Source: [Netzwerk Fokus Tierwohl, Peking Duck Fattening — Weight Development Over the Year](https://www.fokus-tierwohl.de/en/gefluegel/fachinformationen-wassergefluegel/01-pekingentenmast/druckversion).
-- The cited table reports seasonal target weights averaged for Cherry Valley and Orvia strains (Duck-Tec Brüterei GmbH data, May 2023). The game stores four separate seasonal curves (spring, summer, autumn and winter) at the eight exact reported ages. Seasonal spread is not mislabeled as a statistical standard deviation; a derived four-season average and range can be added to a future comparison view.
+- The cited table reports seasonal target weights averaged for Cherry Valley and Orvia strains (Duck-Tec Brüterei GmbH data, May 2023). `PekinDuckGrowthReferenceFactory` stores the mean of the four seasonal curves and preserves the published seasonal minimum and maximum at the eight exact reported ages. The seasonal spread is not mislabeled as a statistical standard deviation.
 
 ### Horse — Thoroughbred
 - Source: [Dias de Castro et al. (2021), Body Development from Birth to 18 Months of Age of Thoroughbred Foals in Brazil](https://doi.org/10.26502/ijpaes.202110).
