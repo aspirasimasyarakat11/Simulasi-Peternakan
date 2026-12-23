@@ -169,3 +169,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Add an idempotent Editor setup path that creates a dedicated Universal Renderer Data asset and URP Pipeline asset, assigns the pipeline globally, and applies it across all quality levels.
 - [x] Make cattle prefab validation reject a non-URP active quality configuration.
 - Unity Editor package resolution, asset creation, render-pipeline activation, and Play Mode visual validation remain pending because no licensed Editor run has been executed.
+
+
+### Cattle URP material conversion (2026-12-23)
+- [x] Convert imported FBX materials to dedicated URP/Lit material assets during prefab generation.
+- [x] Preserve base-colour texture, tint, UV scale/offset, normal map, and available metallic/occlusion/emission inputs.
+- [x] Validate every LOD uses URP/Lit and retains a base-colour texture; require the hero LOD0 normal map.
+- Unity Editor import/texture extraction and actual prefab validation remain pending; static checks cannot prove Unity's FBX importer exposes every embedded texture property.
