@@ -38,9 +38,12 @@ namespace LivestockDynasty.Persistence
             if (string.IsNullOrWhiteSpace(referenceCode))
                 throw new ArgumentException("A unique feeding reference code is required.", nameof(referenceCode));
 
-            var lines = ration.Where(x => x != null && x.QuantityKgAsFed > 0).ToArray();
-            if (lines.Length == 0 || lines.Length != ration.Count(x => x != null && x.QuantityKgAsFed > 0))
-                throw new ArgumentException("Feeding requires non-null ration lines with positive quantities.", nameof(ration));
+            var suppliedLines = ration.ToArray();
+            if (suppliedLines.Length == 0 || suppliedLines.Any(x => x == null))
+                throw new ArgumentException("Feeding requires at least one non-null ration line.", nameof(ration));
+            var lines = suppliedLines.Where(x => x.QuantityKgAsFed > 0).ToArray();
+            if (lines.Length == 0)
+                throw new ArgumentException("Feeding requires a positive total ration quantity.", nameof(ration));
 
             double totalQuantity = 0;
             decimal totalCost = 0;
