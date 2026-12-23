@@ -592,6 +592,9 @@ def main():
 
     connection.executescript((ROOT / "database" / "migrations" / "0026_avian_egg_clutch_lifecycle.sql").read_text(encoding="utf-8"))
     connection.executescript((ROOT / "database" / "migrations" / "0027_avian_laying_schedule_history.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO avian_egg_clutches
+        (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
+        VALUES ('clutch-1', 'farm-1', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO avian_laying_schedules
         (farm_id, dam_id, species_code, next_lay_hour, eggs_laid, attempts_skipped,
          created_at_utc, updated_at_utc)
@@ -619,9 +622,6 @@ def main():
     expect_integrity_error(connection, "UPDATE avian_laying_attempts SET laid=0 WHERE attempt_id='lay-attempt-1'")
     expect_integrity_error(connection, "DELETE FROM avian_laying_attempts WHERE attempt_id='lay-attempt-1'")
     expect_integrity_error(connection, "DELETE FROM avian_laying_schedules WHERE dam_id='chicken-parent'")
-    connection.execute("""INSERT INTO avian_egg_clutches
-        (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
-        VALUES ('clutch-1', 'farm-1', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO avian_eggs
         (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
          last_event_hour, created_at_utc, updated_at_utc)
