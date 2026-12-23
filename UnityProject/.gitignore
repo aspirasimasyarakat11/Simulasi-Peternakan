@@ -16,4 +16,6 @@ UserSettings/
 *.mdb
 *.opendb
 *.VC.db
-\n# NuGetForUnity restores package assemblies locally; restore them from Assets/packages.config.\nAssets/Packages/\n
+
+# NuGetForUnity restores package assemblies locally; restore them from Assets/packages.config.
+Assets/Packages/
