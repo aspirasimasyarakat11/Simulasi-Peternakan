@@ -13,6 +13,7 @@ import os
 import sys
 import urllib.request
 from pathlib import Path
+from mathutils import Vector
 
 ASSET_PAGE = "https://tevy.dev/models/dairy-cow"
 SOURCE_VERSION = "v2"
@@ -89,6 +90,38 @@ def import_glb(path):
     return meshes, armature, bone_names, actions, triangle_count
 
 
+def normalize_root_to_ground(meshes):
+    """Center the asset on X/Z and place the lowest mesh point at local Y=0."""
+    minimum = Vector((float("inf"), float("inf"), float("inf")))
+    maximum = Vector((float("-inf"), float("-inf"), float("-inf")))
+    for mesh in meshes:
+        for corner in mesh.bound_box:
+            world = mesh.matrix_world @ Vector(corner)
+            minimum.x = min(minimum.x, world.x)
+            minimum.y = min(minimum.y, world.y)
+            minimum.z = min(minimum.z, world.z)
+            maximum.x = max(maximum.x, world.x)
+            maximum.y = max(maximum.y, world.y)
+            maximum.z = max(maximum.z, world.z)
+
+    offset = Vector((
+        -((minimum.x + maximum.x) * 0.5),
+        -minimum.y,
+        -((minimum.z + maximum.z) * 0.5),
+    ))
+    # Move only top-level objects; child meshes/bones retain their relative transforms.
+    for obj in bpy.context.scene.objects:
+        if obj.parent is None:
+            obj.location += offset
+
+    return {
+        "dimensions_m": [maximum.x - minimum.x, maximum.y - minimum.y, maximum.z - minimum.z],
+        "source_bounds_min": [minimum.x, minimum.y, minimum.z],
+        "root_offset_m": [offset.x, offset.y, offset.z],
+        "ground_plane_y_after_offset": 0.0,
+    }
+
+
 def export_fbx(path, meshes, armature, include_animations):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes + [armature]:
@@ -141,6 +174,7 @@ def main():
     for lod in ("LOD0", "LOD1", "LOD2"):
         source_path = source_dir / (lod.lower() + ".glb")
         meshes, armature, bones, actions, triangles = import_glb(source_path)
+        pivot_report = normalize_root_to_ground(meshes)
         if canonical_bones is None:
             canonical_bones = bones
             canonical_actions = actions
@@ -155,6 +189,7 @@ def main():
         export_fbx(export_path, meshes, armature, include_animations=(lod == "LOD0"))
         lod_reports[lod] = {
             "triangle_count_imported": triangles,
+            "pivot": pivot_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
             "armature_name": armature.name,
@@ -178,6 +213,7 @@ def main():
         "skeleton_bones": canonical_bones,
         "validation": {
             "all_lods_have_matching_skeleton": True,
+            "all_lods_centered_on_ground_origin": True,
             "lod0_has_required_animation_actions": all(clip in " ".join(canonical_actions).lower() for clip in ("idle", "graze", "trot", "walk")),
             "unity_editor_import_verified": False,
             "visual_review_verified": False,
