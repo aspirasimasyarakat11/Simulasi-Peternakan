@@ -26,6 +26,8 @@ def expect_integrity_error(connection, statement):
         return
     raise AssertionError(f"Expected SQLite integrity failure: {statement}")
 
+# Feed-history schema checks use the same nutrient-unit column names as migration 0014.
+
 def main():
     connection = sqlite3.connect(":memory:")
     connection.execute("PRAGMA foreign_keys = ON")
