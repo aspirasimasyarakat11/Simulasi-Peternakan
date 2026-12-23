@@ -695,7 +695,7 @@ namespace LivestockDynasty.Tests
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 var restoredFeedStore = new SqliteAnimalFeedConsumptionStore(restoredDatabase);
                 var restoredFeedHistory = await restoredFeedStore.ReadByAnimalAsync(damId.ToString());
-                Assert.Single(restoredFeedHistory);
+                Assert.Equal(2, restoredFeedHistory.Count);
                 var restoredRationLines = await restoredFeedStore.ReadRationLinesAsync(restoredFeedHistory[0].EventId);
                 Assert.Single(restoredRationLines);
                 Assert.Equal("alfalfa-hay", restoredRationLines[0].IngredientId);
