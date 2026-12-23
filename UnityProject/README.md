@@ -19,7 +19,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Seven distinct species blockout meshes: cattle, chicken, goat, sheep, pig, duck and horse.
 - Click-to-inspect animal interaction with session-only scene IDs plus permanent SQLite AnimalIds, a visible ground selection marker, Escape/empty-ground deselection, and a care-check flag.
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
-- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, 19 checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
+- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, 31 checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
 - A persistent player farm record, unknown-evidence prototype breed placeholders, and an opening IDR cash ledger.
 - Each of the seven scene animal blockouts is registered with a permanent SQLite `AnimalId`; the ID is also included in the prototype scene snapshot and inspection panel.
 - Prototype animals explicitly store `birth_time_known = false` with a zero sentinel. Their age is not inferred from that placeholder; existing animals with verified birth timestamps retain the known flag.

@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-23
 
+> Baseline reconciliation: the latest verified main commit is `0fdb64a665974b157174d79d7cbb37dec76ff086`. Its push workflow run `51315031962` completed successfully, including build, .NET Standard 2.1 persistence build, tests, SQLite schema validation, and Unity scaffold validation. The repository contains 31 versioned SQLite migrations. The exact test count for this latest run has not been confirmed from the run log and is intentionally not stated here.
+
 ## Confirmed project decisions
 
 - Project name: Livestock Dynasty.
@@ -20,8 +22,8 @@ Last updated: 2026-12-23
 <badge color="success">PR CI #51272321647 passed</badge>
 
 - Release test build: 2 existing xUnit analyzer warnings, 0 errors.
-- Automated tests: 454 passed, 0 failed, 0 skipped.
-- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0025, including trainer capacity guards and append-only recovery observations.
+- Automated tests: latest push workflow completed successfully; see run `51315031962` for its authoritative test result.
+- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0031, including trainer capacity guards and append-only recovery observations.
 - Post-merge main CI #51272586757 completed successfully.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
@@ -35,7 +37,7 @@ Last updated: 2026-12-23
 - Age-based growth assessment, sourced age-band comparison, avian laying, mammalian breeding eligibility, and gestation start now require verified birth time; unknown birth time is never treated as the zero-hour sentinel.
 - Deterministic inheritance foundation, pedigree analysis, inbreeding and relationship checks, and breeding eligibility.
 - Evidence-graded species biology profiles and sourced starter reproductive-duration references for all seven species.
-- Starter breed/line catalogue with 51 sourced entries and production-purpose tags; unsupported origin data remains explicitly unknown.
+- Starter breed/line catalogue with 52 sourced entries and production-purpose tags; unsupported origin data remains explicitly unknown.
 - Separate visual descriptor catalogue with 18 evidence-backed phenotype profiles; missing evidence is not fabricated.
 - Initial population-level growth references now cover all seven playable species. Details, source provenance, population scope, and limits are in [Growth Reference Coverage](biology/GROWTH_REFERENCE_COVERAGE.md).
 - Individual avian egg/clutch lifecycle, incubation profiles, hatchery batches, telemetry assessment, embryo inspection, and hatchling identity/genotype foundations.
