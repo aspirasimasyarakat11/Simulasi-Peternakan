@@ -151,7 +151,7 @@ assert "birthTimeKnown: starterAvian" in database_bootstrap
 assert "bool starterAvian = actor.Species == \"chicken\" || actor.Species == \"duck\"" in database_bootstrap
 assert "actor.InitialSex ??" in database_bootstrap
 assert "identity.BirthTimeKnown" in database_bootstrap
-assert "identity.Sex == AnimalSex.Female && identity.BirthTimeKnown" in database_bootstrap
+assert "identity.Sex == (actor.InitialSex ?? AnimalSex.Female) && identity.BirthTimeKnown" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
