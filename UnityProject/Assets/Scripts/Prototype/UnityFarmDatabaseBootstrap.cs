@@ -126,7 +126,7 @@ namespace LivestockDynasty.UnityPrototype
                 string[] migrationFiles = Directory.GetFiles(migrationDirectory, "*.sql")
                     .OrderBy(path => Path.GetFileName(path), StringComparer.Ordinal)
                     .ToArray();
-                if (migrationFiles.Length < 29)
+                if (migrationFiles.Length < 30)
                     throw new InvalidDataException("Expected at least 29 versioned SQLite migrations; found " + migrationFiles.Length + ".");
 
                 var migrations = migrationFiles.Select(path => new SqliteMigration(
