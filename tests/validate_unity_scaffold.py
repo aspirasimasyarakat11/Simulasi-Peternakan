@@ -249,6 +249,13 @@ assert "no hidden biological defaults" in mammalian_breeding_workbench
 assert "AddComponent<MammalianBreedingWorkbench>()" in bootstrap
 assert "Open mammalian breeding" in bootstrap
 assert "MammalianBreedingWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+assert "PolicySnapshot" in mammalian_breeding_workbench
+assert "AppendAsync(_farmId, cycle, _preparedProfile, _preparedPolicy)" in mammalian_breeding_workbench
+policy_migration = (ROOT / "database" / "migrations" / "0030_mammalian_breeding_policy_snapshots.sql").read_text(encoding="utf-8")
+assert "policy_snapshot_status" in policy_migration
+assert "trg_mammalian_policy_snapshot_immutable" in policy_migration
+assert "PolicySnapshot" in (ROOT / "src" / "LD.Persistence" / "PersistedMammalianReproductiveCycle.cs").read_text(encoding="utf-8")
+assert "0030_mammalian_breeding_policy_snapshots.sql" in (ROOT / "tests" / "LD.Core.Tests" / "LD.Core.Tests.csproj").read_text(encoding="utf-8")
 animal_genetics_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalGeneticsWorkbench.cs").read_text(encoding="utf-8")
 assert "_selection.SelectedAnimal" in animal_genetics_workbench
 assert "new LocusGenotype" in animal_genetics_workbench
