@@ -242,6 +242,96 @@ def inspect_materials(meshes):
     }
 
 
+
+def aim_at(obj, target):
+    obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def add_studio_area_light(name, location, target, energy, size):
+    bpy.ops.object.light_add(type="AREA", location=location)
+    light = bpy.context.object
+    light.name = name
+    light.data.name = name + "_Data"
+    light.data.energy = energy
+    light.data.shape = "DISK"
+    light.data.size = size
+    aim_at(light, target)
+    return light
+
+
+def render_studio_preview(source_path, preview_path):
+    """Render a reproducible, neutral studio preview of the textured hero LOD."""
+    meshes, armature, bones, actions, triangles, excluded = import_glb(source_path)
+    normalize_root_to_ground(meshes)
+
+    idle_action = next((action for action in bpy.data.actions
+                        if "idle" in action.name.lower()), None)
+    if idle_action is None:
+        raise RuntimeError("Studio preview requires the validated LOD0 idle action.")
+    armature.animation_data_create()
+    armature.animation_data.action = idle_action
+
+    scene = bpy.context.scene
+    scene.frame_set(int((idle_action.frame_range[0] + idle_action.frame_range[1]) * 0.5))
+
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, -0.025, 0))
+    ground = bpy.context.object
+    ground.name = "LD_Studio_Ground"
+    ground.rotation_euler[0] = -1.5707963267948966
+    ground_material = bpy.data.materials.new("LD_Studio_Ground_Material")
+    ground_material.use_nodes = True
+    ground_bsdf = next(node for node in ground_material.node_tree.nodes
+                       if node.type == "BSDF_PRINCIPLED")
+    ground_bsdf.inputs["Base Color"].default_value = (0.055, 0.068, 0.085, 1.0)
+    ground_bsdf.inputs["Roughness"].default_value = 0.88
+    ground.data.materials.append(ground_material)
+
+    target = (0.0, 1.20, 0.0)
+    bpy.ops.object.camera_add(location=(3.9, 2.55, 3.7))
+    camera = bpy.context.object
+    camera.name = "LD_Cattle_Studio_Camera"
+    camera.data.lens = 52
+    aim_at(camera, target)
+    scene.camera = camera
+
+    add_studio_area_light("LD_Key_Light", (4.5, 5.5, 3.5), target, 1800, 4.0)
+    add_studio_area_light("LD_Fill_Light", (-4.0, 3.2, 2.0), target, 950, 5.0)
+    add_studio_area_light("LD_Rim_Light", (0.5, 4.0, -4.5), target, 1500, 3.0)
+
+    world = scene.world
+    if world is None:
+        world = bpy.data.worlds.new("LD_Studio_World")
+        scene.world = world
+    world.use_nodes = True
+    background = next(node for node in world.node_tree.nodes
+                      if node.type == "BACKGROUND")
+    background.inputs["Color"].default_value = (0.11, 0.13, 0.16, 1.0)
+    background.inputs["Strength"].default_value = 0.42
+
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 900
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.camera.data.dof.use_dof = False
+    scene.render.filepath = str(preview_path)
+    preview_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.render.render(write_still=True)
+
+    return {
+        "path": str(preview_path),
+        "sha256": sha256(preview_path),
+        "bytes": preview_path.stat().st_size,
+        "resolution": [scene.render.resolution_x, scene.render.resolution_y],
+        "render_engine": scene.render.engine,
+        "animation_pose": idle_action.name,
+        "source_lod": "LOD0",
+    }
+
+
 def normalize_root_to_ground(meshes):
     """Center evaluated geometry on X/Z and place its lowest point at local Y=0."""
     source_minimum, source_maximum, source_vertices = calculate_evaluated_world_bounds(meshes)
@@ -364,8 +454,12 @@ def main():
             "export_bytes": export_path.stat().st_size,
         }
 
+    preview_path = report_dir / "cattle_lod0_studio_preview.png"
+    preview_report = render_studio_preview(source_dir / "lod0.glb", preview_path)
+
     report = {
         "asset_id": "cattle-dairy-source-unassigned-v2",
+        "preview": preview_report,
         "source_page": ASSET_PAGE,
         "source_version": SOURCE_VERSION,
         "license": LICENSE,
