@@ -842,7 +842,7 @@ namespace LivestockDynasty.Tests
                     "farm-test", AnimalSex.Unknown, new SimulationTime(2507),
                     damId: hen.Id, sireId: rooster.Id);
                 hatcheryEgg.Hatch(new SimulationTime(2507), hatchling.Id);
-                var invalidHatchling = new AnimalIdentity(AnimalId.NewId(), "chicken",
+                var invalidHatchling = new AnimalIdentity(hatchling.Id, "chicken",
                     "missing-hatchling-breed", "farm-test", AnimalSex.Unknown,
                     new SimulationTime(2507), damId: hen.Id, sireId: rooster.Id);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
