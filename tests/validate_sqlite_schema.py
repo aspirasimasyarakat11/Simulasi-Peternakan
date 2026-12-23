@@ -550,6 +550,8 @@ def main():
          efficiency_multiplier, base_work_units_per_hour, work_units, hours_used)
         VALUES ('horse-training-assignment', 'training-staff-overlap', 84, 'horse_training',
                 80, 1.15, 60, 69, 1)""")
+    expect_integrity_error(connection, "UPDATE horse_training_staff_work SET hours_used=0.5 WHERE training_record_id='training-staff-1'")
+    expect_integrity_error(connection, "DELETE FROM horse_training_staff_work WHERE training_record_id='training-staff-1'")
     
 
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
