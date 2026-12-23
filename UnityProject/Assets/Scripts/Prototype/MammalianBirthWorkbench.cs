@@ -201,6 +201,13 @@ namespace LivestockDynasty.UnityPrototype
                 var cycle = _dueCycles[_cycleIndex];
                 GUILayout.Label("Expected offspring: " + cycle.ExpectedOffspringMinimum + "–" +
                     cycle.ExpectedOffspringMaximum);
+                if (cycle.PolicySnapshot != null)
+                    GUILayout.Label("Eligibility snapshot: health ≥ " +
+                        cycle.PolicySnapshot.MinimumHealthScore.ToString("0.##") +
+                        "; pedigree relationship ≤ " +
+                        cycle.PolicySnapshot.MaximumRelationshipCoefficient.ToString("0.###") + ".");
+                else
+                    GUILayout.Label("Legacy gestation: eligibility thresholds were not captured.");
                 GUILayout.Label("Dam genotype: " + (_damGenotype == null ? "MISSING" : _damGenotype.Loci.Count + " loci"));
                 GUILayout.Label("Sire genotype: " + (_sireGenotype == null ? "MISSING" : _sireGenotype.Loci.Count + " loci"));
 
