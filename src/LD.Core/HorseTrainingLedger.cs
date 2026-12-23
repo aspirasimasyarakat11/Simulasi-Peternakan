@@ -37,6 +37,32 @@ namespace LivestockDynasty.Core
         public Guid? TrainerStaffId { get; }
         public string Notes { get; }
 
+        public static HorseTrainingSessionRecord Create(AnimalId horseId,
+            SimulationTime startedAt, SimulationTime endedAt,
+            HorseTrainingDiscipline discipline, HorseTrainingIntensity intensity,
+            double? distanceKm = null, double? averageHeartRateBpm = null,
+            Guid? trainerStaffId = null, string notes = null)
+        {
+            if (endedAt <= startedAt)
+                throw new ArgumentException("Training session end must follow its start.", nameof(endedAt));
+            if (!Enum.IsDefined(typeof(HorseTrainingDiscipline), discipline))
+                throw new ArgumentOutOfRangeException(nameof(discipline));
+            if (!Enum.IsDefined(typeof(HorseTrainingIntensity), intensity))
+                throw new ArgumentOutOfRangeException(nameof(intensity));
+            if (distanceKm.HasValue && (double.IsNaN(distanceKm.Value) ||
+                double.IsInfinity(distanceKm.Value) || distanceKm.Value <= 0))
+                throw new ArgumentOutOfRangeException(nameof(distanceKm));
+            if (averageHeartRateBpm.HasValue && (double.IsNaN(averageHeartRateBpm.Value) ||
+                double.IsInfinity(averageHeartRateBpm.Value) || averageHeartRateBpm.Value <= 0))
+                throw new ArgumentOutOfRangeException(nameof(averageHeartRateBpm));
+            if (trainerStaffId.HasValue && trainerStaffId.Value == Guid.Empty)
+                throw new ArgumentException("Trainer staff ID cannot be empty.", nameof(trainerStaffId));
+
+            return new HorseTrainingSessionRecord(horseId, startedAt, endedAt, discipline,
+                intensity, distanceKm, averageHeartRateBpm, trainerStaffId,
+                string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
+        }
+
         internal HorseTrainingSessionRecord(AnimalId horseId, SimulationTime startedAt,
             SimulationTime endedAt, HorseTrainingDiscipline discipline,
             HorseTrainingIntensity intensity, double? distanceKm,
