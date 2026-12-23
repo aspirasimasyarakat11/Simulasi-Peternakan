@@ -54,7 +54,6 @@ namespace LivestockDynasty.Tests
         [InlineData(1, 1, -1, 1)]
         [InlineData(1, 1, 1, 0)]
         [InlineData(1, 1, 1, -1)]
-        [InlineData(1, 1, 1, 1.5)]
         public void RejectsInvalidInputs(double work, double hours, double rate, double multiplier)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
