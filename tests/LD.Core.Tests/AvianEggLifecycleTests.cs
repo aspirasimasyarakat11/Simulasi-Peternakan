@@ -35,7 +35,7 @@ namespace LivestockDynasty.Tests
             egg.RecordCandling(new SimulationTime(200), true);
 
             var restored = AvianEgg.Restore(egg.EggId, egg.DamId, egg.SpeciesCode,
-                egg.LaidAt, egg.SireId, egg.Status, egg.IncubationStartedAt,
+                egg.LaidAt, egg.Status, egg.SireId, egg.IncubationStartedAt,
                 egg.DueAt, egg.LastCandledAt, egg.LastEmbryoViability,
                 egg.HatchlingId, egg.OutcomeReason, new SimulationTime(200));
 
