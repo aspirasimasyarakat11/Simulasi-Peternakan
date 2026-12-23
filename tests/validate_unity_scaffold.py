@@ -130,7 +130,8 @@ assert "StartIncubation" in hatchery_workbench
 assert "RecordCandling" in hatchery_workbench
 assert "SaveParentGenotype" in hatchery_workbench
 assert "HatchAndRegister" in hatchery_workbench
-assert "HatchWithHatchlingAsync" in hatchery_workbench
+assert "SqliteAvianHatchlingStore" in hatchery_workbench
+assert "SaveHatchlingAsync" in hatchery_workbench
 assert "AnimalSex.Male" in bootstrap
 assert "initialSex: AnimalSex.Male" in bootstrap
 assert "InitialSex" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
