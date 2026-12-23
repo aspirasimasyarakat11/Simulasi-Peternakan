@@ -27,6 +27,28 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RestoresHatchedAndFailedEggSnapshotsByReplayingLifecycle()
+        {
+            var dam = Id(1);
+            var sire = Id(2);
+            var chick = Id(3);
+            var hatched = AvianEgg.Restore(Guid.NewGuid(), dam, "chicken",
+                new SimulationTime(100), AvianEggStatus.Hatched, sire,
+                new SimulationTime(120), new SimulationTime(624),
+                new SimulationTime(200), true, chick, "Hatched", new SimulationTime(624));
+            Assert.Equal(AvianEggStatus.Hatched, hatched.Status);
+            Assert.Equal(chick, hatched.HatchlingId.Value);
+
+            var failed = AvianEgg.Restore(Guid.NewGuid(), dam, "chicken",
+                new SimulationTime(10), AvianEggStatus.Failed, sire,
+                new SimulationTime(10), new SimulationTime(514),
+                new SimulationTime(100), false, null,
+                "Embryo non-viable at candling", new SimulationTime(100));
+            Assert.Equal(AvianEggStatus.Failed, failed.Status);
+            Assert.False(failed.LastEmbryoViability);
+        }
+
+        [Fact]
         public void InfertileEggCannotEnterIncubation()
         {
             var egg = new AvianEgg(Guid.NewGuid(), Id(1), "duck", new SimulationTime(10));
