@@ -39,6 +39,7 @@ namespace LivestockDynasty.UnityPrototype
         private bool _visible;
         private bool _ready;
         private bool _busy;
+        private bool _refreshing;
         private string _status = "Waiting for a due mammalian gestation.";
         private string _lastBirthSummary = "";
         private Vector2 _scroll;
@@ -83,7 +84,8 @@ namespace LivestockDynasty.UnityPrototype
 
         private async Task RefreshAsync()
         {
-            if (_cycles == null || _busy) return;
+            if (_cycles == null || _busy || _refreshing) return;
+            _refreshing = true;
             _ready = false;
             try
             {
@@ -112,6 +114,7 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _ready = true;
+                _refreshing = false;
             }
         }
 
