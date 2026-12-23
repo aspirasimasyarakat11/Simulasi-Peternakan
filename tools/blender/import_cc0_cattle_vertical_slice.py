@@ -287,10 +287,10 @@ def render_studio_preview(source_path, preview_path):
     ground.data.materials.append(ground_material)
 
     target = (0.0, 1.20, 0.0)
-    bpy.ops.object.camera_add(location=(3.9, 2.55, 3.7))
+    bpy.ops.object.camera_add(location=(4.8, 3.0, 4.6))
     camera = bpy.context.object
     camera.name = "LD_Cattle_Studio_Camera"
-    camera.data.lens = 52
+    camera.data.lens = 45
     aim_at(camera, target)
     scene.camera = camera
 
@@ -456,6 +456,7 @@ def main():
 
     preview_path = report_dir / "cattle_lod0_studio_preview.png"
     preview_report = render_studio_preview(source_dir / "lod0.glb", preview_path)
+    preview_report["path"] = str(preview_path.relative_to(root))
 
     report = {
         "asset_id": "cattle-dairy-source-unassigned-v2",
