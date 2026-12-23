@@ -1100,7 +1100,6 @@ namespace LivestockDynasty.Tests
                 Assert.NotNull(restoredLayingClutch);
                 Assert.Single(restoredLayingClutch.Eggs);
                 Assert.Equal(AvianEggStatus.Hatched, restoredLayingClutch.Eggs[0].Status);
-                Assert.Equal(AvianEggStatus.Hatched, restoredLayingClutch.Eggs[0].Status);
                 var restoredHatchling = await new SqliteAnimalRepository(restoredDatabase)
                     .GetAsync(hatchlingRecord.Identity.Id);
                 Assert.NotNull(restoredHatchling);
