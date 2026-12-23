@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(48, catalog.Count);
+            Assert.Equal(50, catalog.Count);
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
@@ -23,7 +23,8 @@ namespace LivestockDynasty.Tests
                     Assert.NotEmpty(breed.ProductionPurposes);
                     Assert.False(string.IsNullOrWhiteSpace(breed.SourceTitle));
                     Assert.StartsWith("https://", breed.SourceUri);
-                    Assert.Equal(BiologicalEvidenceGrade.GovernmentOrUniversity, breed.EvidenceGrade);
+                    Assert.True(breed.EvidenceGrade == BiologicalEvidenceGrade.GovernmentOrUniversity ||
+                        breed.EvidenceGrade == BiologicalEvidenceGrade.PeerReviewed);
                 }
             }
         }
@@ -70,6 +71,21 @@ namespace LivestockDynasty.Tests
             Assert.Equal("Babi Nias", niasPig.DisplayName);
             Assert.True(catalog.TryGet("horse", "sumbawa", out var sumbawaHorse));
             Assert.Equal("Kuda Sumbawa", sumbawaHorse.DisplayName);
+        }
+
+
+        [Fact]
+        public void IndonesianDuckReciprocalCrossesAreDistinctDirectionalLines()
+        {
+            var catalog = DefaultLivestockBreedCatalog.Create();
+            Assert.True(catalog.TryGet("duck", "alabio-mojosari-am", out var am));
+            Assert.True(catalog.TryGet("duck", "mojosari-alabio-ma", out var ma));
+            Assert.Contains("crossbred-line", am.ProductionPurposes);
+            Assert.Contains("crossbred-line", ma.ProductionPurposes);
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, am.EvidenceGrade);
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, ma.EvidenceGrade);
+            Assert.Contains("Alabio sire", am.Notes);
+            Assert.Contains("Mojosari sire", ma.Notes);
         }
 
         [Fact]
