@@ -275,6 +275,12 @@ assert "AnimalPlaceholderFactory.Create" in mammalian_birth_workbench
 assert "AddComponent<MammalianBirthWorkbench>()" in bootstrap
 assert "Open mammalian birth delivery" in bootstrap
 assert "MammalianBirthWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+assert "0031_cattle_neonatal_records.sql" in (ROOT / "tests" / "LD.Core.Tests" / "LD.Core.Tests.csproj").read_text(encoding="utf-8")
+assert "cattle_neonatal_records" in (ROOT / "database" / "migrations" / "0031_cattle_neonatal_records.sql").read_text(encoding="utf-8")
+assert (ROOT / "src" / "LD.Persistence" / "SqliteCattleNeonatalObservationStore.cs").is_file()
+assert (ROOT / "src" / "LD.Persistence" / "CattleNeonatalObservation.cs").is_file()
+assert "append-only" in (ROOT / "src" / "LD.Persistence" / "SqliteCattleNeonatalObservationStore.cs").read_text(encoding="utf-8").lower()
+assert "0031_cattle_neonatal_records.sql" in (ROOT / "tests" / "validate_sqlite_schema.py").read_text(encoding="utf-8")
 assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
 assert '(actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown)' in database_bootstrap
 
