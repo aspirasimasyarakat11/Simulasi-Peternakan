@@ -276,9 +276,9 @@ namespace LivestockDynasty.UnityPrototype
                     _offspringBreeds[_breedIndex].BreedId, sexes, _currentTime,
                     new SeededAlleleRandomSource(seed));
 
-                string[] ids = birth.Offspring.Select(x => x.Id.ToString()).ToArray();
+                string[] ids = birth.Offspring.Select(x => ShortId(x.Id)).ToArray();
                 _lastBirthSummary = "Delivered " + birth.Offspring.Count + " offspring: " +
-                    string.Join(", ", ids.Select(ShortId)) + ". Inherited loci per offspring: " +
+                    string.Join(", ", ids) + ". Inherited loci per offspring: " +
                     (birth.OffspringGenotypes.Count == 0 ? "none" :
                         birth.OffspringGenotypes[0].Loci.Count.ToString()) + ".";
 
