@@ -103,6 +103,20 @@ namespace LivestockDynasty.Persistence
             return results.AsReadOnly();
         }
 
+        public async Task<HorseTrainingLedger> LoadLedgerAsync(AnimalId horseId,
+            CancellationToken cancellationToken = default)
+        {
+            var persisted = await ReadByHorseAsync(horseId, cancellationToken).ConfigureAwait(false);
+            var ledger = new HorseTrainingLedger(horseId);
+            foreach (var item in persisted)
+            {
+                ledger.Append(HorseTrainingSessionRecord.Rehydrate(item.RecordId, item.HorseId,
+                    item.StartedAt, item.EndedAt, item.Discipline, item.Intensity,
+                    item.DistanceKm, item.AverageHeartRateBpm, item.TrainerStaffId, item.Notes));
+            }
+            return ledger;
+        }
+
         public async Task<IReadOnlyList<PersistedHorseTrainingSessionRecord>> ReadByFarmAsync(
             string farmId, CancellationToken cancellationToken = default)
         {
