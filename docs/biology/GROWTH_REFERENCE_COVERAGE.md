@@ -21,7 +21,7 @@ This document records the current evidence-backed growth-reference layer. A refe
 - Regional source populations are kept separate. Where a source reports a range, the current curve stores its midpoint and explicitly documents that it is not an individual prediction.
 
 ### Chicken — Ross 308
-- Source: [Aviagen, Ross 308 / 308 FF Broiler Performance Objectives (2022)](https://appec-h.com/wp-content/uploads/2024/07/RossxRoss308-BroilerPerformanceObjectives2022-EN-1.pdf).
+- Source: [Aviagen, Ross 308 / 308 FF Broiler Performance Objectives (2022)](https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308-BroilerPerformanceObjectives2022-EN.pdf).
 - The as-hatched reference preserves daily values from placement through day 56. The source describes performance objectives under good management and recommended nutrient levels. On-farm body weight includes feed in the intestinal tract; cumulative feed is per living bird; FCR includes placement weight and excludes mortality.
 - The source itself warns that climate, feed ingredients, nutrient density and management can reduce achieved performance. It is a target reference, not a guaranteed farm result.
 
