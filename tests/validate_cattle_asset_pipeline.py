@@ -26,7 +26,7 @@ assert set(manifest["source"]["downloads"]) == {"lod0", "lod1", "lod2"}
 assert all("tevy.dev/models/dairy-cow/v2/" in url
            for url in manifest["source"]["downloads"].values())
 assert "requires matching armature bone names across all LODs" in readme
-assert "No Blender execution" in readme
+assert "first workflow run" in readme
 assert "all_lods_have_matching_skeleton" in source
 assert "lod0_has_required_animation_actions" in source
 assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
@@ -37,7 +37,7 @@ assert "all_lods_centered_on_ground_origin" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
 assert "workflow_dispatch" in workflow
-assert "apt-get install --no-install-recommends -y blender" in workflow
+assert "apt-get install --no-install-recommends -y blender python3-numpy" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
