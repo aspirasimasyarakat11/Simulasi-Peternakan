@@ -32,6 +32,7 @@ namespace LivestockDynasty.UnityPrototype
         private MammalianBirthWorkbench _mammalianBirthWorkbench;
         private AstraCareWorkbench _astraCareWorkbench;
         private bool _clockPersistenceReady;
+        private bool _farmIoInProgress;
         private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
         private int _economyReference;
@@ -98,7 +99,7 @@ namespace LivestockDynasty.UnityPrototype
                  (_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible) ||
                  (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible)))
                 _astraCareWorkbench.SetVisible(false);
-            if (_clockPersistenceReady)
+            if (_clockPersistenceReady && !_farmIoInProgress)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
                 if (_clockSaveElapsed >= 15f)
@@ -493,6 +494,11 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void SaveCurrentFarm()
         {
+            if (_farmIoInProgress)
+            {
+                _lastAction = "Farm save/load is already in progress.";
+                return;
+            }
             if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
                 _databaseBootstrap.SaveSlots == null)
             {
@@ -500,6 +506,7 @@ namespace LivestockDynasty.UnityPrototype
                 return;
             }
 
+            _farmIoInProgress = true;
             bool wasPaused = _paused;
             _paused = true;
             try
@@ -545,6 +552,7 @@ namespace LivestockDynasty.UnityPrototype
                     "main", "Main Farm");
                 snapshot.saveSlotCreatedAtUtc = slot.CreatedAtUtc.ToString("O");
                 UnityPrototypeSaveService.Save(snapshot);
+                _clockSaveElapsed = 0f;
                 _lastAction = "Main Farm saved — SQLite slot verified (" +
                     slot.SchemaMigrationCount + " migrations) and scene snapshot paired.";
             }
@@ -555,11 +563,17 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _paused = wasPaused;
+                _farmIoInProgress = false;
             }
         }
 
         private async void LoadSavedFarm()
         {
+            if (_farmIoInProgress)
+            {
+                _lastAction = "Farm save/load is already in progress.";
+                return;
+            }
             if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
                 _databaseBootstrap.SaveSlots == null)
             {
@@ -567,6 +581,7 @@ namespace LivestockDynasty.UnityPrototype
                 return;
             }
 
+            _farmIoInProgress = true;
             bool wasPaused = _paused;
             _paused = true;
             try
@@ -585,6 +600,9 @@ namespace LivestockDynasty.UnityPrototype
                     throw new InvalidDataException(
                         "Main Farm save files do not match. Save again before loading to create a consistent pair.");
 
+                // Drain any clock write that began before the operation guard was set.
+                // No new periodic write can start while _farmIoInProgress is true.
+                await PersistWorldClockAsync();
                 await _databaseBootstrap.SaveSlots.RestoreAsync("main");
 
                 if (_selectionController != null) _selectionController.ClearSelection();
@@ -634,6 +652,7 @@ namespace LivestockDynasty.UnityPrototype
                 await _feedWorkbench.RefreshPersistentStateAsync();
                 _cash = (long)_feedWorkbench.Balance;
                 _clockPersistenceReady = true;
+                _clockSaveElapsed = 0f;
                 _lastAction = "Main Farm restored from named SQLite save slot; scene, clock, cash and feed state reloaded.";
             }
             catch (Exception exception)
@@ -643,6 +662,7 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _paused = wasPaused;
+                _farmIoInProgress = false;
             }
         }
 
@@ -665,8 +685,9 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
-            if (GUILayout.Button("Save farm"))
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null &&
+                _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
+            if (GUILayout.Button(_farmIoInProgress ? "Saving / loading farm..." : "Save farm"))
                 SaveCurrentFarm();
             if (GUILayout.Button("Load saved farm"))
                 LoadSavedFarm();

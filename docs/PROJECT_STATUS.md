@@ -125,3 +125,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Upgrade schema-2 sidecars by treating absent sex as explicitly unknown; do not guess a sex or replace the permanent identity.
 - [x] Allow legacy unknown-sex poultry actors to reconnect to their existing known-sex SQLite identity during restore.
 - [ ] Verify male/female poultry save-load identity round-trip in Unity Editor Play Mode.
+
+
+### Serialized farm save/restore operations
+- [x] Prevent overlapping save and load operations from racing on the named SQLite slot or scene sidecar.
+- [x] Pause periodic world-clock writes while the full farm save/restore transaction is active.
+- [x] Reset the periodic clock-save accumulator after a completed save or restore so an immediate autosave cannot overwrite the just-restored clock.
+- [ ] Verify repeated button presses and interrupted save/restore behavior in Unity Editor Play Mode.
