@@ -33,3 +33,6 @@ The validated Blender 5.3.0 build measured 24,480 triangles for LOD0, 7,000 for 
 
 ### PBR material ingestion audit
 The pinned Blender ingestion now records per-LOD material diagnostics: Principled BSDF presence, base-colour/normal/metallic/roughness texture links, and the corresponding scalar/vector factors. The build gate rejects missing material assignments or materials without a Principled BSDF. Texture-link counts are reported for review; a base-colour texture on LOD0 is recorded but is not yet treated as a hard acceptance gate until the source material has been visually reviewed in Unity.
+
+
+The main-branch publisher independently rechecks the PBR diagnostics before copying FBX files and the generated manifest into the repository. This prevents a malformed or incomplete build artifact from being published even if the asset-build workflow's earlier validation is accidentally weakened.
