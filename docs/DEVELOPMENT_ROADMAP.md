@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified main push workflow run #51315031962 on commit `0fdb64a665974b157174d79d7cbb37dec76ff086` completed successfully: build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation all passed. The repository contains 31 versioned SQLite migrations; exact test count is not restated without inspecting the run log.
+- [x] Latest verified Astra PR workflow run #51343111403 on head `bf056707cb7762aa434bd35d9f2f4227fcc87f76` completed successfully: build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation all passed. The change is merged to main as `8245971d9b8371fd807aa2c836c5f886ea66fd6f`; exact test count is not restated without the test log.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -32,6 +32,15 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Unity runtime persists and restores world clock checkpoints, permanent AnimalIds, feed ingredient profiles/stock, and atomic individual feed settlement
 - [x] Unity prototype cash HUD reads the SQLite ledger; prototype barn placements/construction debits persist atomically; manual measured dairy output is linked to an individual female cow and traceable production lots with atomic stock/finance settlement
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
+
+## Milestone 0.5 — Astra intelligence and orchestration
+- [x] Deterministic animal-care priority engine with welfare-risk, time-urgency, evidence-confidence ordering and stable tie-breaking
+- [x] Candidate provenance, permanent animal identity, finite normalized-signal validation, and duplicate-action protection
+- [ ] Connect species/domain assessments to live care candidates without inventing clinical thresholds
+- [ ] Persist explainable decision traces and idempotent application commands
+- [ ] Expose care queue and explainable recommendations in Unity
+- [ ] Add constraint-aware staff/farm task planning and economic forecasting
+- [ ] Add optional LLM adapter only after offline deterministic workflows are complete
 
 ## Milestone 1 — Genetic identity and breeding
 - [ ] Species-specific chromosome / locus definitions and validated species trait maps
