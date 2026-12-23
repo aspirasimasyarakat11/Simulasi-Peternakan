@@ -176,3 +176,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Preserve base-colour texture, tint, UV scale/offset, normal map, and available metallic/occlusion/emission inputs.
 - [x] Validate every LOD uses URP/Lit and retains a base-colour texture; require the hero LOD0 normal map.
 - Unity Editor import/texture extraction and actual prefab validation remain pending; static checks cannot prove Unity's FBX importer exposes every embedded texture property.
+
+
+### Cattle URP look-development scene (2026-12-23)
+- [x] Add an Editor builder for a dedicated cattle URP lookdev scene with neutral studio ground, ambient lighting, key/fill/rim lights, reflection probe, and close-up camera.
+- [x] Add a batch-mode entry point with explicit PASS/FAIL markers.
+- This is a material/lighting review scene, not the final gameplay farm environment. Unity Editor execution and visual review remain pending.
