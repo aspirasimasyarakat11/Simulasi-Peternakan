@@ -685,6 +685,10 @@ def main():
         VALUES ('cattle-sire', 'cattle', 'bali', 'farm-1', 2, 0, '2026-12-23T00:00:00Z')""")
     connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-dam', 'farm-1')")
     connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-sire', 'farm-1')")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, birth_time_known, created_at_utc)
+        VALUES ('cattle-dam-unknown', 'cattle', 'bali', 'farm-1', 1, 0, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('cattle-dam-unknown', 'farm-1')")
     connection.execute("""INSERT INTO mammalian_reproductive_cycles
         (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
          due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
@@ -706,6 +710,12 @@ def main():
         VALUES ('gestation-bird', 'farm-1', 'chicken-parent', 'chicken-rooster', 'chicken', 1,
                 100, 604, 1, 1, 0, 1, '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET due_hour=6893 WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, """INSERT INTO mammalian_reproductive_cycles
+        (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
+         due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
+         status, created_at_utc)
+        VALUES ('gestation-unknown-birth', 'farm-1', 'cattle-dam-unknown', 'cattle-sire',
+                'cattle', 1, 100, 6892, 1, 1, 1080, 1, '2026-12-23T00:00:00Z')""")
     connection.execute("""UPDATE mammalian_reproductive_cycles
         SET status=2, outcome_reason='completed:1', ended_hour=6892,
             next_eligible_hour=7972 WHERE cycle_id='gestation-1'""")
