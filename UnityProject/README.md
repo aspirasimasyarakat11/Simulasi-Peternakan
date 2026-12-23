@@ -12,6 +12,8 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 6. Use the menu item Livestock Dynasty → Create Prototype Scene.
 7. Open Assets/Scenes/FarmPrototype.unity and press Play.
 8. Use WASD to move and hold the right mouse button to look around.
+9. To prepare the cattle art slice, install Blender 4.x and run `blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .` from the repository root. The script downloads the pinned CC0 source and exports three FBX LODs.
+10. After Unity imports the FBX files, run Livestock Dynasty → Build Cattle Vertical Slice Prefab to assemble the skinned LODGroup prefab.
 
 ## What the prototype demonstrates
 
@@ -27,6 +29,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - A SQLite-backed feed workbench: source-referenced ingredient analyses, durable stock receipts, individual ration entry, and atomic feed-stock/cash/history settlement.
 - An Astra care workbench for the selected registered animal: reloads immutable health observations with original IDs, records new observed signs, accepts explicit operator-entered normalized risk/urgency/confidence signals, validates observation provenance, ranks actions deterministically, and persists queue snapshots in SQLite. It is a decision-support queue, not an automatic diagnosis or treatment system.
+- A pinned CC0 dairy-cattle art source, Blender LOD ingestion/export script, and Unity Editor LODGroup prefab builder are included as production tooling. The source is breed-unassigned; the imported FBX files are generated locally and are not committed.
 - Persistent demo milk-sale income (classified as other income until production is connected) and prototype barn placement; barn placement and its construction debit commit in one transaction.
 - Prototype barn blockouts are stored in a clearly separate table from welfare-certified building blueprints. They are not yet operational livestock housing.
 

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> Baseline reconciliation: latest main commit is `0f554d496ffb5bd98a081bd56a784a2adb186e47`. PR #110 workflow run `51345193661` and PR #111 workflow run `51345722491` both completed successfully, including Release build, .NET Standard 2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation. Main-branch post-merge validation is running separately. The repository contains 32 versioned SQLite migrations; exact test count is not stated without the run log.
+> Baseline reconciliation: latest main commit is `96c35bed62fc9ff9e3ceccd9d11ef96415e2da12`. PR #110 workflow run `51345193661`, PR #111 run `51345722491`, and cattle asset pipeline PR #113 run `51347195303` completed successfully, including Release build, .NET Standard 2.1 persistence build, automated tests, SQLite schema validation, Unity scaffold validation, and cattle pipeline static validation. PR #113 recorded 497 passed tests, 0 failed, 0 skipped. The repository contains 32 versioned SQLite migrations.
 
 ## Confirmed project decisions
 
@@ -21,8 +21,8 @@ Last updated: 2026-12-23
 
 <badge color="success">Astra care persistence and Unity integration PR checks passed</badge>
 
-- Release test build: 2 existing xUnit analyzer warnings, 0 errors.
-- Automated tests: latest push workflow completed successfully; see PR workflow run `51343111403`; exact test count is not repeated without the test log.
+- Release test build: 0 errors.
+- Automated tests: 497 passed, 0 failed, 0 skipped in PR #113 workflow run `51347195303`.
 - SQLite schema validation and Unity scaffold validation passed with migrations 0001–0032, including trainer capacity guards, append-only recovery observations, and Astra care assessment provenance.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
@@ -78,7 +78,7 @@ Last updated: 2026-12-23
 - Local Core and Species packages reference the shared domain source.
 - An Editor menu command generates a prototype farm scene.
 - The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, named save-slot/scene-sidecar pairing, and Astra care observations/assessment queue snapshots. The Astra workbench is operator-driven and provenance-linked; it is not an autonomous clinical diagnostic system. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. A prototype horse-training workbench records completed sessions for a selected registered horse and can optionally hire/assign a trainer whose session work and historical skill snapshot persist together. It also records post-session heart-rate/respiration measurements with a player-defined protocol and minute mark, shows descriptive comparisons only for matching protocol/time checkpoints, and summarizes current versus previous seven-day simulation-time training volume. It does not diagnose or automatically score fitness, fatigue, or injury. This is not yet automated lactation or milking.
-- Animal models are low-poly primitives, not realistic breed-specific production assets.
+- Animal models in the running prototype are still primitive low-poly placeholders, not realistic breed-specific production assets. A pinned CC0 dairy-cattle source asset is now registered with three LODs and idle/graze/trot/walk clips; a Blender ingestion script and Unity LODGroup prefab builder are in the repository. CI statically validates these tools, but Blender has not been executed here, no FBX has been generated, and Unity Editor import/visual review remain open.
 - Unity Editor compilation, native SQLite runtime loading, full farm save/load orchestration, complete gameplay integration, scene playtesting, and a distributable player build have not been verified.
 
 ## Not complete / release gates
