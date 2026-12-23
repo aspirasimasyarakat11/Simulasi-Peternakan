@@ -66,6 +66,12 @@ jobs:
                   raise SystemExit("Generated FBX is unexpectedly small: " + name)
 
           report = json.loads(report_path.read_text(encoding="utf-8"))
+          preview_relative = pathlib.PurePosixPath(report.get("preview", {}).get("path", ""))
+          if preview_relative.is_absolute() or ".." in preview_relative.parts:
+              raise SystemExit("Studio preview path is unsafe.")
+          preview_path = root / preview_relative
+          if not preview_path.is_file() or preview_path.stat().st_size < 10000:
+              raise SystemExit("Generated cattle studio preview is missing or unexpectedly small.")
           if report.get("license") != "CC0-1.0" or report.get("breed_id") is not None:
               raise SystemExit("Asset provenance or breed-unassigned status is invalid.")
           if not report.get("validation", {}).get("all_lods_have_matching_skeleton"):
@@ -105,5 +111,6 @@ jobs:
           path: |
             ${{ runner.temp }}/cattle-build/UnityProject/Assets/Art/Cattle/Imported/*.fbx
             ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_asset_manifest.json
+            ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_lod0_studio_preview.png
           if-no-files-found: warn
           retention-days: 14
