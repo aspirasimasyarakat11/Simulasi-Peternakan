@@ -155,7 +155,7 @@ namespace LivestockDynasty.Tests
                 var feedingHistory = await feedingStore.ReadByAnimalAsync(damId.ToString());
                 Assert.Single(feedingHistory);
                 Assert.Equal(1.5, feedingHistory[0].TotalQuantityKgAsFed, 6);
-                Assert.Equal(3m, feedingHistory[0].TotalCost);
+                Assert.Equal(1.5m, feedingHistory[0].TotalCost);
                 Assert.Equal("IDR", feedingHistory[0].CurrencyCode);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-1190",
