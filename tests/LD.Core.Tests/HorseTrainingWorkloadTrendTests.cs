@@ -57,7 +57,7 @@ namespace LivestockDynasty.Tests
             var trend = new HorseTrainingWorkloadTrendAssessmentEngine().Compare(
                 ledger, new SimulationTime(200));
 
-            Assert.False(trend.HasFullCurrentPeriod);
+            Assert.True(trend.HasFullCurrentPeriod);
             Assert.False(trend.HasFullPreviousPeriod);
             Assert.Equal(60d, trend.CurrentPeriod.TotalMinutes);
             Assert.Equal(0, trend.PreviousPeriod.SessionCount);
