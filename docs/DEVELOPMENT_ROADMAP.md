@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified Unity horse-training workbench PR CI run #51267922838: 447 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0023. Post-merge main CI is tracked separately.
+- [x] Latest verified Unity horse-training workbench PR CI run #51267922838: 447 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migrations 0001–0023. Post-merge main CI #51268074781 also completed successfully.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
