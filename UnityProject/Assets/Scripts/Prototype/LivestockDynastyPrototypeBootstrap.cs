@@ -388,13 +388,15 @@ namespace LivestockDynasty.UnityPrototype
                     };
                 }
 
-                // Scene transforms are a prototype-only sidecar; the named SQLite slot
-                // remains authoritative for the farm's durable domain records.
-                UnityPrototypeSaveService.Save(snapshot);
+                // Capture the authoritative SQLite generation first, then stamp the
+                // scene sidecar with its exact creation time. A crash between these writes
+                // leaves a detectable mismatch instead of silently mixing two farm states.
                 SaveSlotInfo slot = await _databaseBootstrap.SaveSlots.SaveAsync(
                     "main", "Main Farm");
+                snapshot.saveSlotCreatedAtUtc = slot.CreatedAtUtc.ToString("O");
+                UnityPrototypeSaveService.Save(snapshot);
                 _lastAction = "Main Farm saved — SQLite slot verified (" +
-                    slot.SchemaMigrationCount + " migrations) with prototype scene snapshot.";
+                    slot.SchemaMigrationCount + " migrations) and scene snapshot paired.";
             }
             catch (Exception exception)
             {
@@ -419,10 +421,21 @@ namespace LivestockDynasty.UnityPrototype
             _paused = true;
             try
             {
-                // Restore the complete SQLite database snapshot before rebuilding
-                // the visible prototype scene from its matching transform sidecar.
-                await _databaseBootstrap.SaveSlots.RestoreAsync("main");
+                // Verify that the scene sidecar belongs to the exact SQLite slot
+                // generation before mutating the active database or visible scene.
+                var slots = await _databaseBootstrap.SaveSlots.ListSlotsAsync();
+                SaveSlotInfo mainSlot = slots.FirstOrDefault(slot => slot.SlotId == "main");
+                if (mainSlot == null)
+                    throw new FileNotFoundException("The Main Farm SQLite save slot does not exist.");
                 var snapshot = UnityPrototypeSaveService.Load();
+                DateTimeOffset sidecarGeneration = DateTimeOffset.Parse(
+                    snapshot.saveSlotCreatedAtUtc, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.RoundtripKind);
+                if (sidecarGeneration != mainSlot.CreatedAtUtc)
+                    throw new InvalidDataException(
+                        "Main Farm save files do not match. Save again before loading to create a consistent pair.");
+
+                await _databaseBootstrap.SaveSlots.RestoreAsync("main");
 
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
                 {
