@@ -33,7 +33,8 @@ namespace LivestockDynasty.UnityPrototype
         private SimulationTime _currentTime = new SimulationTime(0);
         private int _cycleIndex;
         private int _breedIndex;
-        private int _offspringCountIndex;
+        private int _offspringCountIndex = -1;
+        private Guid? _selectedCycleId;
         private int[] _offspringSexIndices = Array.Empty<int>();
         private bool _visible;
         private bool _ready;
@@ -119,17 +120,34 @@ namespace LivestockDynasty.UnityPrototype
             _damGenotype = null;
             _sireGenotype = null;
             _offspringBreeds = Array.Empty<LivestockBreedDefinition>();
-            if (_dueCycles.Length == 0) return;
+            if (_dueCycles.Length == 0)
+            {
+                _selectedCycleId = null;
+                _breedIndex = -1;
+                _offspringCountIndex = -1;
+                _offspringSexIndices = Array.Empty<int>();
+                return;
+            }
 
             var cycle = _dueCycles[_cycleIndex];
+            if (!_selectedCycleId.HasValue || _selectedCycleId.Value != cycle.CycleId)
+            {
+                _selectedCycleId = cycle.CycleId;
+                _breedIndex = -1;
+                _offspringCountIndex = -1;
+                _offspringSexIndices = Array.Empty<int>();
+            }
             _offspringBreeds = _breedCatalog.GetBySpecies(cycle.SpeciesCode).ToArray();
-            _breedIndex = Math.Min(_breedIndex, Math.Max(0, _offspringBreeds.Length - 1));
+            if (_breedIndex >= _offspringBreeds.Length) _breedIndex = -1;
             _damGenotype = await _genetics.LoadGenotypeAsync(cycle.DamId);
             _sireGenotype = await _genetics.LoadGenotypeAsync(cycle.SireId);
             int min = cycle.ExpectedOffspringMinimum;
             int max = cycle.ExpectedOffspringMaximum;
-            _offspringCountIndex = Math.Min(_offspringCountIndex, Math.Max(0, max - min));
-            ResizeSexIndices(min + _offspringCountIndex);
+            if (_offspringCountIndex >= 0)
+            {
+                _offspringCountIndex = Math.Min(_offspringCountIndex, Math.Max(0, max - min));
+                ResizeSexIndices(min + _offspringCountIndex);
+            }
         }
 
         private void OnGUI()
@@ -186,8 +204,11 @@ namespace LivestockDynasty.UnityPrototype
                 string[] countOptions = Enumerable.Range(minCount, maxCount - minCount + 1)
                     .Select(x => x.ToString()).ToArray();
                 _offspringCountIndex = GUILayout.SelectionGrid(
-                    Math.Min(_offspringCountIndex, countOptions.Length - 1), countOptions, 4);
-                int offspringCount = minCount + _offspringCountIndex;
+                    _offspringCountIndex < 0 ? -1 : Math.Min(_offspringCountIndex, countOptions.Length - 1),
+                    countOptions, 4);
+                int offspringCount = _offspringCountIndex < 0 ? 0 : minCount + _offspringCountIndex;
+                if (offspringCount == 0)
+                    GUILayout.Label("Choose the observed offspring count before delivery.");
                 ResizeSexIndices(offspringCount);
                 for (int i = 0; i < offspringCount; i++)
                 {
@@ -199,7 +220,11 @@ namespace LivestockDynasty.UnityPrototype
                 }
 
                 GUILayout.Label("Sex and offspring breed are player-observed inputs. Genotypes are inherited deterministically from the two stored parent records; unverified parent alleles remain unverified.");
+                bool sexesRecorded = offspringCount > 0 &&
+                    _offspringSexIndices.Take(offspringCount).All(x => x >= 0 && x < SexLabels.Length);
                 GUI.enabled = !_busy && _offspringBreeds.Length > 0 &&
+                    _breedIndex >= 0 && _breedIndex < _offspringBreeds.Length &&
+                    _offspringCountIndex >= 0 && sexesRecorded &&
                     _damGenotype != null && _sireGenotype != null;
                 if (GUILayout.Button("Deliver and save all offspring atomically"))
                     Deliver();
@@ -225,7 +250,13 @@ namespace LivestockDynasty.UnityPrototype
                 if (_offspringBreeds.Length == 0)
                     throw new InvalidOperationException("A registered offspring breed/line is required.");
 
+                if (_breedIndex < 0 || _breedIndex >= _offspringBreeds.Length)
+                    throw new InvalidOperationException("Select the offspring breed/line explicitly.");
+                if (_offspringCountIndex < 0)
+                    throw new InvalidOperationException("Select the observed offspring count explicitly.");
                 int count = cycle.ExpectedOffspringMinimum + _offspringCountIndex;
+                if (_offspringSexIndices.Take(count).Any(x => x < 0 || x >= SexLabels.Length))
+                    throw new InvalidOperationException("Record the observed sex of every offspring.");
                 var sexes = _offspringSexIndices.Take(count)
                     .Select(x => x == 0 ? AnimalSex.Female : AnimalSex.Male).ToArray();
                 long seed = BitConverter.ToInt64(cycle.CycleId.ToByteArray(), 0) ^ _currentTime.TotalHours;
@@ -250,6 +281,7 @@ namespace LivestockDynasty.UnityPrototype
                         sceneException.Message;
                 }
 
+                _busy = false;
                 await RefreshAsync();
             }
             catch (Exception exception)
@@ -285,7 +317,7 @@ namespace LivestockDynasty.UnityPrototype
         private void ResizeSexIndices(int count)
         {
             if (_offspringSexIndices.Length == count) return;
-            var resized = new int[count];
+            var resized = Enumerable.Repeat(-1, count).ToArray();
             Array.Copy(_offspringSexIndices, resized, Math.Min(_offspringSexIndices.Length, count));
             _offspringSexIndices = resized;
         }
