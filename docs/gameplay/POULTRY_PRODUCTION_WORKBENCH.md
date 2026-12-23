@@ -18,8 +18,8 @@ For a fresh prototype database, the starter chicken and duck are registered as f
 
 ## Profile assumptions
 
-- Chicken first-lay age uses the backyard-hen reference of approximately 180 days from University of Minnesota Extension. The laying interval defaults to 48 hours as a configurable farm setting; it is not a guaranteed per-hen rate.
-- Duck planning age defaults to 172 days, rounded up from the upper mean first-lay age (24.53 weeks) reported for one Indonesian Alabio/Mojosari genotype comparison. The study had 50 ducks per genotype and reports group means, not individual minimum ages. Duck laying interval defaults to 36 hours as an adjustable planning assumption.
+- Chicken first-lay age uses the backyard-hen reference of approximately 180 days from University of Minnesota Extension ([Raising chickens for eggs](https://extension.umn.edu/agriculture/animals-and-livestock/poultry/raising-chickens-for-eggs)). The same extension distinguishes commercial pullets at around 20 weeks from backyard hens at around six months. The laying interval defaults to 48 hours as a configurable farm setting; it is not a guaranteed per-hen rate.
+- Duck planning age defaults to 172 days, rounded up from 24.53 weeks (171.71 days), the reported mean age at first egg for Mojosari ducks in an Indonesian Alabio/Mojosari genotype study (IOP Conference Series: Earth and Environmental Science 387, 012083, 2019; [DOI: 10.1088/1755-1315/387/1/012083](https://doi.org/10.1088/1755-1315/387/1/012083)). The same paper reports 24.27 weeks for Alabio and gives sample means/standard deviations; these are group averages, not individual minimum ages. Duck laying interval defaults to 36 hours as an adjustable planning assumption.
 - Body-condition, health, hydration, and stress gates (BCS 2–4, other scores 60/60/50) are prototype gameplay thresholds, not veterinary standards or sourced diagnostic cutoffs.
 - A laying attempt that predates the latest condition observation is recorded as skipped. The game never backdates a current condition score to claim the bird was healthy at a past due hour.
 
