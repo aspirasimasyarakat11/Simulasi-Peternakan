@@ -31,6 +31,8 @@ namespace LivestockDynasty.Persistence
         public async Task SaveAsync(WorldClockSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            using var mutationLease = await _database.Operations
+                .EnterMutationAsync(cancellationToken).ConfigureAwait(false);
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = @"INSERT INTO world_clock_state
