@@ -67,6 +67,27 @@ def main():
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('horse-2', 'horse', 'thoroughbred', 'farm-1', 1, 1, '2026-12-23T00:00:00Z')""")
     connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript((ROOT / "database" / "migrations" / "0032_astra_care_assessment_history.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO animal_health_observations
+        (observation_id, farm_id, animal_id, simulation_hour, sign_code, severity, recorded_at_utc)
+        VALUES ('obs-astra-1', 'farm-1', 'animal-1', 12, 'reduced_appetite_observed', 2,
+                '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO astra_care_assessments
+        (assessment_id, queue_snapshot_id, farm_id, animal_id, species_code, action_code,
+         assessed_hour, welfare_risk, time_urgency, evidence_confidence, assessment_reference,
+         queue_position, engine_version, created_at_utc)
+        VALUES ('astra-assessment-1', 'astra-queue-1', 'farm-1', 'animal-1', 'cattle',
+                'check_feed_access', 13, 0.4, 0.7, 0.8, 'operator-assessment-1',
+                1, 'astra-care-priority/1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO astra_care_assessment_sources
+        (assessment_id, observation_id) VALUES ('astra-assessment-1', 'obs-astra-1')""")
+    assert connection.execute("""SELECT count(*) FROM astra_care_assessment_sources
+        WHERE assessment_id='astra-assessment-1'""").fetchone()[0] == 1
+    expect_integrity_error(connection, """UPDATE astra_care_assessments
+        SET welfare_risk=0.9 WHERE assessment_id='astra-assessment-1'""")
+    expect_integrity_error(connection, """DELETE FROM astra_care_assessments
+        WHERE assessment_id='astra-assessment-1'""")
+
 
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
