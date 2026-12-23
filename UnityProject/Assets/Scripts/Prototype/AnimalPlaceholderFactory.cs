@@ -17,6 +17,29 @@ namespace LivestockDynasty.UnityPrototype
             if (string.IsNullOrWhiteSpace(species))
                 throw new System.ArgumentException("Species is required.", nameof(species));
 
+            // Use the reviewed production cattle prefab when it has been generated.
+            // The source asset is an adult female dairy-cattle visual with breed unassigned;
+            // explicit male actors continue to use the generic blockout until a matching asset exists.
+            if (species == "cattle" && initialSex != AnimalSex.Male)
+            {
+                var productionCattle = Resources.Load<GameObject>(
+                    "Animals/Cattle/LD_cattle_dairy_unassigned");
+                if (productionCattle != null)
+                {
+                    var productionRoot = Object.Instantiate(productionCattle, position, Quaternion.identity);
+                    productionRoot.name = "Cattle production visual — breed unassigned";
+                    var productionActor = productionRoot.GetComponent<PrototypeAnimalActor>();
+                    if (productionActor == null)
+                        productionActor = productionRoot.AddComponent<PrototypeAnimalActor>();
+                    productionActor.Initialize(species,
+                        string.IsNullOrWhiteSpace(prototypeId) ? CreatePrototypeId(species) : prototypeId,
+                        needsAttention, initialSex ?? AnimalSex.Female, birthTimeKnown);
+                    if (!string.IsNullOrWhiteSpace(persistentAnimalId))
+                        productionActor.SetPersistentAnimalId(persistentAnimalId, birthTimeKnown);
+                    return productionRoot;
+                }
+            }
+
             var root = new GameObject(species + " visual blockout");
             root.transform.position = position;
             var actor = root.AddComponent<PrototypeAnimalActor>();
