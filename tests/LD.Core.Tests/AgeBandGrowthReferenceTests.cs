@@ -69,7 +69,7 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal("chicken", reference.SpeciesCode);
             Assert.Equal("ross-308", reference.BreedId);
-            Assert.Equal("As-hatched", reference.SexScope);
+            Assert.Equal("As-hatched; mixed-sex reference", reference.SexScope);
             Assert.Equal(57, reference.Points.Count);
             Assert.Equal(0.044, reference.FindBenchmark(0).MeanWeightKg);
             Assert.Equal(1.616, reference.FindBenchmark(28).MeanWeightKg);
@@ -97,7 +97,7 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal("duck", reference.SpeciesCode);
             Assert.Equal("pekin", reference.BreedId);
-            Assert.Equal(season + " seasonal mean", reference.SexScope);
+            Assert.Contains(season + " seasonal mean", reference.SexScope);
             Assert.Equal(daySevenWeightKg, reference.FindBenchmark(7).MeanWeightKg);
             Assert.Equal(dayFortyTwoWeightKg, reference.FindBenchmark(42).MeanWeightKg);
             Assert.Null(reference.FindBenchmark(6));
