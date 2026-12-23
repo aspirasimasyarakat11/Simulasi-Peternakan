@@ -27,8 +27,8 @@ assert manifest["integration_status"] == "source_registered_not_yet_imported_or_
 assert set(manifest["source"]["downloads"]) == {"lod0", "lod1", "lod2"}
 assert all("tevy.dev/models/dairy-cow/v2/" in url
            for url in manifest["source"]["downloads"].values())
-assert "requires matching armature bone names across all LODs" in readme
-assert "successful Blender 5.3.0 run" in readme
+assert "requires matching 29-bone skeletons across all LODs" in readme
+assert "Blender 5.3.0 export is complete" in readme
 assert "all_lods_have_matching_skeleton" in source
 assert "lod0_has_required_animation_actions" in source
 assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
