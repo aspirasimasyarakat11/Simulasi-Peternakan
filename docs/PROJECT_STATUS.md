@@ -136,5 +136,23 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 
 ### Farm save/restore lifecycle-write isolation
 - World-clock persistence now rejects lifecycle-triggered writes while farm save/restore is active; the explicit save/restore path may still drain the semaphore-protected in-flight clock write before taking or restoring the database generation.
-- This closes the application pause/quit callback race that remained after periodic autosave was suspended. Other workbench mutations are still not globally quiesced and remain a separate persistence-coordination task.
+- This closes the application pause/quit callback race that remained after periodic autosave was suspended. A shared farm-operation coordinator has since been integrated with named save-slot save/restore and the listed gameplay workbench mutation paths. Remaining persistence write paths still require an explicit audit before claiming an application-wide guarantee.
 - Static scaffold assertions cover the gate and explicit drain; Unity Editor pause/quit interruption tests remain pending.
+
+
+### Farm persistence operation coordination update (2026-12-23)
+- [x] Add a fair shared coordinator per active `SqliteDatabase`: gameplay mutation leases may coexist; queued exclusive operations drain current mutations and block new mutations.
+- [x] Make named SQLite save-slot creation and restore hold an exclusive lease for the complete snapshot/restore operation.
+- [x] Guard persistent writes in feed ingredient registration, stock receipt and feed settlement; animal registration; mammalian gestation and birth delivery; avian laying schedules, condition observations, laying attempts, egg sales, mating, fertilization, incubation, candling, parent genotype and hatchling registration; horse training and trainer hiring/assignment; animal genotype entry; and Astra care observations/queue persistence.
+- [x] Add integration coverage proving save and restore wait for active mutation leases. CI passed domain build, Unity-compatible persistence build, xUnit, SQLite schema, Unity scaffold, and cattle asset pipeline checks.
+- The world clock remains on its existing lifecycle/save-load guard and semaphore drain path. Its save is explicitly drained before a named snapshot; it is not nested inside a mutation lease.
+- This is an integrated coordination layer for the listed active workbench paths, not yet a universal interception of every persistence store. New and currently unguarded persistent write paths must acquire `database.Operations.EnterMutationAsync()`.
+- Unity Editor compilation, native SQLite runtime loading, Play Mode concurrency stress, pause/quit interruption, and full restore-failure recovery remain unverified.
+
+
+### Full Unity save/restore lease and remaining mutation paths (2026-12-23)
+- [x] Keep the same exclusive farm-operation lease across the complete Unity save flow, including SQLite snapshot creation and scene-sidecar pairing.
+- [x] Keep the exclusive lease across SQLite restore, actor/building reconstruction, permanent identity reconnection, and workbench refresh.
+- [x] Add mutation leases to measured milk recording, milk-lot sale, and purchased prototype barn placement.
+- Save-slot APIs retain their safe standalone methods and expose explicit under-existing-lease methods for the Unity orchestration path. Those methods reject calls unless the active database already has an exclusive operation.
+- Clock persistence remains separately drained before entering the exclusive phase; Unity Editor Play Mode testing is still required.
