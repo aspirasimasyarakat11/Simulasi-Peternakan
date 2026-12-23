@@ -492,6 +492,9 @@ namespace LivestockDynasty.UnityPrototype
                     if (GUILayout.Button("Start incubation")) StartIncubation();
                     GUI.enabled = true;
                 }
+                bool genotypeSchemasMatch = _damGenotype != null && _sireGenotype != null &&
+                    _damGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal)
+                        .SequenceEqual(_sireGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
                 if (selectedEgg.SireId.HasValue)
                 {
                     GUILayout.Space(6);
@@ -514,9 +517,6 @@ namespace LivestockDynasty.UnityPrototype
                         if (GUILayout.Button("Save sire marker genotype")) SaveParentGenotype(false);
                         GUI.enabled = true;
                     }
-                    bool genotypeSchemasMatch = _damGenotype != null && _sireGenotype != null &&
-                        _damGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal)
-                            .SequenceEqual(_sireGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
                     if (_damGenotype != null && _sireGenotype != null && !genotypeSchemasMatch)
                         GUILayout.Label("Marker schemas differ. Both parents must use the same locus IDs.");
                 }
