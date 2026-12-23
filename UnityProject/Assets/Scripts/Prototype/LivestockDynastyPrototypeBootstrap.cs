@@ -102,11 +102,17 @@ namespace LivestockDynasty.UnityPrototype
         private void SpawnSpecies()
         {
             AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6));
-            AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3));
+            AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3),
+                initialSex: AnimalSex.Female, birthTimeKnown: true);
+            AnimalPlaceholderFactory.Create("chicken", new Vector3(13, 0, 3),
+                initialSex: AnimalSex.Male, birthTimeKnown: true);
             AnimalPlaceholderFactory.Create("goat", new Vector3(-1, 0, 9));
             AnimalPlaceholderFactory.Create("sheep", new Vector3(4, 0, 10));
             AnimalPlaceholderFactory.Create("pig", new Vector3(15, 0, 9));
-            AnimalPlaceholderFactory.Create("duck", new Vector3(17, 0, 3));
+            AnimalPlaceholderFactory.Create("duck", new Vector3(17, 0, 3),
+                initialSex: AnimalSex.Female, birthTimeKnown: true);
+            AnimalPlaceholderFactory.Create("duck", new Vector3(19, 0, 3),
+                initialSex: AnimalSex.Male, birthTimeKnown: true);
             AnimalPlaceholderFactory.Create("horse", new Vector3(-4, 0, 13));
         }
 

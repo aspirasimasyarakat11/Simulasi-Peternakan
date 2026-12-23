@@ -56,7 +56,7 @@ namespace LivestockDynasty.UnityPrototype
                     string.Equals(await ownership.GetCurrentOwnerAsync(savedId), PlayerFarmId, StringComparison.Ordinal))
                 {
                     var savedIdentity = await repository.GetAsync(savedId);
-                    bool compatibleSex = IsCompatiblePrototypeIdentity(actor.Species, savedIdentity);
+                    bool compatibleSex = IsCompatiblePrototypeIdentity(actor, savedIdentity);
                     if (compatibleSex)
                     {
                         actor.SetPersistentAnimalId(savedId.ToString(), savedIdentity.BirthTimeKnown);
@@ -71,7 +71,7 @@ namespace LivestockDynasty.UnityPrototype
                     while (queue.Count > 0 && identity == null)
                     {
                         var candidate = queue.Dequeue();
-                        bool compatibleSex = IsCompatiblePrototypeIdentity(actor.Species, candidate);
+                        bool compatibleSex = IsCompatiblePrototypeIdentity(actor, candidate);
                         if (!assignedIds.Contains(candidate.Id.ToString()) && compatibleSex)
                             identity = candidate;
                     }
@@ -80,14 +80,13 @@ namespace LivestockDynasty.UnityPrototype
                 if (identity == null)
                 {
                     string breedId = "prototype-unassigned-" + actor.Species;
-                    // The starter cattle is a female dairy placeholder. Starter chicken and
-                    // duck placeholders are known-age females so the poultry vertical slice
-                    // can exercise real laying eligibility and persistence immediately.
-                    bool starterLayer = actor.Species == "chicken" || actor.Species == "duck";
-                    AnimalSex prototypeSex = actor.Species == "cattle" || starterLayer
-                        ? AnimalSex.Female : AnimalSex.Unknown;
+                    // Starter poultry are known-age and sexed so mating and laying can be
+                    // exercised in the prototype. Other species remain explicitly unknown.
+                    bool starterAvian = actor.Species == "chicken" || actor.Species == "duck";
+                    AnimalSex prototypeSex = actor.InitialSex ??
+                        (actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown);
                     identity = new AnimalIdentity(AnimalId.NewId(), actor.Species, breedId,
-                        PlayerFarmId, prototypeSex, new SimulationTime(0), birthTimeKnown: starterLayer);
+                        PlayerFarmId, prototypeSex, new SimulationTime(0), birthTimeKnown: starterAvian);
                     await repository.AddAsync(identity);
                 }
 
@@ -96,12 +95,12 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private static bool IsCompatiblePrototypeIdentity(string species, AnimalIdentity identity)
+        private static bool IsCompatiblePrototypeIdentity(PrototypeAnimalActor actor, AnimalIdentity identity)
         {
-            if (identity == null) return false;
-            if (species == "cattle") return identity.Sex == AnimalSex.Female;
-            if (species == "chicken" || species == "duck")
-                return identity.Sex == AnimalSex.Female && identity.BirthTimeKnown;
+            if (actor == null || identity == null) return false;
+            if (actor.Species == "cattle") return identity.Sex == AnimalSex.Female;
+            if (actor.Species == "chicken" || actor.Species == "duck")
+                return identity.Sex == (actor.InitialSex ?? AnimalSex.Female) && identity.BirthTimeKnown;
             return true;
         }
 

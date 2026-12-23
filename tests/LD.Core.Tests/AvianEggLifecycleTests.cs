@@ -35,9 +35,9 @@ namespace LivestockDynasty.Tests
             egg.RecordCandling(new SimulationTime(200), true);
 
             var restored = AvianEgg.Restore(egg.EggId, egg.DamId, egg.SpeciesCode,
-                egg.LaidAt, egg.SireId, egg.Status, egg.IncubationStartedAt,
+                egg.LaidAt, egg.Status, egg.SireId, egg.IncubationStartedAt,
                 egg.DueAt, egg.LastCandledAt, egg.LastEmbryoViability,
-                egg.HatchlingId, egg.OutcomeReason);
+                egg.HatchlingId, egg.OutcomeReason, new SimulationTime(200));
 
             Assert.Equal(AvianEggStatus.Incubating, restored.Status);
             Assert.Equal(Id(2), restored.SireId.Value);
@@ -50,8 +50,8 @@ namespace LivestockDynasty.Tests
         public void RestoreRejectsInconsistentLifecycleFields()
         {
             Assert.Throws<ArgumentException>(() => AvianEgg.Restore(Guid.NewGuid(),
-                Id(1), "chicken", new SimulationTime(10), null, AvianEggStatus.Hatched,
-                null, null, null, null, null, null));
+                Id(1), "chicken", new SimulationTime(10), AvianEggStatus.Hatched,
+                null, null, null, null, null, null, null, new SimulationTime(10)));
         }
 
         [Fact]

@@ -32,44 +32,67 @@ namespace LivestockDynasty.Core
             Status = AvianEggStatus.Laid;
         }
 
+        /// <summary>Rehydrates a persisted egg by replaying and validating its lifecycle state.</summary>
         public static AvianEgg Restore(Guid eggId, AnimalId damId, string speciesCode,
-            SimulationTime laidAt, AnimalId? sireId, AvianEggStatus status,
+            SimulationTime laidAt, AvianEggStatus status, AnimalId? sireId,
             SimulationTime? incubationStartedAt, SimulationTime? dueAt,
             SimulationTime? lastCandledAt, bool? lastEmbryoViability,
-            AnimalId? hatchlingId, string outcomeReason)
+            AnimalId? hatchlingId, string outcomeReason, SimulationTime lastEventAt)
         {
-            if (!Enum.IsDefined(typeof(AvianEggStatus), status))
-                throw new ArgumentOutOfRangeException(nameof(status));
-            bool hasIncubation = incubationStartedAt.HasValue && dueAt.HasValue;
-            if (incubationStartedAt.HasValue != dueAt.HasValue)
-                throw new ArgumentException("Incubation start and due time must be supplied together.");
-            if (hasIncubation && (incubationStartedAt.Value < laidAt ||
-                dueAt.Value <= incubationStartedAt.Value))
-                throw new ArgumentException("Persisted incubation window is invalid.");
-            if (lastCandledAt.HasValue != lastEmbryoViability.HasValue)
-                throw new ArgumentException("Candling time and viability must be supplied together.");
-            if (lastCandledAt.HasValue && (!hasIncubation ||
-                lastCandledAt.Value < incubationStartedAt.Value ||
-                lastCandledAt.Value > dueAt.Value))
-                throw new ArgumentException("Persisted candling observation is outside incubation.");
-            if ((status == AvianEggStatus.Fertilized || status == AvianEggStatus.Incubating ||
-                 status == AvianEggStatus.Hatched || status == AvianEggStatus.Failed) != sireId.HasValue)
-                throw new ArgumentException("Persisted sire identity does not match egg lifecycle state.");
-            if ((status == AvianEggStatus.Incubating || status == AvianEggStatus.Hatched ||
-                 status == AvianEggStatus.Failed) != hasIncubation)
-                throw new ArgumentException("Persisted incubation window does not match egg lifecycle state.");
-            if ((status == AvianEggStatus.Hatched) != hatchlingId.HasValue)
-                throw new ArgumentException("Persisted hatchling identity does not match egg lifecycle state.");
-
             var egg = new AvianEgg(eggId, damId, speciesCode, laidAt);
-            egg.SireId = sireId;
-            egg.Status = status;
-            egg.IncubationStartedAt = incubationStartedAt;
-            egg.DueAt = dueAt;
-            egg.LastCandledAt = lastCandledAt;
-            egg.LastEmbryoViability = lastEmbryoViability;
-            egg.HatchlingId = hatchlingId;
-            egg.OutcomeReason = outcomeReason;
+            switch (status)
+            {
+                case AvianEggStatus.Laid:
+                    if (sireId.HasValue || incubationStartedAt.HasValue || dueAt.HasValue ||
+                        lastCandledAt.HasValue || lastEmbryoViability.HasValue || hatchlingId.HasValue)
+                        throw new ArgumentException("Laid egg snapshot contains later lifecycle fields.");
+                    break;
+                case AvianEggStatus.Fertilized:
+                    egg.MarkFertilized(sireId ?? throw new ArgumentException("Fertilized egg requires a sire."));
+                    break;
+                case AvianEggStatus.Infertile:
+                    if (sireId.HasValue || incubationStartedAt.HasValue || dueAt.HasValue ||
+                        lastCandledAt.HasValue || lastEmbryoViability.HasValue || hatchlingId.HasValue)
+                        throw new ArgumentException("Infertile egg snapshot contains incompatible lifecycle fields.");
+                    egg.MarkInfertile(outcomeReason);
+                    break;
+                case AvianEggStatus.Incubating:
+                case AvianEggStatus.Hatched:
+                case AvianEggStatus.Failed:
+                    egg.MarkFertilized(sireId ?? throw new ArgumentException("Incubating egg requires a sire."));
+                    if (!incubationStartedAt.HasValue || !dueAt.HasValue ||
+                        dueAt.Value <= incubationStartedAt.Value)
+                        throw new ArgumentException("Incubation snapshot requires a positive incubation interval.");
+                    egg.BeginIncubation(incubationStartedAt.Value,
+                        dueAt.Value.TotalHours - incubationStartedAt.Value.TotalHours);
+                    if (lastCandledAt.HasValue)
+                    {
+                        if (!lastEmbryoViability.HasValue)
+                            throw new ArgumentException("Candling time requires a viability result.");
+                        egg.RecordCandling(lastCandledAt.Value, lastEmbryoViability.Value);
+                    }
+                    else if (lastEmbryoViability.HasValue)
+                    {
+                        throw new ArgumentException("Candling viability requires a candling time.");
+                    }
+
+                    if (status == AvianEggStatus.Hatched)
+                        egg.Hatch(lastEventAt, hatchlingId ?? throw new ArgumentException("Hatched egg requires a hatchling."));
+                    else if (status == AvianEggStatus.Failed && egg.Status != AvianEggStatus.Failed)
+                        egg.Fail(outcomeReason);
+                    else if (status == AvianEggStatus.Incubating && egg.Status != AvianEggStatus.Incubating)
+                        throw new ArgumentException("Incubating snapshot cannot contain a failed candling result.");
+                    else if (status == AvianEggStatus.Failed && egg.HatchlingId.HasValue)
+                        throw new ArgumentException("Failed egg cannot contain a hatchling.");
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(status));
+            }
+
+            if (status != AvianEggStatus.Hatched && hatchlingId.HasValue)
+                throw new ArgumentException("Only a hatched egg may reference a hatchling.");
+            if (lastEventAt < laidAt)
+                throw new ArgumentOutOfRangeException(nameof(lastEventAt));
             return egg;
         }
 

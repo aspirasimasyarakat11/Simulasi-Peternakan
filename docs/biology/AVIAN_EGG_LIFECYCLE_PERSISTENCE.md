@@ -32,10 +32,13 @@ The SQLite store writes the current egg state. Database triggers append a corres
 ## Current limitations
 
 - Per-bird laying schedules and due-attempt catch-up are persisted by migration 0027.
-- The Unity prototype now exposes mating exposure recording, fertility assessment, individual incubation start, and candling through the Avian Hatchery Workbench. It does not yet register hatched chicks/ducklings from this screen.
-- The persistence layer does not infer fertility, embryo viability, or hatch outcomes. Those are explicit player/system observations supplied to the domain lifecycle.
-- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema. Hatchling creation requires recorded genotypes for both parents and a future atomic persistence operation for the new animal, inherited genotype, and egg hatch event.
+- The Unity prototype exposes mating exposure recording, fertility assessment, incubation start, candling, parent marker-genotype entry, and hatchling registration through the Avian Hatchery Workbench. Hatchling identity, parentage, inherited genotype loci, ownership, and the egg hatch event are committed in one SQLite transaction.
+- The persistence layer does not infer embryo viability or guarantee hatch success. Fertility is a seeded simulation assessment using recorded mating exposure plus user-configured sperm-storage window and probability; candling remains a player-entered observation.
+- Parent marker genotypes are player-entered, immutable marker pairs. They are inherited by offspring but do not change appearance, production, health, or performance until validated marker-to-trait mappings are added.
+- Cross-breed offspring registration is intentionally blocked until the breed registry supports explicit crossbred identities. The current hatch workflow requires both parents to share the same registered breed.
+- Hatchling sex remains Unknown; a separate validated sexing observation is required before using the animal in sex-dependent systems.
+- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema. The hatchery workbench currently blocks cross-breed hatchling registration until a dedicated crossbreed registry exists. Player-defined genetic marker loci are inherited but do not yet affect visible phenotype or production.
 
 ## Verification
 
-The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable mating/clutch/egg/event history, farm-wide egg listing, validated domain restoration, and backup/restore.
+The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable mating/clutch/egg/event history, farm-wide egg listing, validated domain restoration, atomic hatchling/genotype/egg persistence, and backup/restore.

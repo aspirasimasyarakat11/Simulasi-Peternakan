@@ -128,6 +128,15 @@ assert "ReadByFarmAsync" in hatchery_workbench
 assert "AssessFertility" in hatchery_workbench
 assert "StartIncubation" in hatchery_workbench
 assert "RecordCandling" in hatchery_workbench
+assert "SaveParentGenotype" in hatchery_workbench
+assert "HatchAndRegister" in hatchery_workbench
+assert "SqliteAvianHatchlingStore" in hatchery_workbench
+assert "SaveHatchlingAsync" in hatchery_workbench
+assert "AnimalSex.Male" in bootstrap
+assert "initialSex: AnimalSex.Male" in bootstrap
+assert "InitialSex" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+assert "Rooster tail feather" in (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
+assert "Drake green head marking" in (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
 assert "GetLifecycleStatusAsync" in hatchery_workbench
 assert "_avianHatcheryWorkbench.InitializePersistent" in bootstrap
 assert "hatchery.IsVisible" in selection_controller
@@ -138,9 +147,11 @@ assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
-assert "birthTimeKnown: starterLayer" in database_bootstrap
+assert "birthTimeKnown: starterAvian" in database_bootstrap
+assert "bool starterAvian = actor.Species == \"chicken\" || actor.Species == \"duck\"" in database_bootstrap
+assert "actor.InitialSex ??" in database_bootstrap
 assert "identity.BirthTimeKnown" in database_bootstrap
-assert "identity.Sex == AnimalSex.Female && identity.BirthTimeKnown" in database_bootstrap
+assert "identity.Sex == (actor.InitialSex ?? AnimalSex.Female) && identity.BirthTimeKnown" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
@@ -206,7 +217,8 @@ assert "birth_time_known" in repository
 assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
 assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
 assert "AnimalSex.Female" in database_bootstrap
-assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstrap
+assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
+assert '(actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown)' in database_bootstrap
 
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
