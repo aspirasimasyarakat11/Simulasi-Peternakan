@@ -159,7 +159,7 @@ assert "birth_time_known" in repository
 assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
 assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
 assert "AnimalSex.Female" in database_bootstrap
-assert "actor.Species == " + '"cattle"' + " ? AnimalSex.Female" in database_bootstrap
+assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstrap
 
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
