@@ -17,7 +17,9 @@ namespace LivestockDynasty.UnityPrototype
     public sealed class AvianHatcheryWorkbench : MonoBehaviour
     {
         private readonly AvianFertilizationService _fertilization = new AvianFertilizationService();
+        private readonly AvianHatchlingCreationService _hatchlingCreation = new AvianHatchlingCreationService();
         private SqliteAnimalRepository _animals;
+        private SqliteAnimalGeneticsStore _genetics;
         private SqliteAvianEggStore _eggs;
         private SqliteAvianMatingStore _matings;
         private PrototypeAnimalSelectionController _selection;
@@ -33,6 +35,11 @@ namespace LivestockDynasty.UnityPrototype
         private string _fertilityProbabilityPercent = "85";
         private bool _muscovyDuck;
         private bool _candlingViable = true;
+        private GenotypeProfile _damGenotype;
+        private GenotypeProfile _sireGenotype;
+        private string _damGenotypeInput = "";
+        private string _sireGenotypeInput = "";
+        private string _genotypeInputHelp = "marker-1|A|a";
         private bool _visible;
         private bool _ready;
         private bool _busy;
@@ -53,6 +60,7 @@ namespace LivestockDynasty.UnityPrototype
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _animals = new SqliteAnimalRepository(database);
             _eggs = new SqliteAvianEggStore(database);
+            _genetics = new SqliteAnimalGeneticsStore(database);
             _matings = new SqliteAvianMatingStore(database);
             _worldSeed = worldSeed;
             _ = RefreshAsync();
@@ -102,6 +110,14 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _selectedEgg = _farmEggs[0];
                     _selectedEggId = _selectedEgg.EggId.ToString("D");
+                }
+                _damGenotype = null;
+                _sireGenotype = null;
+                if (_selectedEgg != null)
+                {
+                    _damGenotype = await _genetics.LoadGenotypeAsync(_selectedEgg.DamId);
+                    if (_selectedEgg.SireId.HasValue)
+                        _sireGenotype = await _genetics.LoadGenotypeAsync(_selectedEgg.SireId.Value);
                 }
                 _status = _selectedEgg == null
                     ? "No persisted eggs yet. Record mating before the next laying event to allow fertility assessment."
@@ -254,13 +270,120 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
+        private async void SaveParentGenotype(bool damParent)
+        {
+            if (_busy || !_ready) return;
+            _busy = true;
+            try
+            {
+                var egg = GetSelectedEgg();
+                if (egg == null || !egg.SireId.HasValue)
+                    throw new InvalidOperationException("Select an egg with recorded dam and sire identities.");
+                var parentId = damParent ? egg.DamId : egg.SireId.Value;
+                if (await _genetics.LoadGenotypeAsync(parentId) != null)
+                    throw new InvalidOperationException("Inherited genotype is immutable once recorded.");
+                string source = damParent ? _damGenotypeInput : _sireGenotypeInput;
+                var loci = ParseLoci(source);
+                var identity = await _animals.GetAsync(parentId);
+                if (identity == null) throw new InvalidOperationException("Parent identity was not found.");
+                await _genetics.SaveGenotypeAsync(new GenotypeProfile(parentId, identity.SpeciesCode, loci));
+                _status = (damParent ? "Dam" : "Sire") + " genotype saved with " + loci.Count +
+                    " player-defined marker(s). These markers have no phenotype effect until linked to validated trait evidence.";
+                await RefreshAsync();
+            }
+            catch (Exception exception)
+            {
+                _status = "Genotype save failed: " + exception.Message;
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+
+        private static List<LocusGenotype> ParseLoci(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                throw new ArgumentException("Enter at least one marker row as locus|maternal allele|paternal allele.");
+            var loci = new List<LocusGenotype>();
+            foreach (var rawLine in input.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = rawLine.Split('|');
+                if (parts.Length != 3)
+                    throw new ArgumentException("Each marker row must contain exactly three fields separated by |.");
+                loci.Add(new LocusGenotype(parts[0].Trim(), parts[1].Trim(), parts[2].Trim()));
+                if (loci.Count > 64)
+                    throw new ArgumentException("A maximum of 64 player-defined marker loci is allowed per parent.");
+            }
+            return loci;
+        }
+
+        private async void HatchAndRegister()
+        {
+            if (_busy || !_ready) return;
+            _busy = true;
+            try
+            {
+                var saved = GetSelectedEgg();
+                if (saved == null || saved.Status != AvianEggStatus.Incubating)
+                    throw new InvalidOperationException("Select an incubating egg first.");
+                if (!saved.DueAt.HasValue || _currentTime < saved.DueAt.Value)
+                    throw new InvalidOperationException("The configured incubation due time has not been reached.");
+                if (saved.LastEmbryoViability == false)
+                    throw new InvalidOperationException("A non-viable embryo cannot hatch.");
+
+                var dam = await _animals.GetAsync(saved.DamId);
+                var sire = saved.SireId.HasValue ? await _animals.GetAsync(saved.SireId.Value) : null;
+                if (dam == null || sire == null)
+                    throw new InvalidOperationException("Verified dam and sire identities are required.");
+                if (!string.Equals(dam.BreedId, sire.BreedId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Cross-breed offspring registration is not yet enabled. Parents must share a registered breed until crossbreed registry support is added.");
+
+                var damGenotype = await _genetics.LoadGenotypeAsync(dam.Id);
+                var sireGenotype = await _genetics.LoadGenotypeAsync(sire.Id);
+                if (damGenotype == null || sireGenotype == null)
+                    throw new InvalidOperationException("Record an inherited marker genotype for both parents before hatchling registration.");
+                var egg = RestoreEgg(saved);
+                byte[] eggBytes = egg.EggId.ToByteArray();
+                int inheritanceSeed = BitConverter.ToInt32(eggBytes, 0) ^ unchecked((int)_worldSeed);
+                var hatchling = _hatchlingCreation.Hatch(egg, dam, damGenotype,
+                    sire, sireGenotype, _farmId, dam.BreedId, _currentTime,
+                    new SeededAlleleRandomSource(inheritanceSeed), AnimalSex.Unknown);
+
+                await _eggs.HatchWithHatchlingAsync(_farmId, egg, hatchling.Identity,
+                    hatchling.Genotype, _currentTime);
+
+                var selectedActor = _selection == null ? null : _selection.SelectedAnimal;
+                Vector3 spawnAt = selectedActor != null &&
+                    string.Equals(selectedActor.PersistentAnimalId, dam.Id.ToString(), StringComparison.Ordinal)
+                    ? selectedActor.transform.position + new Vector3(1.5f, 0, 0)
+                    : new Vector3(0, 0, 0);
+                AnimalPlaceholderFactory.Create(saved.SpeciesCode, spawnAt,
+                    persistentAnimalId: hatchling.Identity.Id.ToString(),
+                    birthTimeKnown: true, initialSex: AnimalSex.Unknown);
+
+                _status = "Hatched and registered " + saved.SpeciesCode + " " +
+                    hatchling.Identity.Id + ". Parentage, inherited genotype and egg outcome were committed atomically.";
+                await RefreshAsync();
+            }
+            catch (Exception exception)
+            {
+                _status = "Hatching failed: " + exception.Message;
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+
         private PersistedAvianEgg GetSelectedEgg() =>
             _farmEggs.FirstOrDefault(x => x.EggId.ToString("D") == _selectedEggId);
 
         private static AvianEgg RestoreEgg(PersistedAvianEgg egg) =>
             AvianEgg.Restore(egg.EggId, egg.DamId, egg.SpeciesCode, egg.LaidAt,
-                egg.SireId, egg.Status, egg.IncubationStartedAt, egg.DueAt,
-                egg.LastCandledAt, egg.LastEmbryoViability, egg.HatchlingId, egg.OutcomeReason);
+                egg.Status, egg.SireId, egg.IncubationStartedAt, egg.DueAt,
+                egg.LastCandledAt, egg.LastEmbryoViability, egg.HatchlingId,
+                egg.OutcomeReason, egg.LastEventAt);
 
         private void OnGUI()
         {
@@ -342,6 +465,33 @@ namespace LivestockDynasty.UnityPrototype
                     if (GUILayout.Button("Start incubation")) StartIncubation();
                     GUI.enabled = true;
                 }
+                if (selectedEgg.SireId.HasValue)
+                {
+                    GUILayout.Space(6);
+                    GUILayout.Label("Inherited genotype records");
+                    GUILayout.Label("Marker format: locus|maternal allele|paternal allele. Example: " + _genotypeInputHelp);
+                    GUILayout.Label("Markers are player-defined and do not predict appearance or production until a sourced trait mapping exists.");
+                    GUILayout.Label("Dam: " + (_damGenotype == null ? "not recorded" : _damGenotype.Loci.Count + " immutable marker(s)"));
+                    if (_damGenotype == null)
+                    {
+                        _damGenotypeInput = GUILayout.TextArea(_damGenotypeInput, GUILayout.MinHeight(54));
+                        GUI.enabled = !_busy;
+                        if (GUILayout.Button("Save dam marker genotype")) SaveParentGenotype(true);
+                        GUI.enabled = true;
+                    }
+                    GUILayout.Label("Sire: " + (_sireGenotype == null ? "not recorded" : _sireGenotype.Loci.Count + " immutable marker(s)"));
+                    if (_sireGenotype == null)
+                    {
+                        _sireGenotypeInput = GUILayout.TextArea(_sireGenotypeInput, GUILayout.MinHeight(54));
+                        GUI.enabled = !_busy;
+                        if (GUILayout.Button("Save sire marker genotype")) SaveParentGenotype(false);
+                        GUI.enabled = true;
+                    }
+                    if (_damGenotype != null && _sireGenotype != null &&
+                        !_damGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal)
+                            .SequenceEqual(_sireGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal))
+                        GUILayout.Label("Marker schemas differ. Both parents must use the same locus IDs.");
+                }
                 if (selectedEgg.Status == AvianEggStatus.Incubating)
                 {
                     GUILayout.Label("Incubation started: h" + selectedEgg.IncubationStartedAt.Value.TotalHours +
@@ -350,9 +500,10 @@ namespace LivestockDynasty.UnityPrototype
                     GUI.enabled = !_busy && _currentTime >= selectedEgg.IncubationStartedAt.Value &&
                         _currentTime <= selectedEgg.DueAt.Value;
                     if (GUILayout.Button("Record candling observation")) RecordCandling();
+                    GUI.enabled = !_busy && _currentTime >= selectedEgg.DueAt.Value &&
+                        _damGenotype != null && _sireGenotype != null;
+                    if (GUILayout.Button("Hatch & register offspring with inherited genotype")) HatchAndRegister();
                     GUI.enabled = true;
-                    if (_currentTime >= selectedEgg.DueAt.Value)
-                        GUILayout.Label("Hatch time reached. Permanent hatchling registration requires recorded parental genotypes and is the next integration step.");
                 }
                 if (selectedEgg.Status == AvianEggStatus.Hatched)
                     GUILayout.Label("Hatchling ID: " + selectedEgg.HatchlingId.Value);
