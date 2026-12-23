@@ -31,6 +31,7 @@ assert "all_lods_have_matching_skeleton" in source
 assert "lod0_has_required_animation_actions" in source
 assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
 assert "sha256" in source
+assert "export_path.relative_to(root)" in source
 assert "normalize_root_to_ground" in source
 assert "ground_plane_y_after_offset" in source
 assert "all_lods_centered_on_ground_origin" in source
