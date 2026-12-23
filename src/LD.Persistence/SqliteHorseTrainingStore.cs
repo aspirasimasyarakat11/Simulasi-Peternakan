@@ -43,6 +43,27 @@ namespace LivestockDynasty.Persistence
         }
     }
 
+    public sealed class PersistedHorseTrainingStaffWork
+    {
+        public Guid AssignmentId { get; }
+        public Guid TrainingRecordId { get; }
+        public SimulationTime SimulationAt { get; }
+        public string TaskCode { get; }
+        public double WorkUnits { get; }
+        public double HoursUsed { get; }
+
+        internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
+            SimulationTime simulationAt, string taskCode, double workUnits, double hoursUsed)
+        {
+            AssignmentId = assignmentId;
+            TrainingRecordId = trainingRecordId;
+            SimulationAt = simulationAt;
+            TaskCode = taskCode;
+            WorkUnits = workUnits;
+            HoursUsed = hoursUsed;
+        }
+    }
+
     /// <summary>SQLite append-only persistence for measured horse training sessions.</summary>
     public sealed class SqliteHorseTrainingStore
     {
@@ -214,6 +235,28 @@ namespace LivestockDynasty.Persistence
                     item.DistanceKm, item.AverageHeartRateBpm, item.TrainerStaffId, item.Notes));
             }
             return ledger;
+        }
+
+        public async Task<IReadOnlyList<PersistedHorseTrainingStaffWork>> ReadStaffWorkByAssignmentAsync(
+            Guid assignmentId, CancellationToken cancellationToken = default)
+        {
+            var results = new List<PersistedHorseTrainingStaffWork>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT assignment_id, training_record_id, simulation_hour,
+                task_code, work_units, hours_used
+                FROM farm_staff_horse_training_work WHERE assignment_id = $assignment
+                ORDER BY simulation_hour, training_record_id";
+            command.Parameters.AddWithValue("$assignment", assignmentId.ToString("D"));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                results.Add(new PersistedHorseTrainingStaffWork(
+                    Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)),
+                    new SimulationTime(reader.GetInt64(2)), reader.GetString(3),
+                    reader.GetDouble(4), reader.GetDouble(5)));
+            }
+            return results.AsReadOnly();
         }
 
         public async Task<IReadOnlyList<PersistedHorseTrainingSessionRecord>> ReadByFarmAsync(
