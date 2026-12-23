@@ -16,6 +16,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class AnimalRegistrationWorkbench : MonoBehaviour
     {
+        private SqliteDatabase _database;
         private static readonly string[] SpeciesCodes =
             { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
         private static readonly string[] SexLabels = { "Unknown", "Female", "Male" };
@@ -43,6 +44,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeAnimalSelectionController selection)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
+            _database = database;
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             _animals = new SqliteAnimalRepository(database);
@@ -139,6 +141,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RegisterAnimal(LivestockBreedDefinition breed)
         {
+            using var mutationLease = await _database.Operations.EnterMutationAsync();
             if (_busy || !_ready || breed == null) return;
             _busy = true;
             GameObject actorObject = null;
