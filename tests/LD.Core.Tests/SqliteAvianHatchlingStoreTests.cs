@@ -73,19 +73,31 @@ namespace LivestockDynasty.Tests
                     new FixedAlleleRandomSource(0, 1));
 
                 var hatchlingStore = new SqliteAvianHatchlingStore(database);
-                var invalidIdentity = new AnimalIdentity(hatchling.Identity.Id, "chicken",
-                    "missing-breed", "farm-hatch", AnimalSex.Unknown, hatchTime,
-                    damId: damId, sireId: sireId);
-                var invalidRecord = new AvianHatchlingRecord(hatchling.EggId,
-                    invalidIdentity, hatchling.Genotype);
+                await using (var rejectHatchConnection = new SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await rejectHatchConnection.OpenAsync();
+                    await using var rejectHatch = rejectHatchConnection.CreateCommand();
+                    rejectHatch.CommandText = $@"CREATE TRIGGER test_reject_hatch_update
+                        BEFORE UPDATE ON avian_eggs
+                        WHEN OLD.egg_id = '{egg.EggId:D}'
+                        BEGIN SELECT RAISE(ABORT, 'forced hatch transaction rollback'); END";
+                    await rejectHatch.ExecuteNonQueryAsync();
+                }
                 await Assert.ThrowsAsync<SqliteException>(() =>
-                    hatchlingStore.SaveHatchlingAsync("farm-hatch", invalidRecord, hatchTime));
+                    hatchlingStore.SaveHatchlingAsync("farm-hatch", hatchling, hatchTime));
                 Assert.False(await animals.ExistsAsync(hatchling.Identity.Id));
                 Assert.Null(await genetics.LoadGenotypeAsync(hatchling.Identity.Id));
                 var eggAfterRejectedHatch = Assert.Single(await eggs.ReadByFarmAsync("farm-hatch"),
                     x => x.EggId == egg.EggId);
                 Assert.Equal(AvianEggStatus.Incubating, eggAfterRejectedHatch.Status);
 
+                await using (var allowHatchConnection = new SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await allowHatchConnection.OpenAsync();
+                    await using var dropRejectHatch = allowHatchConnection.CreateCommand();
+                    dropRejectHatch.CommandText = "DROP TRIGGER test_reject_hatch_update";
+                    await dropRejectHatch.ExecuteNonQueryAsync();
+                }
                 await hatchlingStore.SaveHatchlingAsync("farm-hatch", hatchling, hatchTime);
 
                 var persistedAnimal = await animals.GetAsync(hatchling.Identity.Id);
