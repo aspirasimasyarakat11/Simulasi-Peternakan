@@ -75,7 +75,6 @@ namespace LivestockDynasty.UnityPrototype
             ground.transform.localScale = new Vector3(12, 1, 12);
             ground.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(0.28f, 0.42f, 0.22f));
 
-            CreateBarn(new Vector3(-12, 0, 8));
             CreatePaddock(new Vector3(-2, 0, 6), new Vector3(13, 0, 12));
             CreatePaddock(new Vector3(13, 0, 6), new Vector3(10, 0, 12));
             CreateSilo(new Vector3(-17, 0, -8));
@@ -97,7 +96,7 @@ namespace LivestockDynasty.UnityPrototype
             AnimalPlaceholderFactory.Create("horse", new Vector3(-4, 0, 13));
         }
 
-        private void CreateBarn(Vector3 position)
+        private void CreateBarn(Vector3 position, float rotationDegrees = 0f)
         {
             var barn = new GameObject("Farm barn " + (_barns.Count + 1));
             Cube(barn.transform, "Barn walls", new Vector3(0, 2, 0),
@@ -107,6 +106,7 @@ namespace LivestockDynasty.UnityPrototype
             Cube(barn.transform, "Barn door", new Vector3(0, 1.25f, -4.05f),
                 new Vector3(2.8f, 2.5f, 0.12f), new Color(0.2f, 0.12f, 0.08f));
             barn.transform.position = position;
+            barn.transform.rotation = Quaternion.Euler(0, rotationDegrees, 0);
             _barns.Add(barn);
         }
 
@@ -261,6 +261,65 @@ namespace LivestockDynasty.UnityPrototype
             _ = PersistWorldClockAsync();
         }
 
+
+        private async void SellMilkLot()
+        {
+            try
+            {
+                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                {
+                    await _databaseBootstrap.FinanceStore.RecordAsync(
+                        UnityFarmDatabaseBootstrap.PlayerFarmId, _clock.CurrentTime,
+                        FinanceTransactionType.ProductionSale, 500m, "Prototype milk lot sale",
+                        "prototype-milk-sale-" + Guid.NewGuid().ToString("N"));
+                    if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
+                        await _feedWorkbench.RefreshPersistentStateAsync();
+                    _lastAction = "Milk sale income recorded in the persistent SQLite ledger.";
+                }
+                else
+                {
+                    _finance.Receive(_clock.CurrentTime, FinanceTransactionType.ProductionSale,
+                        500m, "Prototype milk lot sale", "prototype-milk-sale-" + (++_economyReference));
+                    _lastAction = "Milk sale booked to the temporary prototype ledger.";
+                }
+            }
+            catch (Exception exception)
+            {
+                _lastAction = "Milk sale failed: " + exception.Message;
+            }
+        }
+
+        private async void BuildExtraBarn()
+        {
+            Vector3 position = new Vector3(-12 + _barns.Count * 3, 0, -4);
+            try
+            {
+                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                {
+                    var building = await _databaseBootstrap.PrototypeBuildings.PlacePurchasedBarnAsync(
+                        UnityFarmDatabaseBootstrap.PlayerFarmId, position.x, position.y, position.z,
+                        0, _clock.CurrentTime, 5000m, "IDR",
+                        "prototype-barn-" + Guid.NewGuid().ToString("N"));
+                    CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
+                        (float)building.PositionZ), (float)building.RotationDegrees);
+                    if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
+                        await _feedWorkbench.RefreshPersistentStateAsync();
+                    _lastAction = "Prototype barn placement and Rp 5,000 debit committed together in SQLite.";
+                }
+                else
+                {
+                    _finance.Spend(_clock.CurrentTime, FinanceTransactionType.Construction,
+                        5000m, "Prototype barn construction", "prototype-barn-" + (++_economyReference));
+                    CreateBarn(position);
+                    _lastAction = "Prototype barn placed and construction cost booked in temporary memory.";
+                }
+            }
+            catch (Exception exception)
+            {
+                _lastAction = "Barn purchase failed: " + exception.Message;
+            }
+        }
+
         private void SaveCurrentFarm()
         {
             _ = PersistWorldClockAsync();
@@ -270,7 +329,8 @@ namespace LivestockDynasty.UnityPrototype
                 var snapshot = new UnityPrototypeSaveService.FarmSnapshot
                 {
                     simulationHours = (float)_clock.CurrentTime.TotalHours,
-                    cash = (long)_finance.Balance,
+                    cash = (long)(_feedWorkbench != null && _feedWorkbench.IsPersistentReady
+                        ? _feedWorkbench.Balance : _finance.Balance),
                     animals = new UnityPrototypeSaveService.AnimalSnapshot[actors.Length],
                     barns = new UnityPrototypeSaveService.BuildingSnapshot[_barns.Count]
                 };
@@ -364,11 +424,12 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
-            GUILayout.Label("Prototype cash: Rp " + _cash.ToString("N0"));
+            GUILayout.Label(_feedWorkbench != null && _feedWorkbench.IsPersistentReady
+                ? "Farm cash: Rp " + _feedWorkbench.Balance.ToString("N0")
+                : "Prototype cash: Rp " + _cash.ToString("N0"));
             GUILayout.Label("SQLite: " + (_databaseBootstrap == null ? "not started" : _databaseBootstrap.Status));
             if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistent)
-                GUILayout.Label("Persistent cash: Rp " + _feedWorkbench.Balance.ToString("N0") +
-                    " (feed settlement is durable; other buttons remain prototype-only)");
+                GUILayout.Label("SQLite cash is authoritative; feed, milk sales and prototype barn placements persist.");
             GUILayout.Label("Animals: 7 species / 7 visual placeholders");
             GUILayout.Label("Buildings: " + _barns.Count + " barn");
             GUILayout.Space(8);
@@ -388,30 +449,14 @@ namespace LivestockDynasty.UnityPrototype
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
             if (GUILayout.Button("Sell one milk lot  (+Rp 500)"))
-            {
-                _finance.Receive(_clock.CurrentTime, FinanceTransactionType.OtherIncome,
-                    500m, "Prototype milk lot sale", "prototype-milk-sale-" + (++_economyReference));
-                _lastAction = "Prototype sale booked to the shared farm ledger.";
-            }
+                SellMilkLot();
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
-            {
-                try
-                {
-                    _finance.Spend(_clock.CurrentTime, FinanceTransactionType.Construction,
-                        5000m, "Prototype barn construction", "prototype-barn-" + (++_economyReference));
-                    CreateBarn(new Vector3(-12 + _barns.Count * 3, 0, -4));
-                    _lastAction = "Prototype barn placed and construction cost booked.";
-                }
-                catch (System.InvalidOperationException)
-                {
-                    _lastAction = "Not enough cash.";
-                }
-            }
+                BuildExtraBarn();
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
             GUILayout.Label("WASD + right mouse: move / look");
             GUILayout.Label("Save includes scene animals, care flags, barns, cash and clock.");
-            GUILayout.Label("Feed stock/history and finance transaction history are not saved yet.");
+            GUILayout.Label("Feed stock, milk-sale ledger and prototype barn placements are stored in SQLite.");
             GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
             GUILayout.EndArea();
         }
