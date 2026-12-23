@@ -70,8 +70,14 @@ jobs:
               raise SystemExit("Asset provenance or breed-unassigned status is invalid.")
           if not report.get("validation", {}).get("all_lods_have_matching_skeleton"):
               raise SystemExit("LOD skeleton validation did not pass.")
+          for lod, values in report.get("lods", {}).items():
+              print(lod, json.dumps(values.get("pivot", {}), indent=2))
           if not report.get("validation", {}).get("all_lods_centered_on_ground_origin"):
-              raise SystemExit("LOD pivot validation did not pass.")
+              raise SystemExit("LOD pivot validation did not pass; diagnostics are printed above.")
+          if not report.get("validation", {}).get("all_lods_match_lod0_bounds"):
+              raise SystemExit("LOD geometry bounds differ by more than 5 cm.")
+          if not report.get("validation", {}).get("all_lods_match_published_triangle_counts"):
+              raise SystemExit("Imported visual mesh triangle counts do not match pinned source metadata.")
           if not report.get("validation", {}).get("lod0_has_required_animation_actions"):
               raise SystemExit("Required LOD0 animation validation did not pass.")
           print("Generated and validated all three cattle FBX LODs.")
@@ -83,11 +89,12 @@ jobs:
           PY
 
       - name: Upload generated cattle FBX and provenance manifest
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cattle-vertical-slice-blender-build
           path: |
             ${{ runner.temp }}/cattle-build/UnityProject/Assets/Art/Cattle/Imported/*.fbx
             ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_asset_manifest.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14

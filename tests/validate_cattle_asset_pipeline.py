@@ -35,6 +35,18 @@ assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
 assert "sha256" in source
 assert "export_path.relative_to(root)" in source
 assert "normalize_root_to_ground" in source
+assert "calculate_evaluated_world_bounds" in source
+assert "mesh_transform_diagnostics" in source
+assert "material_names" in source
+assert "vertex_group_names" in source
+assert "modifiers" in source
+assert "normalized_bounds_min" in source
+assert "evaluated_vertex_count" in source
+assert "is_unbound_icosphere_helper" in source
+assert "bpy.data.objects.remove(obj, do_unlink=True)" in source
+assert "all_lods_match_lod0_bounds" in source
+assert "all_lods_match_published_triangle_counts" in source
+assert "bounds_delta_from_lod0_m" in source
 assert "ground_plane_y_after_offset" in source
 assert "all_lods_centered_on_ground_origin" in source
 assert "breed_id\": None" in source
@@ -52,6 +64,9 @@ assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
 assert "all_lods_centered_on_ground_origin" in workflow
+assert "values.get(\"pivot\", {})" in workflow
+assert "if: always()" in workflow
+assert "pivot_validation_passed" in source
 assert "Build Cattle Vertical Slice Prefab" in prefab_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder

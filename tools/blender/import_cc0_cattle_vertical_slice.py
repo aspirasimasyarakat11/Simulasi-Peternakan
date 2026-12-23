@@ -61,8 +61,10 @@ def download(url, destination):
 
 
 def clear_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
+    # Select/delete can leave hidden imported objects behind between LODs.
+    # Remove every datablock object explicitly so LODs never accumulate geometry.
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
     for datablocks in (bpy.data.meshes, bpy.data.armatures, bpy.data.actions, bpy.data.materials):
         for datablock in list(datablocks):
             if datablock.users == 0:
@@ -73,6 +75,25 @@ def import_glb(path):
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=str(path))
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    excluded_helpers = []
+    for mesh in list(meshes):
+        is_unbound_icosphere_helper = (
+            mesh.name.lower().startswith("icosphere")
+            and mesh.parent is None
+            and not mesh.material_slots
+            and not mesh.vertex_groups
+            and not mesh.modifiers
+        )
+        if is_unbound_icosphere_helper:
+            excluded_helpers.append({
+                "name": mesh.name,
+                "vertex_count": len(mesh.data.vertices),
+                "reason": "unparented, unmaterialed, unskinned source helper mesh",
+            })
+            bpy.data.objects.remove(mesh, do_unlink=True)
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    if len(excluded_helpers) != 1:
+        raise RuntimeError("Expected exactly one unbound Icosphere helper per pinned LOD; found " + str(len(excluded_helpers)))
     armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
     if not meshes:
         raise RuntimeError("GLB contains no mesh objects: " + str(path))
@@ -87,40 +108,89 @@ def import_glb(path):
         mesh.data.calc_loop_triangles()
         triangle_count += len(mesh.data.loop_triangles)
     actions = sorted(action.name for action in bpy.data.actions)
-    return meshes, armature, bone_names, actions, triangle_count
+    return meshes, armature, bone_names, actions, triangle_count, excluded_helpers
+
+
+def calculate_evaluated_world_bounds(meshes):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    minimum = Vector((float("inf"), float("inf"), float("inf")))
+    maximum = Vector((float("-inf"), float("-inf"), float("-inf")))
+    vertex_count = 0
+    for mesh in meshes:
+        evaluated = mesh.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated.to_mesh()
+        try:
+            for vertex in evaluated_mesh.vertices:
+                world = evaluated.matrix_world @ vertex.co
+                minimum.x = min(minimum.x, world.x)
+                minimum.y = min(minimum.y, world.y)
+                minimum.z = min(minimum.z, world.z)
+                maximum.x = max(maximum.x, world.x)
+                maximum.y = max(maximum.y, world.y)
+                maximum.z = max(maximum.z, world.z)
+                vertex_count += 1
+        finally:
+            evaluated.to_mesh_clear()
+    if vertex_count == 0:
+        raise RuntimeError("Cattle LOD contains no evaluated mesh vertices.")
+    return minimum, maximum, vertex_count
+
+
+def mesh_transform_diagnostics(meshes):
+    bpy.context.view_layer.update()
+    result = []
+    for mesh in meshes:
+        result.append({
+            "name": mesh.name,
+            "parent": mesh.parent.name if mesh.parent else None,
+            "vertex_count": len(mesh.data.vertices),
+            "location": list(mesh.location),
+            "scale": list(mesh.scale),
+            "dimensions": list(mesh.dimensions),
+            "material_names": [slot.material.name if slot.material else None for slot in mesh.material_slots],
+            "vertex_group_names": [group.name for group in mesh.vertex_groups],
+            "modifiers": [{"name": modifier.name, "type": modifier.type} for modifier in mesh.modifiers],
+            "hide_render": mesh.hide_render,
+            "hide_viewport": mesh.hide_viewport,
+            "display_type": mesh.display_type,
+            "matrix_world": [list(row) for row in mesh.matrix_world],
+        })
+    return result
 
 
 def normalize_root_to_ground(meshes):
-    """Center the asset on X/Z and place the lowest mesh point at local Y=0."""
-    minimum = Vector((float("inf"), float("inf"), float("inf")))
-    maximum = Vector((float("-inf"), float("-inf"), float("-inf")))
-    for mesh in meshes:
-        for corner in mesh.bound_box:
-            world = mesh.matrix_world @ Vector(corner)
-            minimum.x = min(minimum.x, world.x)
-            minimum.y = min(minimum.y, world.y)
-            minimum.z = min(minimum.z, world.z)
-            maximum.x = max(maximum.x, world.x)
-            maximum.y = max(maximum.y, world.y)
-            maximum.z = max(maximum.z, world.z)
-
+    """Center evaluated geometry on X/Z and place its lowest point at local Y=0."""
+    source_minimum, source_maximum, source_vertices = calculate_evaluated_world_bounds(meshes)
+    diagnostics = mesh_transform_diagnostics(meshes)
     offset = Vector((
-        -((minimum.x + maximum.x) * 0.5),
-        -minimum.y,
-        -((minimum.z + maximum.z) * 0.5),
+        -((source_minimum.x + source_maximum.x) * 0.5),
+        -source_minimum.y,
+        -((source_minimum.z + source_maximum.z) * 0.5),
     ))
-    # Move only top-level objects; child meshes/bones retain their relative transforms.
     for obj in bpy.context.scene.objects:
         if obj.parent is None:
             obj.location += offset
-
+    bpy.context.view_layer.update()
+    final_minimum, final_maximum, final_vertices = calculate_evaluated_world_bounds(meshes)
+    center_x = (final_minimum.x + final_maximum.x) * 0.5
+    center_z = (final_minimum.z + final_maximum.z) * 0.5
+    pivot_validation_passed = abs(final_minimum.y) <= 0.001 and abs(center_x) <= 0.001 and abs(center_z) <= 0.001
     return {
-        "dimensions_m": [maximum.x - minimum.x, maximum.y - minimum.y, maximum.z - minimum.z],
-        "source_bounds_min": [minimum.x, minimum.y, minimum.z],
-        "root_offset_m": [offset.x, offset.y, offset.z],
-        "ground_plane_y_after_offset": 0.0,
+        "dimensions_m": [final_maximum.x - final_minimum.x, final_maximum.y - final_minimum.y, final_maximum.z - final_minimum.z],
+        "source_bounds_min": list(source_minimum),
+        "source_bounds_max": list(source_maximum),
+        "root_offset_m": list(offset),
+        "normalized_bounds_min": list(final_minimum),
+        "normalized_bounds_max": list(final_maximum),
+        "evaluated_vertex_count": final_vertices,
+        "source_evaluated_vertex_count": source_vertices,
+        "mesh_transforms_before_normalization": diagnostics,
+        "ground_plane_y_after_offset": final_minimum.y,
+        "center_x_after_offset": center_x,
+        "center_z_after_offset": center_z,
+        "pivot_validation_passed": pivot_validation_passed,
     }
-
 
 def export_fbx(path, meshes, armature, include_animations):
     bpy.ops.object.select_all(action="DESELECT")
@@ -171,9 +241,10 @@ def main():
     lod_reports = {}
     canonical_bones = None
     canonical_actions = None
+    canonical_dimensions = None
     for lod in ("LOD0", "LOD1", "LOD2"):
         source_path = source_dir / (lod.lower() + ".glb")
-        meshes, armature, bones, actions, triangles = import_glb(source_path)
+        meshes, armature, bones, actions, triangles, excluded_helpers = import_glb(source_path)
         pivot_report = normalize_root_to_ground(meshes)
         if canonical_bones is None:
             canonical_bones = bones
@@ -185,6 +256,11 @@ def main():
                 raise RuntimeError("LOD0 is missing required animation clips: " + ", ".join(missing_clips))
         elif bones != canonical_bones:
             raise RuntimeError(lod + " skeleton differs from LOD0; cannot safely build one Unity LODGroup.")
+        dimensions = pivot_report["dimensions_m"]
+        if canonical_dimensions is None:
+            canonical_dimensions = dimensions
+        bounds_delta = [abs(dimensions[index] - canonical_dimensions[index]) for index in range(3)]
+        bounds_match_lod0 = max(bounds_delta) <= 0.05
         export_path = export_dir / OUTPUT_NAMES[lod]
         export_fbx(export_path, meshes, armature, include_animations=(lod == "LOD0"))
         lod_reports[lod] = {
@@ -192,6 +268,9 @@ def main():
             "pivot": pivot_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
+            "bounds_delta_from_lod0_m": bounds_delta,
+            "bounds_match_lod0": bounds_match_lod0,
+            "excluded_helper_meshes": excluded_helpers,
             "armature_name": armature.name,
             "bone_count": len(bones),
             "action_names": actions,
@@ -213,7 +292,9 @@ def main():
         "skeleton_bones": canonical_bones,
         "validation": {
             "all_lods_have_matching_skeleton": True,
-            "all_lods_centered_on_ground_origin": True,
+            "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
+            "all_lods_match_lod0_bounds": all(record["bounds_match_lod0"] for record in lod_reports.values()),
+            "all_lods_match_published_triangle_counts": all(record["triangle_count_matches_published"] for record in lod_reports.values()),
             "lod0_has_required_animation_actions": all(clip in " ".join(canonical_actions).lower() for clip in ("idle", "graze", "trot", "walk")),
             "unity_editor_import_verified": False,
             "visual_review_verified": False,
