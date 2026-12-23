@@ -48,11 +48,11 @@ Target: production-ready 3D pipeline and first cattle vertical slice, not a fini
 ## Current baseline at sprint start
 
 - Repository: `aspirasimasyarakat11/Simulasi-Peternakan`, default branch `main`.
-- Main commit verified after Astra integration: `0f554d496ffb5bd98a081bd56a784a2adb186e47` (2026-12-23).
-- PR #110 workflow run `51345193661` and PR #111 workflow run `51345722491` both completed with `success`; build, netstandard2.1 persistence build, automated tests, SQLite schema validation, and Unity scaffold validation passed. Main post-merge workflow run `51345902832` was queued at the last check.
-- Main has 32 versioned SQLite migrations; Unity bootstrap now requires at least 32. Migration 0032 stores append-only Astra care assessments and normalized observation provenance.
-- Exact automated test count is not restated without the workflow test log.
-- Astra care is now connected end-to-end at the prototype layer: persisted observations are rehydrated with original IDs, explicit operator/domain assessment signals pass provenance checks, the deterministic queue ranks actions, and the resulting queue snapshot is persisted. This is not an autonomous diagnostic system.
+- Main commit verified after Astra and cattle-pipeline integration: `96c35bed62fc9ff9e3ceccd9d11ef96415e2da12` (2026-12-23).
+- PR #110 workflow `51345193661`, PR #111 workflow `51345722491`, and PR #113 workflow `51347195303` completed with `success`; build, netstandard2.1 persistence build, automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation passed.
+- PR #113 test log: 497 passed, 0 failed, 0 skipped. Main has 32 versioned SQLite migrations; migration 0032 stores append-only Astra care assessments and normalized observation provenance.
+- Astra care is connected at the prototype layer: persisted observations rehydrate with original IDs, explicit operator/domain assessment signals pass provenance checks, the deterministic queue ranks actions, and queue snapshots persist. This is not an autonomous diagnostic system.
+- The first CC0 dairy-cattle source is registered with three LODs and idle/graze/trot/walk clips. Blender ingestion and Unity prefab-builder scripts are committed and statically validated; actual Blender execution, FBX generation, Unity Editor import and visual review are still outstanding.
 - Unity project is a prototype/blockout. Unity Editor import/native SQLite runtime and PC player build are not yet verified.
 - Seven playable species remain IN PROGRESS; none is complete under the species completion matrix.
 
