@@ -415,6 +415,7 @@ coordinated_workbench_writes = {
     "HorseTrainingWorkbench.cs": 2,
     "AnimalGeneticsWorkbench.cs": 1,
     "AstraCareWorkbench.cs": 2,
+    "PoultryPerformanceWorkbench.cs": 1,
 }
 for filename, expected_leases in coordinated_workbench_writes.items():
     source = (UNITY / "Assets" / "Scripts" / "Prototype" / filename).read_text(encoding="utf-8")
