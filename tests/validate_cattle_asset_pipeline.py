@@ -99,6 +99,7 @@ assert "actions/download-artifact@v4" in publish_workflow
 assert "git push origin HEAD:main" in publish_workflow
 assert "docs/assets/generated/cattle_asset_manifest.json" in publish_workflow
 assert "Blender 5.3.0" in workflow
+assert "https://mirror.blender.org/release/Blender5.3" in workflow
 assert workflow.count("--retry-all-errors") == 2
 assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
