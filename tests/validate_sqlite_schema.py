@@ -89,6 +89,9 @@ def main():
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
         VALUES ('chicken-hatchling', 'chicken', 'kampung', 'farm-1', 1, 526,
                 'chicken-parent', 'chicken-rooster', '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('chicken-parent', 'farm-1')")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('chicken-rooster', 'farm-1')")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('chicken-hatchling', 'farm-1')")
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, created_at_utc)
         VALUES ('cross-species-offspring', 'cattle', 'bali', 'farm-1', 0, 2, 'chicken-parent', '2026-12-23T00:00:00Z')""")
