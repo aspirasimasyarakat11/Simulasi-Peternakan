@@ -94,3 +94,11 @@ Last updated: 2026-12-23
 9. Complete whole-farm save/load orchestration and run end-to-end gameplay, persistence, performance, and release tests.
 
 A species or subsystem must not be marked DONE until implementation, relevant tests, and evidence-backed biological parameters are in place.
+
+
+## Cattle presentation integration update
+
+- Added a simulation-event bridge from successful feed recording to the matching animal actor's authored Graze presentation state.
+- The feed workbench emits the event only after the feeding operation has succeeded; presentation-listener failures are isolated so they cannot misreport or undo a committed feeding record.
+- The Unity actor remains presentation-only: feed quantities, nutrient adequacy, health, and biological state remain owned by domain/persistence services.
+- This is an event-driven prototype integration, not a complete autonomous locomotion/feeding AI. Runtime Unity Editor and Play Mode verification remain pending.
