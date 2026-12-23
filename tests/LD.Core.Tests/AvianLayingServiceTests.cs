@@ -53,6 +53,27 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void AccountsForMissedDueHoursWithoutUsingFutureConditionForPastEligibility()
+        {
+            var bird = Bird();
+            var schedule = new AvianLayingSchedule(bird.Id, "chicken", new SimulationTime(240));
+            var clutch = new AvianEggClutch(Guid.NewGuid(), bird.Id, "chicken", new SimulationTime(240));
+            var conditionRecordedAfterFirstDueHour = Condition(observedAt: 264);
+
+            var result = new AvianLayingService().ProcessDue(bird, AnimalLifecycleStatus.Alive,
+                conditionRecordedAfterFirstDueHour, Profile(), schedule, clutch,
+                new SimulationTime(288));
+
+            Assert.Equal(2, result.EggsLaid.Count);
+            Assert.Equal(1, result.AttemptsSkipped);
+            Assert.Equal(3, result.Attempts.Count);
+            Assert.False(result.Attempts[0].EggLaid);
+            Assert.True(result.Attempts[1].EggLaid);
+            Assert.True(result.Attempts[2].EggLaid);
+            Assert.Equal(new SimulationTime(312), schedule.NextLayAt);
+        }
+
+        [Fact]
         public void StopsCatchUpWhenConditionObservationCannotCoverTheNextScheduledEvent()
         {
             var bird = Bird();

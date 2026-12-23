@@ -11,8 +11,8 @@ namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
     /// Initializes the durable single-player SQLite database in persistentDataPath.
-    /// Prototype gameplay buttons are not switched to this database until their
-    /// individual UI flows are migrated to the durable stores.
+    /// Gameplay workbenches are wired to durable stores incrementally; modules not yet
+    /// migrated continue to use their clearly marked prototype-only flows.
     /// </summary>
     public sealed class UnityFarmDatabaseBootstrap : MonoBehaviour
     {
@@ -56,7 +56,7 @@ namespace LivestockDynasty.UnityPrototype
                     string.Equals(await ownership.GetCurrentOwnerAsync(savedId), PlayerFarmId, StringComparison.Ordinal))
                 {
                     var savedIdentity = await repository.GetAsync(savedId);
-                    bool compatibleSex = actor.Species != "cattle" || savedIdentity.Sex == AnimalSex.Female;
+                    bool compatibleSex = IsCompatiblePrototypeIdentity(actor.Species, savedIdentity);
                     if (compatibleSex)
                     {
                         actor.SetPersistentAnimalId(savedId.ToString(), savedIdentity.BirthTimeKnown);
@@ -71,7 +71,7 @@ namespace LivestockDynasty.UnityPrototype
                     while (queue.Count > 0 && identity == null)
                     {
                         var candidate = queue.Dequeue();
-                        bool compatibleSex = actor.Species != "cattle" || candidate.Sex == AnimalSex.Female;
+                        bool compatibleSex = IsCompatiblePrototypeIdentity(actor.Species, candidate);
                         if (!assignedIds.Contains(candidate.Id.ToString()) && compatibleSex)
                             identity = candidate;
                     }
@@ -80,18 +80,29 @@ namespace LivestockDynasty.UnityPrototype
                 if (identity == null)
                 {
                     string breedId = "prototype-unassigned-" + actor.Species;
-                    // The single cattle placeholder is explicitly the prototype dairy cow.
-                    // Production records are never attached to an unknown-sex animal.
-                    AnimalSex prototypeSex = actor.Species == "cattle"
+                    // The starter cattle is a female dairy placeholder. Starter chicken and
+                    // duck placeholders are known-age females so the poultry vertical slice
+                    // can exercise real laying eligibility and persistence immediately.
+                    bool starterLayer = actor.Species == "chicken" || actor.Species == "duck";
+                    AnimalSex prototypeSex = actor.Species == "cattle" || starterLayer
                         ? AnimalSex.Female : AnimalSex.Unknown;
                     identity = new AnimalIdentity(AnimalId.NewId(), actor.Species, breedId,
-                        PlayerFarmId, prototypeSex, new SimulationTime(0), birthTimeKnown: false);
+                        PlayerFarmId, prototypeSex, new SimulationTime(0), birthTimeKnown: starterLayer);
                     await repository.AddAsync(identity);
                 }
 
                 actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown);
                 assignedIds.Add(identity.Id.ToString());
             }
+        }
+
+        private static bool IsCompatiblePrototypeIdentity(string species, AnimalIdentity identity)
+        {
+            if (identity == null) return false;
+            if (species == "cattle") return identity.Sex == AnimalSex.Female;
+            if (species == "chicken" || species == "duck")
+                return identity.Sex == AnimalSex.Female && identity.BirthTimeKnown;
+            return true;
         }
 
         public Task RegisterSceneAnimalsAsync()

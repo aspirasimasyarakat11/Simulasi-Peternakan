@@ -831,15 +831,38 @@ namespace LivestockDynasty.Tests
                 var layingSchedule = new AvianLayingSchedule(hen.Id, "chicken", new SimulationTime(5000));
                 var layingService = new AvianLayingService();
                 var layingStore = new SqliteAvianLayingScheduleStore(database);
+                var layingClutch = new AvianEggClutch(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(5000));
                 await layingStore.CreateAsync("farm-test", layingSchedule);
                 var healthyHenCondition = new AnimalConditionSnapshot(hen.Id,
                     new SimulationTime(5000), 1.8, 3.0, 90, 90, 10);
                 var firstLayingBatch = layingService.ProcessDue(hen, AnimalLifecycleStatus.Alive,
-                    healthyHenCondition, layingProfile, layingSchedule, clutch, new SimulationTime(5000));
+                    healthyHenCondition, layingProfile, layingSchedule, layingClutch, new SimulationTime(5000));
                 Assert.Single(firstLayingBatch.EggsLaid);
                 Assert.Single(firstLayingBatch.Attempts);
-                await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
-                    layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid);
+                var wrongEggProductionRecord = new AnimalProductionRecord(hen.Id,
+                    firstLayingBatch.EggsLaid[0].LaidAt, ProductionOutputType.Egg, 1,
+                    "egg", 0, "wrong-clutch-lot", "laying");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    layingStore.PersistAttemptsWithClutchAsync("farm-test", layingClutch,
+                        layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
+                        new[] { wrongEggProductionRecord }));
+                var scheduleAfterRejectedBatch = await layingStore.ReadAsync("farm-test", hen.Id);
+                Assert.Equal(new SimulationTime(5000), scheduleAfterRejectedBatch.Schedule.NextLayAt);
+                Assert.Equal(0, scheduleAfterRejectedBatch.Schedule.EggsLaid);
+                Assert.Empty(await new SqliteAnimalProductionStore(database).ReadByAnimalAsync(hen.Id));
+                Assert.Null(await avianEggStore.ReadClutchAsync(layingClutch.ClutchId));
+                await layingStore.PersistAttemptsWithClutchAsync("farm-test", layingClutch,
+                    layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
+                    firstLayingBatch.ProductionRecords);
+                var eggProductionRecords = await new SqliteAnimalProductionStore(database)
+                    .ReadByAnimalAsync(hen.Id);
+                Assert.Single(eggProductionRecords);
+                Assert.Equal(ProductionOutputType.Egg, eggProductionRecords[0].OutputType);
+                Assert.Equal("egg", eggProductionRecords[0].UnitCode);
+                var eggLot = await new SqliteProductionInventoryStore(database)
+                    .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
+                Assert.NotNull(eggLot);
+                Assert.Equal(1, eggLot.QuantityAvailable);
 
                 var poorHenCondition = new AnimalConditionSnapshot(hen.Id,
                     new SimulationTime(5024), 1.8, 3.0, 20, 90, 10);
@@ -848,8 +871,9 @@ namespace LivestockDynasty.Tests
                 Assert.Empty(skippedLayingBatch.EggsLaid);
                 Assert.Equal(2, skippedLayingBatch.AttemptsSkipped);
                 Assert.Equal(2, skippedLayingBatch.Attempts.Count);
-                await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
-                    layingSchedule, skippedLayingBatch.Attempts, skippedLayingBatch.EggsLaid);
+                await layingStore.PersistAttemptsAsync("farm-test", layingClutch.ClutchId,
+                    layingSchedule, skippedLayingBatch.Attempts, skippedLayingBatch.EggsLaid,
+                    skippedLayingBatch.ProductionRecords);
 
                 var persistedSchedule = await layingStore.ReadAsync("farm-test", hen.Id);
                 Assert.NotNull(persistedSchedule);
@@ -864,7 +888,7 @@ namespace LivestockDynasty.Tests
                 Assert.False(layingAttempts[2].Attempt.EggLaid);
                 Assert.Equal(firstLayingBatch.EggsLaid[0].EggId, layingAttempts[0].Attempt.EggId.Value);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
+                    layingStore.PersistAttemptsAsync("farm-test", layingClutch.ClutchId,
                         AvianLayingSchedule.Restore(hen.Id, "chicken", new SimulationTime(5096),
                             new SimulationTime(5072), 2, 2),
                         new[] { new AvianLayingAttempt(new SimulationTime(5072), 24, false, null) },
@@ -993,7 +1017,11 @@ namespace LivestockDynasty.Tests
                 var restoredAvianClutch = await new SqliteAvianEggStore(restoredDatabase)
                     .ReadClutchAsync(clutch.ClutchId);
                 Assert.NotNull(restoredAvianClutch);
-                Assert.Equal(4, restoredAvianClutch.Eggs.Count);
+                Assert.Equal(3, restoredAvianClutch.Eggs.Count);
+                var restoredLayingClutch = await new SqliteAvianEggStore(restoredDatabase)
+                    .ReadClutchAsync(layingClutch.ClutchId);
+                Assert.NotNull(restoredLayingClutch);
+                Assert.Single(restoredLayingClutch.Eggs);
                 Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
                 Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
                     .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
@@ -1004,6 +1032,13 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, restoredLayingSchedule.Schedule.AttemptsSkipped);
                 Assert.Equal(3, (await new SqliteAvianLayingScheduleStore(restoredDatabase)
                     .ReadAttemptsAsync("farm-test", hen.Id)).Count);
+                var restoredEggProduction = await new SqliteAnimalProductionStore(restoredDatabase)
+                    .ReadByAnimalAsync(hen.Id);
+                Assert.Single(restoredEggProduction);
+                Assert.Equal(layingClutch.ClutchId.ToString("N"), restoredEggProduction[0].LotId);
+                var restoredEggLot = await new SqliteProductionInventoryStore(restoredDatabase)
+                    .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
+                Assert.Equal(1, restoredEggLot.QuantityAvailable);
                 Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)

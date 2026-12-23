@@ -46,8 +46,18 @@ namespace LivestockDynasty.Core
             while (schedule.NextLayAt <= now && attempts < maximumAttempts)
             {
                 SimulationTime scheduledAt = schedule.NextLayAt;
-                if (scheduledAt < condition.ObservedAt ||
-                    scheduledAt.TotalHours - condition.ObservedAt.TotalHours > profile.MaximumConditionAgeHours)
+                if (scheduledAt < condition.ObservedAt)
+                {
+                    // Never infer historical laying eligibility from a later observation.
+                    // Account for the missed opportunity as skipped, then catch the clock up.
+                    skipped++;
+                    attemptRecords.Add(new AvianLayingAttempt(
+                        scheduledAt, profile.LayingIntervalHours, false, null));
+                    schedule.RecordAttempt(scheduledAt, profile.LayingIntervalHours, false);
+                    attempts++;
+                    continue;
+                }
+                if (scheduledAt.TotalHours - condition.ObservedAt.TotalHours > profile.MaximumConditionAgeHours)
                     break;
 
                 bool eligible = IsEligible(bird, condition, profile, scheduledAt);
