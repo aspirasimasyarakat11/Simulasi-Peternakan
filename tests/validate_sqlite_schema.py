@@ -712,6 +712,8 @@ def main():
     assert connection.execute("""SELECT status, next_eligible_hour
         FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'""").fetchone() == (2, 7972)
     expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET status=3 WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET outcome_reason='tampered' WHERE cycle_id='gestation-1'")
+    expect_integrity_error(connection, "DELETE FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'")
 
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history, durable mammalian gestation and postpartum recovery history.")
