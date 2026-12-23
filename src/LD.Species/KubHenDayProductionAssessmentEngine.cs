@@ -5,6 +5,13 @@ using LivestockDynasty.Core;
 
 namespace LivestockDynasty.Species
 {
+    public enum KubHenDayProductionStatus
+    {
+        BelowReference = 0,
+        WithinReference = 1,
+        AboveReference = 2
+    }
+
     /// <summary>Measured KUB-1 flock egg output compared with the published hen-day range.</summary>
     public sealed class KubHenDayProductionAssessment
     {
@@ -17,7 +24,7 @@ namespace LivestockDynasty.Species
         public double ReferenceMinimumPercent { get; }
         public double ReferenceMaximumPercent { get; }
         public double ReferenceAveragePercent { get; }
-        public ChickenFirstLayBenchmarkStatus Status { get; }
+        public KubHenDayProductionStatus Status { get; }
 
         internal KubHenDayProductionAssessment(int henCount, long periodDays,
             long observedHenDays, int eggRecordCount, double eggsProduced,
@@ -33,10 +40,10 @@ namespace LivestockDynasty.Species
             ReferenceMaximumPercent = maximum;
             ReferenceAveragePercent = average;
             Status = actualPercent < minimum
-                ? ChickenFirstLayBenchmarkStatus.BelowReference
+                ? KubHenDayProductionStatus.BelowReference
                 : actualPercent > maximum
-                    ? ChickenFirstLayBenchmarkStatus.AboveReference
-                    : ChickenFirstLayBenchmarkStatus.WithinReference;
+                    ? KubHenDayProductionStatus.AboveReference
+                    : KubHenDayProductionStatus.WithinReference;
         }
     }
 
