@@ -51,8 +51,10 @@ namespace LivestockDynasty.Tests
                 var assignmentMigration = new SqliteMigration("0013_staff_assignments", assignmentSchema);
                 var feedingHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0014_animal_feed_consumption_history.sql"));
                 var feedingHistoryMigration = new SqliteMigration("0014_animal_feed_consumption_history", feedingHistorySchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration };
-                Assert.Equal(14, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var disappearanceHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0015_animal_feed_disappearance_history.sql"));
+                var disappearanceHistoryMigration = new SqliteMigration("0015_animal_feed_disappearance_history", disappearanceHistorySchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration };
+                Assert.Equal(15, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -177,6 +179,40 @@ namespace LivestockDynasty.Tests
                         SET total_quantity_kg_as_fed = 99 WHERE reference_code = 'feed-dam-1190'";
                     await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                         immutableFeed.ExecuteNonQueryAsync());
+                }
+
+                var disappearanceRecord = new FeedDisappearanceAssessmentEngine().Assess(
+                    damId.ToString(), new SimulationTime(1195),
+                    new[] { new RationLine(hay, 1.5) },
+                    new[] { new FeedDisappearanceMeasurement(0, 0.25, 0.05, true) });
+                var disappearanceStore = new SqliteAnimalFeedDisappearanceStore(database);
+                await disappearanceStore.SaveAsync("farm-test", "disappearance-dam-1195",
+                    disappearanceRecord, DateTimeOffset.UtcNow);
+                var disappearanceHistory = await disappearanceStore.ReadByAnimalAsync(damId.ToString());
+                Assert.Single(disappearanceHistory);
+                Assert.Equal(1.5, disappearanceHistory[0].TotalOfferedKgAsFed, 6);
+                Assert.Equal(0.25, disappearanceHistory[0].TotalRefusedKgAsFed, 6);
+                Assert.Equal(0.05, disappearanceHistory[0].TotalSpilledKgAsFed, 6);
+                Assert.Equal(1.2, disappearanceHistory[0].TotalApparentDisappearanceKgAsFed, 6);
+                Assert.True(disappearanceHistory[0].AllLossesMeasured);
+                var savedDisappearanceLines = await disappearanceStore.ReadLinesAsync(disappearanceHistory[0].EventId);
+                Assert.Single(savedDisappearanceLines);
+                Assert.Equal("alfalfa-hay", savedDisappearanceLines[0].IngredientId);
+                Assert.Equal(1.2, savedDisappearanceLines[0].ApparentDisappearanceKgAsFed, 6);
+                Assert.True(savedDisappearanceLines[0].AllLossesMeasured);
+                Assert.Empty(await disappearanceStore.ReadLinesAsync("unknown-disappearance-event"));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    disappearanceStore.SaveAsync("farm-test", "disappearance-dam-1195",
+                        disappearanceRecord, DateTimeOffset.UtcNow));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableDisappearance = connection.CreateCommand();
+                    immutableDisappearance.CommandText = @"UPDATE animal_feed_disappearance_events
+                        SET total_apparent_disappearance_kg_as_fed = 99
+                        WHERE reference_code = 'disappearance-dam-1195'";
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                        immutableDisappearance.ExecuteNonQueryAsync());
                 }
 
                 var productionStore = new SqliteAnimalProductionStore(database);
