@@ -163,6 +163,7 @@ BEGIN
             SELECT 1 FROM animals h
             INNER JOIN animal_current_ownership o ON o.animal_id = h.animal_id
             WHERE h.animal_id = NEW.hatchling_id AND h.species_code = NEW.species_code
+              AND h.dam_id = NEW.dam_id AND h.sire_id = NEW.sire_id
               AND h.birth_time_known = 1 AND h.birth_hour = NEW.last_event_hour
               AND o.farm_id = NEW.farm_id
         )
