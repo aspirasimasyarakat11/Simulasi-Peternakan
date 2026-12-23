@@ -79,5 +79,64 @@ namespace LD.Core.Tests
             }
         }
 
+
+        [Fact]
+        public async Task DeleteWaitsForActiveFarmMutations()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "ld-farm-coordination-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var database = new SqliteDatabase("Data Source=" + Path.Combine(root, "active.sqlite"));
+                await database.InitializeAsync(@"CREATE TABLE schema_migrations (
+                    migration_id TEXT PRIMARY KEY,
+                    applied_at_utc TEXT NOT NULL
+                )");
+                var slots = new SqliteSaveSlotManager(database, Path.Combine(root, "slots"));
+                await slots.SaveAsync("main", "Main Farm");
+
+                var mutationLease = await database.Operations.EnterMutationAsync();
+                Task deleteTask = slots.DeleteAsync("main");
+                Assert.False(deleteTask.IsCompleted);
+                mutationLease.Dispose();
+                await deleteTask;
+                Assert.Empty(await slots.ListSlotsAsync());
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [Fact]
+        public async Task ExpiredExclusiveLeaseCannotBeReusedForSnapshotOperations()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "ld-farm-coordination-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var database = new SqliteDatabase("Data Source=" + Path.Combine(root, "active.sqlite"));
+                await database.InitializeAsync(@"CREATE TABLE schema_migrations (
+                    migration_id TEXT PRIMARY KEY,
+                    applied_at_utc TEXT NOT NULL
+                )");
+                var slots = new SqliteSaveSlotManager(database, Path.Combine(root, "slots"));
+                var expiredLease = await database.Operations.EnterExclusiveAsync();
+                expiredLease.Dispose();
+
+                using (await database.Operations.EnterExclusiveAsync())
+                {
+                    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                        slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm", expiredLease));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                        slots.RestoreUnderExclusiveLeaseAsync("main", expiredLease));
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
     }
 }
