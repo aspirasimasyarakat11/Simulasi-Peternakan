@@ -28,7 +28,10 @@ namespace LivestockDynasty.Persistence
             {
                 ForeignKeys = true
             };
-            await using var source = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            using var exclusiveAccess = await _database.EnterExclusiveAccessAsync(cancellationToken)
+                .ConfigureAwait(false);
+            await using var source = await _database.OpenConnectionForExclusiveAccessAsync(
+                exclusiveAccess, cancellationToken).ConfigureAwait(false);
             await using var destination = new SqliteConnection(builder.ToString());
             await destination.OpenAsync(cancellationToken).ConfigureAwait(false);
             await ValidateConnectionAsync(source, cancellationToken).ConfigureAwait(false);
@@ -46,6 +49,8 @@ namespace LivestockDynasty.Persistence
             if (string.IsNullOrWhiteSpace(backupConnectionString))
                 throw new ArgumentException("Backup connection string is required.", nameof(backupConnectionString));
 
+            using var exclusiveAccess = await _database.EnterExclusiveAccessAsync(cancellationToken)
+                .ConfigureAwait(false);
             var builder = new SqliteConnectionStringBuilder(backupConnectionString)
             {
                 ForeignKeys = true,
@@ -53,7 +58,8 @@ namespace LivestockDynasty.Persistence
             };
             await using var source = new SqliteConnection(builder.ToString());
             await source.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using var destination = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var destination = await _database.OpenConnectionForExclusiveAccessAsync(
+                exclusiveAccess, cancellationToken).ConfigureAwait(false);
             await ValidateConnectionAsync(source, cancellationToken).ConfigureAwait(false);
             source.BackupDatabase(destination);
             await ValidateConnectionAsync(destination, cancellationToken).ConfigureAwait(false);

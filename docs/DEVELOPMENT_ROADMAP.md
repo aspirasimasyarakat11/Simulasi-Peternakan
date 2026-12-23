@@ -224,3 +224,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Single-command Unity Editor acceptance gate
 - A unified batch validator now builds the cattle prefab and URP lookdev scene in one Editor process, then checks the three LODs, URP/Lit material maps, hero normal map, scene lighting/camera/probe, and saved scene.
 - Next external gate: run the documented Unity 6000.0.0f1 batch command, then visually review the lookdev scene and test Idle/Graze/Walk/Trot in Play Mode.
+
+
+### SQLite low-level connection barrier
+- Add a connection registry and exclusive database-access lease beneath FarmPersistenceCoordinator.
+- Save/restore backup service now drains every open application connection and blocks new ones while the snapshot/restore transaction is performed.
+- Continue auditing workbench mutations so operations cannot queue stale writes before opening their SQLite connection.
