@@ -4,8 +4,8 @@ using UnityEngine;
 namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
-    /// Lightweight scene identity and selection feedback for a temporary animal blockout.
-    /// This is presentation-layer prototype data, not a persisted animal record.
+    /// Presentation actor for a temporary visual blockout, linked to a permanent
+    /// database AnimalId once the Unity farm database has initialized. Biology is stored separately.
     /// </summary>
     public sealed class PrototypeAnimalActor : MonoBehaviour
     {
