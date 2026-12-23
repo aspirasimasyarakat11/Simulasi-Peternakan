@@ -1,4 +1,5 @@
 using System;
+using LivestockDynasty.Core;
 
 namespace LivestockDynasty.Persistence
 {
@@ -10,7 +11,12 @@ namespace LivestockDynasty.Persistence
         public string StaffName { get; }
         public string RoleCode { get; }
         public double SkillLevel { get; }
-        public double EfficiencyMultiplier => 0.75 + SkillLevel / 200.0;
+        public double EfficiencyMultiplier => StaffWorkEstimate.EfficiencyFromSkill(SkillLevel);
+
+        /// <summary>Estimates the capacity of this persisted assignment for a caller-defined task demand.</summary>
+        public StaffWorkEstimate EstimateWork(double requestedWorkUnits, double assignedHours,
+            double baseWorkUnitsPerHour) => StaffWorkEstimate.CalculateForSkill(
+                requestedWorkUnits, assignedHours, baseWorkUnitsPerHour, SkillLevel);
         public Guid? BuildingInstanceId { get; }
         public string SpeciesCode { get; }
         public string TaskCode { get; }
