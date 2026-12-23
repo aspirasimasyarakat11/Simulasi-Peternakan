@@ -215,6 +215,25 @@ namespace LivestockDynasty.Tests
                         immutableDisappearance.ExecuteNonQueryAsync());
                 }
 
+                var reportPrevious = new AnimalConditionSnapshot(damId, new SimulationTime(1180),
+                    400, 3.0, 95, 95, 5);
+                var reportCurrent = new AnimalConditionSnapshot(damId, new SimulationTime(1200),
+                    410, 3.1, 96, 96, 4);
+                var feedingGrowthReport = new AnimalFeedingGrowthReportEngine().Build(
+                    dam, reportPrevious, reportCurrent, feedingHistory, disappearanceHistory);
+                Assert.Equal(damId.ToString(), feedingGrowthReport.AnimalId);
+                Assert.Equal(1180, feedingGrowthReport.WindowStartHour);
+                Assert.Equal(1200, feedingGrowthReport.WindowEndHour);
+                Assert.Equal(10, feedingGrowthReport.GrowthTrend.WeightChangeKg, 6);
+                Assert.Equal(1, feedingGrowthReport.FeedingEventCount);
+                Assert.Equal(1.5, feedingGrowthReport.TotalOfferedKgAsFed, 6);
+                Assert.Equal(1.5m, feedingGrowthReport.TotalOfferedFeedCost);
+                Assert.Equal("IDR", feedingGrowthReport.CurrencyCode);
+                Assert.Equal(1, feedingGrowthReport.DisappearanceEventCount);
+                Assert.Equal(1.2, feedingGrowthReport.TotalApparentDisappearanceKgAsFed, 6);
+                Assert.Equal(1, feedingGrowthReport.FullyMeasuredDisappearanceEventCount);
+                Assert.Equal(0.15m, feedingGrowthReport.OfferedFeedCostPerObservedKgGain.Value, 6);
+
                 var productionStore = new SqliteAnimalProductionStore(database);
                 var milkRecord = new AnimalProductionRecord(damId, new SimulationTime(1200),
                     ProductionOutputType.Milk, 12.5, "L", 86.5, "milk-2026-001",
