@@ -5,6 +5,8 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace LivestockDynasty.UnityPrototype.Editor
 {
@@ -20,10 +22,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string Lod2Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx";
         private const string PrefabPath = "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab";
         private const string ControllerPath = "Assets/Resources/Animals/Cattle/LD_Cattle.controller";
+        private const string SettingsFolder = "Assets/Settings";
+        private const string RendererDataPath = "Assets/Settings/LD_UniversalRenderer.asset";
+        private const string PipelineAssetPath = "Assets/Settings/LD_UniversalRenderPipeline.asset";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
         {
+            EnsureUrpPipeline();
             var lod0Asset = LoadModel(Lod0Path, true);
             var lod1Asset = LoadModel(Lod1Path, false);
             var lod2Asset = LoadModel(Lod2Path, false);
@@ -85,6 +91,52 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
+
+        [MenuItem("Livestock Dynasty/Setup URP Rendering")]
+        public static void SetupUrpRendering()
+        {
+            EnsureUrpPipeline();
+            Debug.Log("Livestock Dynasty URP rendering assets and quality settings are configured.");
+        }
+
+        private static UniversalRenderPipelineAsset EnsureUrpPipeline()
+        {
+            EnsureFolder(SettingsFolder);
+            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererDataPath);
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
+
+            if (rendererData == null && pipeline == null)
+            {
+                rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                rendererData.name = "LD_UniversalRenderer";
+                AssetDatabase.CreateAsset(rendererData, RendererDataPath);
+
+                pipeline = UniversalRenderPipelineAsset.Create(rendererData);
+                pipeline.name = "LD_UniversalRenderPipeline";
+                AssetDatabase.CreateAsset(pipeline, PipelineAssetPath);
+            }
+            else if (rendererData == null || pipeline == null)
+            {
+                throw new InvalidOperationException(
+                    "Livestock Dynasty URP settings are incomplete. Both the renderer data and pipeline asset must exist.");
+            }
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            int originalQuality = QualitySettings.GetQualityLevel();
+            string[] qualityNames = QualitySettings.names;
+            for (int index = 0; index < qualityNames.Length; index++)
+            {
+                QualitySettings.SetQualityLevel(index, false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+            if (qualityNames.Length > 0)
+                QualitySettings.SetQualityLevel(Mathf.Clamp(originalQuality, 0, qualityNames.Length - 1), false);
+
+            EditorUtility.SetDirty(rendererData);
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+            return pipeline;
+        }
 
         /// <summary>
         /// Stable Unity -executeMethod entry point for licensed Editor batch-mode validation.
@@ -230,6 +282,10 @@ namespace LivestockDynasty.UnityPrototype.Editor
 
             try
             {
+                var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+                if (pipeline == null || QualitySettings.renderPipeline != pipeline)
+                    throw new InvalidOperationException("Cattle prefab validation requires the configured URP asset on the active quality level.");
+
                 var lodGroup = prefab.GetComponent<LODGroup>();
                 if (lodGroup == null)
                     throw new InvalidOperationException("Saved cattle prefab has no LODGroup.");

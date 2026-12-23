@@ -439,3 +439,15 @@ assert "public async Task DeleteAsync" in save_slots
 assert "EnterExclusiveAsync(cancellationToken)" in save_slots
 assert "DeleteWaitsForActiveFarmMutations" in persistence_coordination_tests
 assert "ExpiredExclusiveLeaseCannotBeReusedForSnapshotOperations" in persistence_coordination_tests
+
+
+# Unity 6 URP rendering foundation.
+unity_manifest = json.loads((ROOT / "UnityProject" / "Packages" / "manifest.json").read_text(encoding="utf-8"))
+assert unity_manifest["dependencies"].get("com.unity.render-pipelines.universal") == "17.0.3"
+urp_builder = (ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs").read_text(encoding="utf-8")
+assert "EnsureUrpPipeline();" in urp_builder
+assert "UniversalRenderPipelineAsset.Create(rendererData)" in urp_builder
+assert "GraphicsSettings.defaultRenderPipeline = pipeline;" in urp_builder
+assert "QualitySettings.renderPipeline = pipeline;" in urp_builder
+assert "Setup URP Rendering" in urp_builder
+assert "requires the configured URP asset" in urp_builder
