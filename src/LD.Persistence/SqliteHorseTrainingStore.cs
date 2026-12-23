@@ -49,16 +49,24 @@ namespace LivestockDynasty.Persistence
         public Guid TrainingRecordId { get; }
         public SimulationTime SimulationAt { get; }
         public string TaskCode { get; }
+        public double StaffSkillLevel { get; }
+        public double EfficiencyMultiplier { get; }
+        public double BaseWorkUnitsPerHour { get; }
         public double WorkUnits { get; }
         public double HoursUsed { get; }
 
         internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
-            SimulationTime simulationAt, string taskCode, double workUnits, double hoursUsed)
+            SimulationTime simulationAt, string taskCode, double staffSkillLevel,
+            double efficiencyMultiplier, double baseWorkUnitsPerHour,
+            double workUnits, double hoursUsed)
         {
             AssignmentId = assignmentId;
             TrainingRecordId = trainingRecordId;
             SimulationAt = simulationAt;
             TaskCode = taskCode;
+            StaffSkillLevel = staffSkillLevel;
+            EfficiencyMultiplier = efficiencyMultiplier;
+            BaseWorkUnitsPerHour = baseWorkUnitsPerHour;
             WorkUnits = workUnits;
             HoursUsed = hoursUsed;
         }
@@ -106,6 +114,8 @@ namespace LivestockDynasty.Persistence
 
             double? workUnits = null;
             double? hoursUsed = null;
+            double? staffSkillLevel = null;
+            double? efficiencyMultiplier = null;
             if (staffAssignmentId.HasValue)
             {
                 if (!record.TrainerStaffId.HasValue)
@@ -113,36 +123,55 @@ namespace LivestockDynasty.Persistence
 
                 await using var assignmentCommand = connection.CreateCommand();
                 assignmentCommand.Transaction = (SqliteTransaction)transaction;
-                assignmentCommand.CommandText = @"SELECT a.staff_id, s.skill_level, a.assigned_hour
-                    FROM farm_staff_assignments a
-                    JOIN farm_staff_members s ON s.staff_id = a.staff_id
-                    WHERE a.assignment_id = $assignment
-                      AND a.farm_id = $farm
-                      AND a.task_code = 'horse_training'
-                      AND a.ended_hour IS NULL
-                      AND s.is_active = 1
-                      AND (a.species_code IS NULL OR a.species_code = 'horse')
-                      AND a.building_instance_id IS NULL";
+                assignmentCommand.CommandText = @"SELECT a.staff_id, a.assigned_hour, a.ended_hour,
+                    a.task_code, a.species_code, a.farm_id, a.building_instance_id
+                    FROM farm_staff_assignments a WHERE a.assignment_id = $assignment";
                 assignmentCommand.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
-                assignmentCommand.Parameters.AddWithValue("$farm", farmId.Trim());
 
                 string assignedStaffId;
-                int skillLevel;
                 long assignedHour;
+                long? assignmentEndedHour;
+                string taskCode;
+                string speciesCode;
+                string assignedFarmId;
+                string buildingInstanceId;
                 await using (var reader = await assignmentCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
                 {
                     if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                        throw new InvalidOperationException("An active horse-training assignment for this farm and species is required.");
+                        throw new InvalidOperationException("Horse-training staff assignment was not found.");
                     assignedStaffId = reader.GetString(0);
-                    skillLevel = reader.GetInt32(1);
-                    assignedHour = reader.GetInt64(2);
+                    assignedHour = reader.GetInt64(1);
+                    assignmentEndedHour = reader.IsDBNull(2) ? (long?)null : reader.GetInt64(2);
+                    taskCode = reader.GetString(3);
+                    speciesCode = reader.IsDBNull(4) ? null : reader.GetString(4);
+                    assignedFarmId = reader.GetString(5);
+                    buildingInstanceId = reader.IsDBNull(6) ? null : reader.GetString(6);
                 }
 
                 if (!Guid.TryParse(assignedStaffId, out var parsedStaffId) ||
-                    parsedStaffId != record.TrainerStaffId.Value)
-                    throw new InvalidOperationException("Training record trainer does not match the assigned staff member.");
-                if (record.StartedAt.TotalHours <= assignedHour)
-                    throw new InvalidOperationException("Training must start after the staff assignment begins.");
+                    parsedStaffId != record.TrainerStaffId.Value ||
+                    !string.Equals(assignedFarmId, farmId.Trim(), StringComparison.Ordinal) ||
+                    !string.Equals(taskCode, "horse_training", StringComparison.Ordinal) ||
+                    (speciesCode != null && !string.Equals(speciesCode, "horse", StringComparison.Ordinal)) ||
+                    buildingInstanceId != null)
+                    throw new InvalidOperationException("The selected assignment is not a matching unscoped horse-training assignment.");
+                if (assignedHour > record.StartedAt.TotalHours ||
+                    (assignmentEndedHour.HasValue && assignmentEndedHour.Value < record.EndedAt.TotalHours))
+                    throw new InvalidOperationException("The training session must fit inside the staff assignment period.");
+
+                await using var skillCommand = connection.CreateCommand();
+                skillCommand.Transaction = (SqliteTransaction)transaction;
+                skillCommand.CommandText = @"SELECT skill_level, is_active FROM farm_staff_history
+                    WHERE staff_id = $staff AND simulation_hour <= $endHour
+                    ORDER BY simulation_hour DESC LIMIT 1";
+                skillCommand.Parameters.AddWithValue("$staff", assignedStaffId);
+                skillCommand.Parameters.AddWithValue("$endHour", record.EndedAt.TotalHours);
+                await using (var reader = await skillCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false) || reader.GetInt32(1) != 1)
+                        throw new InvalidOperationException("The trainer must be active at the training session time.");
+                    staffSkillLevel = reader.GetDouble(0);
+                }
 
                 hoursUsed = record.DurationMinutes / 60d;
                 var availableHours = record.EndedAt.TotalHours - assignedHour;
@@ -173,8 +202,8 @@ namespace LivestockDynasty.Persistence
                 if (overlappingSessions > 0)
                     throw new InvalidOperationException("A trainer cannot be assigned to overlapping horse-training sessions.");
 
-                var efficiency = StaffWorkEstimate.EfficiencyFromSkill(skillLevel);
-                workUnits = hoursUsed.Value * staffBaseWorkUnitsPerHour.Value * efficiency;
+                efficiencyMultiplier = StaffWorkEstimate.EfficiencyFromSkill(staffSkillLevel.Value);
+                workUnits = hoursUsed.Value * staffBaseWorkUnitsPerHour.Value * efficiencyMultiplier.Value;
                 if (double.IsNaN(workUnits.Value) || double.IsInfinity(workUnits.Value) || workUnits.Value <= 0)
                     throw new InvalidOperationException("Calculated horse-training work units are invalid.");
             }
@@ -208,11 +237,16 @@ namespace LivestockDynasty.Persistence
                 await using var workCommand = connection.CreateCommand();
                 workCommand.Transaction = (SqliteTransaction)transaction;
                 workCommand.CommandText = @"INSERT INTO farm_staff_horse_training_work
-                    (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
-                    VALUES ($assignment, $record, $hour, 'horse_training', $workUnits, $hoursUsed)";
+                    (assignment_id, training_record_id, simulation_hour, task_code, staff_skill_level,
+                     efficiency_multiplier, base_work_units_per_hour, work_units, hours_used)
+                    VALUES ($assignment, $record, $hour, 'horse_training', $staffSkill,
+                            $efficiency, $baseRate, $workUnits, $hoursUsed)";
                 workCommand.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
                 workCommand.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
                 workCommand.Parameters.AddWithValue("$hour", record.EndedAt.TotalHours);
+                workCommand.Parameters.AddWithValue("$staffSkill", staffSkillLevel.Value);
+                workCommand.Parameters.AddWithValue("$efficiency", efficiencyMultiplier.Value);
+                workCommand.Parameters.AddWithValue("$baseRate", staffBaseWorkUnitsPerHour.Value);
                 workCommand.Parameters.AddWithValue("$workUnits", workUnits.Value);
                 workCommand.Parameters.AddWithValue("$hoursUsed", hoursUsed.Value);
                 await workCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -260,7 +294,8 @@ namespace LivestockDynasty.Persistence
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = @"SELECT assignment_id, training_record_id, simulation_hour,
-                task_code, work_units, hours_used
+                task_code, staff_skill_level, efficiency_multiplier, base_work_units_per_hour,
+                work_units, hours_used
                 FROM farm_staff_horse_training_work WHERE assignment_id = $assignment
                 ORDER BY simulation_hour, training_record_id";
             command.Parameters.AddWithValue("$assignment", assignmentId.ToString("D"));
@@ -270,7 +305,8 @@ namespace LivestockDynasty.Persistence
                 results.Add(new PersistedHorseTrainingStaffWork(
                     Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)),
                     new SimulationTime(reader.GetInt64(2)), reader.GetString(3),
-                    reader.GetDouble(4), reader.GetDouble(5)));
+                    reader.GetDouble(4), reader.GetDouble(5), reader.GetDouble(6),
+                    reader.GetDouble(7), reader.GetDouble(8)));
             }
             return results.AsReadOnly();
         }
