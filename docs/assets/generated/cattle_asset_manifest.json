@@ -24,27 +24,151 @@
   },
   "lods": {
     "LOD0": {
-      "triangle_count_imported": 24560,
+      "triangle_count_imported": 24480,
       "pivot": {
         "dimensions_m": [
-          1.9021157026290894,
-          2.5176185369491577,
-          2.491652488708496
+          0.7513597011566162,
+          2.5176186561584473,
+          1.4923091530799866
         ],
         "source_bounds_min": [
-          -0.9510578513145447,
+          -0.375698983669281,
           -1.4617524147033691,
-          -1.0
+          -0.0006566590745933354
+        ],
+        "source_bounds_max": [
+          0.3756607472896576,
+          1.0558661222457886,
+          1.491652488708496
         ],
         "root_offset_m": [
-          -0.0,
+          1.9118189811706543e-05,
           1.4617524147033691,
-          -0.24582624435424805
+          -0.7454979419708252
         ],
-        "ground_plane_y_after_offset": 0.0
+        "normalized_bounds_min": [
+          -0.3756798505783081,
+          0.0,
+          -0.7461546063423157
+        ],
+        "normalized_bounds_max": [
+          0.3756798505783081,
+          2.5176186561584473,
+          0.7461545467376709
+        ],
+        "evaluated_vertex_count": 17252,
+        "source_evaluated_vertex_count": 17252,
+        "mesh_transforms_before_normalization": [
+          {
+            "name": "dairy-cow",
+            "parent": "skeleton",
+            "vertex_count": 17252,
+            "location": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "dimensions": [
+              0.7513597011566162,
+              2.5176186561584473,
+              1.4923090934753418
+            ],
+            "material_names": [
+              "dairy-cow"
+            ],
+            "vertex_group_names": [
+              "hips",
+              "spine",
+              "spine1",
+              "chest",
+              "neck",
+              "neck1",
+              "head",
+              "ear_L",
+              "ear_R",
+              "jaw",
+              "shoulder_L",
+              "upperarm_L",
+              "forearm_L",
+              "front_cannon_L",
+              "front_hoof_L",
+              "shoulder_R",
+              "upperarm_R",
+              "forearm_R",
+              "front_cannon_R",
+              "front_hoof_R",
+              "tail",
+              "thigh_L",
+              "shin_L",
+              "hind_cannon_L",
+              "hind_hoof_L",
+              "thigh_R",
+              "shin_R",
+              "hind_cannon_R",
+              "hind_hoof_R"
+            ],
+            "modifiers": [
+              {
+                "name": "Armature",
+                "type": "ARMATURE"
+              }
+            ],
+            "hide_render": false,
+            "hide_viewport": false,
+            "display_type": "TEXTURED",
+            "matrix_world": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "ground_plane_y_after_offset": 0.0,
+        "center_x_after_offset": 0.0,
+        "center_z_after_offset": -2.9802322387695312e-08,
+        "pivot_validation_passed": true
       },
       "published_triangle_count": 24480,
-      "triangle_count_matches_published": false,
+      "triangle_count_matches_published": true,
+      "bounds_delta_from_lod0_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_match_lod0": true,
+      "excluded_helper_meshes": [
+        {
+          "name": "Icosphere",
+          "vertex_count": 42,
+          "reason": "unparented, unmaterialed, unskinned source helper mesh"
+        }
+      ],
       "armature_name": "skeleton",
       "bone_count": 29,
       "action_names": [
@@ -54,31 +178,155 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
-      "export_sha256": "b165320a9922d688a1b9d7c789577c5557a3569d95c2128634ceeae1469373ac",
+      "export_sha256": "012a589ef13c3c0a1daf95882556738dd6aaccd558d024f9e24dd7926d875219",
       "export_bytes": 3839692
     },
     "LOD1": {
-      "triangle_count_imported": 7160,
+      "triangle_count_imported": 7000,
       "pivot": {
         "dimensions_m": [
-          1.9021157026290894,
-          3.9235488176345825,
-          2.737273693084717
+          0.7531603574752808,
+          2.5186281204223633,
+          1.4928529858589172
         ],
         "source_bounds_min": [
-          -0.9510578513145447,
+          -0.3760307729244232,
           -1.4617964029312134,
-          -1.245826244354248
+          -0.0014055625069886446
+        ],
+        "source_bounds_max": [
+          0.37712955474853516,
+          1.0568315982818604,
+          1.4914474487304688
         ],
         "root_offset_m": [
-          -0.0,
+          -0.0005493909120559692,
           1.4617964029312134,
-          -0.12281060218811035
+          -0.7450209259986877
         ],
-        "ground_plane_y_after_offset": 0.0
+        "normalized_bounds_min": [
+          -0.3765801787376404,
+          0.0,
+          -0.7464264631271362
+        ],
+        "normalized_bounds_max": [
+          0.3765801787376404,
+          2.5186281204223633,
+          0.746426522731781
+        ],
+        "evaluated_vertex_count": 6219,
+        "source_evaluated_vertex_count": 6219,
+        "mesh_transforms_before_normalization": [
+          {
+            "name": "dairy-cow",
+            "parent": "skeleton",
+            "vertex_count": 6219,
+            "location": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "dimensions": [
+              0.7531603574752808,
+              2.5186281204223633,
+              1.492853045463562
+            ],
+            "material_names": [
+              "dairy-cow_lod1"
+            ],
+            "vertex_group_names": [
+              "hips",
+              "spine",
+              "spine1",
+              "chest",
+              "neck",
+              "neck1",
+              "head",
+              "ear_L",
+              "ear_R",
+              "jaw",
+              "shoulder_L",
+              "upperarm_L",
+              "forearm_L",
+              "front_cannon_L",
+              "front_hoof_L",
+              "shoulder_R",
+              "upperarm_R",
+              "forearm_R",
+              "front_cannon_R",
+              "front_hoof_R",
+              "tail",
+              "thigh_L",
+              "shin_L",
+              "hind_cannon_L",
+              "hind_hoof_L",
+              "thigh_R",
+              "shin_R",
+              "hind_cannon_R",
+              "hind_hoof_R"
+            ],
+            "modifiers": [
+              {
+                "name": "Armature",
+                "type": "ARMATURE"
+              }
+            ],
+            "hide_render": false,
+            "hide_viewport": false,
+            "display_type": "TEXTURED",
+            "matrix_world": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "ground_plane_y_after_offset": 0.0,
+        "center_x_after_offset": 0.0,
+        "center_z_after_offset": 2.9802322387695312e-08,
+        "pivot_validation_passed": true
       },
       "published_triangle_count": 7000,
-      "triangle_count_matches_published": false,
+      "triangle_count_matches_published": true,
+      "bounds_delta_from_lod0_m": [
+        0.0018006563186645508,
+        0.0010094642639160156,
+        0.0005438327789306641
+      ],
+      "bounds_match_lod0": true,
+      "excluded_helper_meshes": [
+        {
+          "name": "Icosphere",
+          "vertex_count": 42,
+          "reason": "unparented, unmaterialed, unskinned source helper mesh"
+        }
+      ],
       "armature_name": "skeleton",
       "bone_count": 29,
       "action_names": [
@@ -88,31 +336,155 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
-      "export_sha256": "e70532666c4ebaa7514e16b8e09dea12d7c594048fc24d29476c5b49515f6cbf",
+      "export_sha256": "bc792e981a7c7d9cbf1322320b6446df2704e2b476aacbd8d8b00477e33a8872",
       "export_bytes": 876460
     },
     "LOD2": {
-      "triangle_count_imported": 1140,
+      "triangle_count_imported": 900,
       "pivot": {
         "dimensions_m": [
-          1.9021157026290894,
-          3.923960566520691,
-          2.7389053106307983
+          0.7634432911872864,
+          2.5254435539245605,
+          1.4977679252624512
         ],
         "source_bounds_min": [
-          -0.9510578513145447,
+          -0.3846437335014343,
           -1.462164282798767,
-          -1.245826244354248
+          -0.004688864573836327
+        ],
+        "source_bounds_max": [
+          0.37879955768585205,
+          1.0632792711257935,
+          1.4930790662765503
         ],
         "root_offset_m": [
-          -0.0,
+          0.0029220879077911377,
           1.462164282798767,
-          -0.12362641096115112
+          -0.7441951036453247
         ],
-        "ground_plane_y_after_offset": 0.0
+        "normalized_bounds_min": [
+          -0.3817216455936432,
+          0.0,
+          -0.7488839626312256
+        ],
+        "normalized_bounds_max": [
+          0.3817216455936432,
+          2.5254435539245605,
+          0.7488839626312256
+        ],
+        "evaluated_vertex_count": 1292,
+        "source_evaluated_vertex_count": 1292,
+        "mesh_transforms_before_normalization": [
+          {
+            "name": "dairy-cow",
+            "parent": "skeleton",
+            "vertex_count": 1292,
+            "location": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "dimensions": [
+              0.7634432911872864,
+              2.5254435539245605,
+              1.4977679252624512
+            ],
+            "material_names": [
+              "dairy-cow_lod2"
+            ],
+            "vertex_group_names": [
+              "hips",
+              "spine",
+              "spine1",
+              "chest",
+              "neck",
+              "neck1",
+              "head",
+              "ear_L",
+              "ear_R",
+              "jaw",
+              "shoulder_L",
+              "upperarm_L",
+              "forearm_L",
+              "front_cannon_L",
+              "front_hoof_L",
+              "shoulder_R",
+              "upperarm_R",
+              "forearm_R",
+              "front_cannon_R",
+              "front_hoof_R",
+              "tail",
+              "thigh_L",
+              "shin_L",
+              "hind_cannon_L",
+              "hind_hoof_L",
+              "thigh_R",
+              "shin_R",
+              "hind_cannon_R",
+              "hind_hoof_R"
+            ],
+            "modifiers": [
+              {
+                "name": "Armature",
+                "type": "ARMATURE"
+              }
+            ],
+            "hide_render": false,
+            "hide_viewport": false,
+            "display_type": "TEXTURED",
+            "matrix_world": [
+              [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "ground_plane_y_after_offset": 0.0,
+        "center_x_after_offset": 0.0,
+        "center_z_after_offset": 0.0,
+        "pivot_validation_passed": true
       },
       "published_triangle_count": 900,
-      "triangle_count_matches_published": false,
+      "triangle_count_matches_published": true,
+      "bounds_delta_from_lod0_m": [
+        0.012083590030670166,
+        0.007824897766113281,
+        0.0054587721824646
+      ],
+      "bounds_match_lod0": true,
+      "excluded_helper_meshes": [
+        {
+          "name": "Icosphere",
+          "vertex_count": 42,
+          "reason": "unparented, unmaterialed, unskinned source helper mesh"
+        }
+      ],
       "armature_name": "skeleton",
       "bone_count": 29,
       "action_names": [
@@ -122,7 +494,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
-      "export_sha256": "09f279aa31ac8c0b0c5d9174e7b497f66febfc1dd82afc4e4019075f300583b2",
+      "export_sha256": "6ac997c8034d585d47270da64ef1dbd3a6d79066e2bbe9c8ccb7918f71098437",
       "export_bytes": 219436
     }
   },
@@ -166,6 +538,8 @@
   "validation": {
     "all_lods_have_matching_skeleton": true,
     "all_lods_centered_on_ground_origin": true,
+    "all_lods_match_lod0_bounds": true,
+    "all_lods_match_published_triangle_counts": true,
     "lod0_has_required_animation_actions": true,
     "unity_editor_import_verified": false,
     "visual_review_verified": false
