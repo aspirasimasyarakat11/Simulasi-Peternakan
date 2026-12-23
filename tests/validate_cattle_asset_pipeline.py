@@ -47,6 +47,8 @@ assert "metallic_texture_images" in source
 assert "roughness_texture_images" in source
 assert '"all_lods_have_principled_bsdf"' in source
 assert '"lod0_has_base_color_textures"' in source
+assert '"all_lods_have_base_color_textures"' in source
+assert '"lod0_has_normal_textures"' in source
 assert "vertex_group_names" in source
 assert "modifiers" in source
 assert "normalized_bounds_min" in source
@@ -74,6 +76,8 @@ assert "cattle-vertical-slice-blender-build" in workflow
 assert "all_lods_have_matching_skeleton" in workflow
 assert "all_lods_have_materials" in workflow
 assert "all_lods_have_principled_bsdf" in workflow
+assert "all_lods_have_base_color_textures" in workflow
+assert "lod0_has_normal_textures" in workflow
 assert "PBR materials:" in workflow
 assert "all_lods_centered_on_ground_origin" in workflow
 assert "values.get(\"pivot\", {})" in workflow
