@@ -151,6 +151,12 @@ namespace LivestockDynasty.Species
             Add(catalog, "cornish-cross", "chicken", "Cornish Cross", null,
                 new[] { "meat", "broiler" }, ChickenMeatTitle, ChickenMeatUri,
                 "University of Minnesota Extension", "Fast-growing commercial meat cross; not a true-breeding heritage breed.");
+            catalog.Register(new LivestockBreedDefinition("ross-308", "chicken", "Ross 308 / 308 FF",
+                null, new[] { "meat", "broiler", "commercial-broiler-line" },
+                "ROSS 308/308 FF BROILER: Performance Objectives (2022)",
+                "https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308-BroilerPerformanceObjectives2022-EN.pdf",
+                "Aviagen", BiologicalEvidenceGrade.IndustryReference,
+                "Commercial broiler genetic line with as-hatched daily performance objectives through day 56; published targets assume good management and recommended nutrient levels, and are not universal local-chicken expectations."));
             Add(catalog, "rhode-island-red", "chicken", "Rhode Island Red", null,
                 new[] { "dual-purpose", "egg", "meat" }, PoultryGeneticsTitle, PoultryGeneticsUri,
                 "Penn State Extension", "Extension identifies this breed as suitable for both meat and egg production.");
