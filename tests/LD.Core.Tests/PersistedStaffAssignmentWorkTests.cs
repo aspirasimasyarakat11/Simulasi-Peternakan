@@ -46,5 +46,47 @@ namespace LivestockDynasty.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 assignment.EstimateWork(10, 1, 10));
         }
+
+        [Fact]
+        public void DailyFeedingEstimateUsesAssignmentSkillAndWholeAnimalCapacity()
+        {
+            var assignment = new PersistedFarmStaffAssignment(
+                Guid.NewGuid(), Guid.NewGuid(), "farm-1", "Worker D", "stockperson",
+                50, null, "cattle", "feeding", 24, null);
+
+            var result = assignment.EstimateDailyFeedingWorkload(
+                1, "cattle", 12, 1, 24, 28, 2);
+
+            Assert.Equal(8, result.CompletedAnimalCount);
+            Assert.Equal(4, result.RemainingAnimalCount);
+            Assert.Equal(4, result.HoursUsed, 10);
+        }
+
+        [Fact]
+        public void DailyFeedingEstimateRespectsAssignmentEndAndSpeciesScope()
+        {
+            var assignment = new PersistedFarmStaffAssignment(
+                Guid.NewGuid(), Guid.NewGuid(), "farm-1", "Worker E", "stockperson",
+                100, null, "goat", "feeding", 24, 26);
+
+            var result = assignment.EstimateDailyFeedingWorkload(
+                1, "goat", 10, 1, 24, 32, 2);
+
+            Assert.Equal(2, result.CompletedAnimalCount);
+            Assert.Equal(0, result.HoursRemaining, 10);
+            Assert.Throws<InvalidOperationException>(() =>
+                assignment.EstimateDailyFeedingWorkload(1, "sheep", 10, 1, 24, 26, 2));
+        }
+
+        [Fact]
+        public void DailyFeedingEstimateRejectsNonFeedingAssignments()
+        {
+            var assignment = new PersistedFarmStaffAssignment(
+                Guid.NewGuid(), Guid.NewGuid(), "farm-1", "Worker F", "stockperson",
+                80, null, null, "cleaning", 24, null);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                assignment.EstimateDailyFeedingWorkload(1, "cattle", 2, 1, 24, 28, 2));
+        }
     }
 }
