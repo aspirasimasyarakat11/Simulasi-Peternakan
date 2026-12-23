@@ -10,6 +10,7 @@ import bpy
 import hashlib
 import json
 import os
+import struct
 import sys
 import urllib.request
 from pathlib import Path
@@ -71,9 +72,97 @@ def clear_scene():
                 datablocks.remove(datablock)
 
 
+
+def prepare_glb_for_ktx_import(path):
+    """Externalize GLB bufferView images so Blender's KTX decoder receives real .ktx2 files."""
+    gltf_path = path.with_suffix(".gltf")
+    bin_path = path.with_suffix(".bin")
+    if gltf_path.is_file() and bin_path.is_file():
+        return gltf_path
+
+    data = path.read_bytes()
+    if len(data) < 20:
+        raise RuntimeError("GLB is too small to contain a valid header: " + str(path))
+    magic, version, total_length = struct.unpack_from("<4sII", data, 0)
+    if magic != b"glTF" or version != 2 or total_length > len(data):
+        raise RuntimeError("Unsupported or invalid GLB header: " + str(path))
+
+    document = None
+    binary_chunk = None
+    offset = 12
+    while offset + 8 <= total_length:
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        chunk_start = offset + 8
+        chunk_end = chunk_start + chunk_length
+        if chunk_end > total_length:
+            raise RuntimeError("GLB chunk exceeds declared file length: " + str(path))
+        chunk = data[chunk_start:chunk_end]
+        if chunk_type == 0x4E4F534A:
+            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r\n\x00"))
+        elif chunk_type == 0x004E4942:
+            binary_chunk = chunk
+        offset = chunk_end
+
+    if document is None:
+        raise RuntimeError("GLB JSON chunk is missing: " + str(path))
+    if binary_chunk is None:
+        raise RuntimeError("GLB binary chunk is missing: " + str(path))
+
+    buffers = document.get("buffers", [])
+    if len(buffers) != 1:
+        raise RuntimeError("Expected one GLB binary buffer: " + str(path))
+    bin_path.write_bytes(binary_chunk)
+    buffers[0]["uri"] = bin_path.name
+
+    mime_extensions = {
+        "image/ktx2": ".ktx2",
+        "image/png": ".png",
+        "image/jpeg": ".jpg",
+        "image/webp": ".webp",
+    }
+    extracted = []
+    for index, image in enumerate(document.get("images", [])):
+        if "bufferView" not in image:
+            continue
+        mime_type = image.get("mimeType")
+        extension = mime_extensions.get(mime_type)
+        if extension is None:
+            raise RuntimeError("Unsupported embedded GLB image MIME type: " + str(mime_type))
+        view_index = int(image["bufferView"])
+        views = document.get("bufferViews", [])
+        if view_index < 0 or view_index >= len(views):
+            raise RuntimeError("GLB image references an invalid bufferView.")
+        view = views[view_index]
+        if int(view.get("buffer", 0)) != 0:
+            raise RuntimeError("Embedded image references a non-primary GLB buffer.")
+        start = int(view.get("byteOffset", 0))
+        length = int(view["byteLength"])
+        end = start + length
+        if start < 0 or length <= 0 or end > len(binary_chunk):
+            raise RuntimeError("GLB image bufferView range is invalid.")
+        image_path = path.parent / (path.stem + "_image_" + str(index) + extension)
+        image_bytes = binary_chunk[start:end]
+        image_path.write_bytes(image_bytes)
+        image["uri"] = image_path.name
+        image.pop("bufferView", None)
+        extracted.append({
+            "name": image.get("name", image_path.name),
+            "mime_type": mime_type,
+            "path": image_path.name,
+            "bytes": len(image_bytes),
+            "sha256": hashlib.sha256(image_bytes).hexdigest(),
+        })
+
+    gltf_path.write_text(json.dumps(document, separators=(",", ":")), encoding="utf-8")
+    print("Externalized", len(extracted), "embedded GLB images for", path.name,
+          json.dumps(extracted, sort_keys=True))
+    return gltf_path
+
+
 def import_glb(path):
     clear_scene()
-    bpy.ops.import_scene.gltf(filepath=str(path), import_ktx_texture=True, import_pack_images=True)
+    import_path = prepare_glb_for_ktx_import(path) if path.suffix.lower() == ".glb" else path
+    bpy.ops.import_scene.gltf(filepath=str(import_path), import_ktx_texture=True, import_pack_images=True)
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     excluded_helpers = []
     for mesh in list(meshes):
