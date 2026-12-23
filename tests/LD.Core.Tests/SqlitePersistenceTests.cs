@@ -467,6 +467,10 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(124d, persistedTraining[0].AverageHeartRateBpm.Value);
                 Assert.Equal("Evening flatwork", persistedTraining[0].Notes);
                 Assert.Single(await trainingStore.ReadByFarmAsync("farm-test"));
+                var restoredTrainingLedger = await trainingStore.LoadLedgerAsync(horse1.Id);
+                Assert.Single(restoredTrainingLedger.Records);
+                Assert.Equal(trainingRecord.RecordId, restoredTrainingLedger.Records[0].RecordId);
+                Assert.Equal(trainingRecord.DurationMinutes, restoredTrainingLedger.Records[0].DurationMinutes);
 
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     trainingStore.AppendAsync("farm-other", trainingRecord));
