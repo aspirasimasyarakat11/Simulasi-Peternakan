@@ -256,6 +256,26 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task<IReadOnlyList<PersistedAvianEgg>> ReadByFarmAsync(string farmId,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var eggs = new List<PersistedAvianEgg>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT egg_id, farm_id, clutch_id, dam_id, species_code,
+                laid_hour, sire_id, status_code, incubation_started_hour, due_hour,
+                last_candled_hour, last_embryo_viability, hatchling_id, outcome_reason,
+                last_event_hour, created_at_utc, updated_at_utc
+                FROM avian_eggs WHERE farm_id=$farm ORDER BY laid_hour, egg_id";
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                eggs.Add(ReadEgg(reader));
+            return eggs.AsReadOnly();
+        }
+
         public async Task<PersistedAvianEggClutch> ReadClutchAsync(Guid clutchId,
             CancellationToken cancellationToken = default)
         {

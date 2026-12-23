@@ -44,6 +44,22 @@ namespace LivestockDynasty.Persistence
             return animals.AsReadOnly();
         }
 
+        public async Task<AnimalLifecycleStatus> GetLifecycleStatusAsync(AnimalId animalId,
+            CancellationToken cancellationToken = default)
+        {
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT lifecycle_status FROM animals WHERE animal_id=$id";
+            command.Parameters.AddWithValue("$id", animalId.ToString());
+            var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (value == null || value == DBNull.Value)
+                throw new InvalidOperationException("Animal lifecycle status was not found.");
+            var status = (AnimalLifecycleStatus)Convert.ToInt32(value);
+            if (!Enum.IsDefined(typeof(AnimalLifecycleStatus), status))
+                throw new InvalidOperationException("Database contains an unknown animal lifecycle status.");
+            return status;
+        }
+
         public async Task AddAsync(AnimalIdentity animal, CancellationToken cancellationToken = default)
         {
             if (animal == null) throw new ArgumentNullException(nameof(animal));
