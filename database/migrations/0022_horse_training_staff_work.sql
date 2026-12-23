@@ -1,0 +1,54 @@
+-- Livestock Dynasty / SQLite schema migration 0022
+-- Staff work attributable to completed horse-training sessions.
+CREATE TABLE IF NOT EXISTS farm_staff_horse_training_work (
+    assignment_id TEXT NOT NULL,
+    training_record_id TEXT NOT NULL UNIQUE,
+    simulation_hour INTEGER NOT NULL CHECK (simulation_hour >= 0),
+    task_code TEXT NOT NULL CHECK (task_code = 'horse_training'),
+    work_units REAL NOT NULL CHECK (work_units > 0),
+    hours_used REAL NOT NULL CHECK (hours_used > 0),
+    PRIMARY KEY (assignment_id, training_record_id),
+    FOREIGN KEY (assignment_id) REFERENCES farm_staff_assignments(assignment_id) ON DELETE RESTRICT,
+    FOREIGN KEY (training_record_id) REFERENCES horse_training_sessions(record_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_staff_horse_training_work_assignment
+    ON farm_staff_horse_training_work(assignment_id, simulation_hour);
+
+CREATE TRIGGER IF NOT EXISTS trg_staff_horse_training_work_validate_insert
+BEFORE INSERT ON farm_staff_horse_training_work
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1
+        FROM farm_staff_assignments a
+        JOIN horse_training_sessions t ON t.record_id = NEW.training_record_id
+        WHERE a.assignment_id = NEW.assignment_id
+          AND a.task_code = 'horse_training'
+          AND a.ended_hour IS NULL
+          AND (a.species_code IS NULL OR a.species_code = 'horse')
+          AND a.farm_id = t.farm_id
+          AND a.staff_id = t.trainer_staff_id
+          AND t.started_hour > a.assigned_hour
+          AND t.ended_hour = NEW.simulation_hour
+    ) THEN RAISE(ABORT, 'horse training work must match an active horse-training assignment and its trainer') END;
+
+    SELECT CASE WHEN (
+        COALESCE((SELECT SUM(hours_used) FROM farm_staff_horse_training_work
+                  WHERE assignment_id = NEW.assignment_id), 0) + NEW.hours_used
+        ) > (
+            NEW.simulation_hour - (SELECT assigned_hour FROM farm_staff_assignments
+                                   WHERE assignment_id = NEW.assignment_id) + 0.0000001
+        ) THEN RAISE(ABORT, 'horse training work exceeds elapsed assignment capacity') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_staff_horse_training_work_immutable_update
+BEFORE UPDATE ON farm_staff_horse_training_work
+BEGIN
+    SELECT RAISE(ABORT, 'horse training staff work is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_staff_horse_training_work_immutable_delete
+BEFORE DELETE ON farm_staff_horse_training_work
+BEGIN
+    SELECT RAISE(ABORT, 'horse training staff work is append-only');
+END;
