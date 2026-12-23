@@ -24,7 +24,8 @@ assert all("tevy.dev/models/dairy-cow/v2/" in url
 assert "all three LODs have matching armature bone names" in readme
 assert "No Blender execution" in readme
 assert "all_lods_have_matching_skeleton" in source
-assert "all_lods_have_matching_action_sets" in source
+assert "lod0_has_required_animation_actions" in source
+assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
 assert "sha256" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
