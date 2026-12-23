@@ -310,7 +310,7 @@ namespace LivestockDynasty.Species
                 "https://download.garuda.kemdikbud.go.id/article.php?article=1193067&title=Reciprocal+crosses+between+Alabio+and+Mojosari+ducks++early+egg+production&val=7168",
                 "Prasetyo & Susanti, Balai Penelitian Ternak; Jurnal Ilmu Ternak dan Veteriner 5(4), 2000",
                 BiologicalEvidenceGrade.PeerReviewed,
-                "Research genotype AM: Alabio sire × Mojosari dam. A directional experimental cross, not a claim of a standardized registered breed."));
+                "Research genotype AM: Alabio sire × Mojosari dam. Experimental directional cross: Alabio sire × Mojosari dam; not a claim of a standardized registered breed."));
             catalog.Register(new LivestockBreedDefinition("mojosari-alabio-ma", "duck",
                 "Mojosari × Alabio (MA cross)", "Indonesia",
                 new[] { "egg", "crossbred-line", "local-genetic-resource" },
@@ -318,7 +318,7 @@ namespace LivestockDynasty.Species
                 "https://download.garuda.kemdikbud.go.id/article.php?article=1193067&title=Reciprocal+crosses+between+Alabio+and+Mojosari+ducks++early+egg+production&val=7168",
                 "Prasetyo & Susanti, Balai Penelitian Ternak; Jurnal Ilmu Ternak dan Veteriner 5(4), 2000",
                 BiologicalEvidenceGrade.PeerReviewed,
-                "Research genotype MA: Mojosari sire × Alabio dam. A directional experimental cross, not a claim of a standardized registered breed."));
+                "Research genotype MA: Mojosari sire × Alabio dam. Experimental directional cross: Mojosari sire × Alabio dam; not a claim of a standardized registered breed."));
 
             Add(catalog, "thoroughbred", "horse", "Thoroughbred", null,
                 new[] { "racing", "flat-racing", "jumping" }, HorseTitle, HorseUri,
