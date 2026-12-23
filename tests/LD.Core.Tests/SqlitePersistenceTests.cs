@@ -1035,6 +1035,7 @@ namespace LivestockDynasty.Tests
                 var restoredEggProduction = await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(hen.Id);
                 Assert.Single(restoredEggProduction);
+                Assert.Equal(layingClutch.ClutchId.ToString("N"), restoredEggProduction[0].LotId);
                 var restoredEggLot = await new SqliteProductionInventoryStore(restoredDatabase)
                     .GetLotAsync("farm-test", layingClutch.ClutchId.ToString("N"));
                 Assert.Equal(1, restoredEggLot.QuantityAvailable);
