@@ -39,6 +39,22 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RehydratedObservationPreservesItsOriginalProvenanceId()
+        {
+            var animalId = AnimalId.NewId();
+            var observationId = Guid.NewGuid();
+            var observation = new HealthObservation(observationId, animalId,
+                new SimulationTime(42), "reduced_appetite_observed", 2,
+                "Persisted operator note", "farm_operator");
+
+            Assert.Equal(observationId, observation.ObservationId);
+            Assert.Equal(animalId, observation.AnimalId);
+            Assert.Equal(42, observation.ObservedAt.TotalHours);
+            Assert.Throws<ArgumentException>(() => new HealthObservation(Guid.Empty,
+                animalId, new SimulationTime(42), "reduced_appetite_observed", 2));
+        }
+
+        [Fact]
         public void ObservationSeverityMustBeWithinScale()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
