@@ -3,6 +3,14 @@ using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
 {
+    public enum AnimalPresentationActivity
+    {
+        Idle = 0,
+        Graze = 1,
+        Walk = 2,
+        Trot = 3
+    }
+
     /// <summary>
     /// Presentation actor for a temporary visual blockout, linked to a permanent
     /// database AnimalId once the Unity farm database has initialized. Biology is stored separately.
@@ -10,6 +18,8 @@ namespace LivestockDynasty.UnityPrototype
     public sealed class PrototypeAnimalActor : MonoBehaviour
     {
         private GameObject _selectionMarker;
+        private Animator _presentationAnimator;
+        private static readonly int ActivityParameter = Animator.StringToHash("Activity");
 
         public string Species { get; private set; }
         public string PrototypeId { get; private set; }
@@ -25,6 +35,7 @@ namespace LivestockDynasty.UnityPrototype
             PrototypeId = prototypeId;
             InitialSex = initialSex;
             BirthTimeKnown = birthTimeKnown;
+            _presentationAnimator = GetComponentInChildren<Animator>(true);
 
             _selectionMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _selectionMarker.name = "Selection marker";
@@ -55,6 +66,14 @@ namespace LivestockDynasty.UnityPrototype
         {
             if (_selectionMarker != null)
                 _selectionMarker.SetActive(selected);
+        }
+
+        /// <summary>Sets an authored presentation state. Simulation state remains owned by the domain.</summary>
+        public void SetPresentationActivity(AnimalPresentationActivity activity)
+        {
+            if (_presentationAnimator == null || _presentationAnimator.runtimeAnimatorController == null)
+                return;
+            _presentationAnimator.SetInteger(ActivityParameter, (int)activity);
         }
 
         public void MarkForCare()
