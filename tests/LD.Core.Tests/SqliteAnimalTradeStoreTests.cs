@@ -21,7 +21,7 @@ namespace LivestockDynasty.Tests
                 var finance = new SqliteFarmFinanceStore(database);
                 await OpenLedgerAsync(finance, "farm-seller", 1000m);
                 await OpenLedgerAsync(finance, "farm-buyer", 5000m);
-                AnimalId animalId = await SeedAnimalAsync(database, "farm-seller");
+                AnimalId animalId = await SeedAnimalAsync(database, path, "farm-seller");
                 var trades = new SqliteAnimalTradeStore(database);
 
                 var result = await trades.PurchaseAsync(animalId, "farm-seller", "farm-buyer",
@@ -150,10 +150,10 @@ namespace LivestockDynasty.Tests
             await finance.AppendAsync(farmId, ledger.Transactions[0]);
         }
 
-        private static async Task<AnimalId> SeedAnimalAsync(SqliteDatabase database, string farmId)
+        private static async Task<AnimalId> SeedAnimalAsync(SqliteDatabase database, string path, string farmId)
         {
             AnimalId id = AnimalId.NewId();
-            await using var connection = new SqliteConnection("Data Source=" + GetConnectionString(database) + ";Foreign Keys=True");
+            await using var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True");
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = @"INSERT INTO breeds (breed_id, species_code, display_name)
@@ -168,10 +168,5 @@ namespace LivestockDynasty.Tests
             return id;
         }
 
-        private static string GetConnectionString(SqliteDatabase database)
-        {
-            // Test database is a file-backed SQLite database; the helper uses the same path.
-            return database.ConnectionStringForTests;
-        }
     }
 }
