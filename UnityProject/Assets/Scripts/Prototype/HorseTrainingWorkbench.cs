@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
 using LivestockDynasty.Persistence;
+using LivestockDynasty.Species;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
@@ -31,6 +32,9 @@ namespace LivestockDynasty.UnityPrototype
             new List<PersistedFarmStaffAssignment>();
         private readonly List<PersistedHorseTrainingSessionRecord> _recentRecords =
             new List<PersistedHorseTrainingSessionRecord>();
+        private readonly List<PersistedHorseTrainingSessionRecord> _allTrainingRecords =
+            new List<PersistedHorseTrainingSessionRecord>();
+        private HorseTrainingWorkloadTrend _workloadTrend;
         private readonly List<PersistedHorseTrainingRecoveryObservation> _recentRecoveryObservations =
             new List<PersistedHorseTrainingRecoveryObservation>();
 
@@ -80,7 +84,9 @@ namespace LivestockDynasty.UnityPrototype
 
         public void SetSimulationTime(SimulationTime currentTime)
         {
+            if (_currentTime.TotalHours == currentTime.TotalHours) return;
             _currentTime = currentTime;
+            RecalculateWorkloadTrend();
         }
 
         public void Toggle()
@@ -123,15 +129,19 @@ namespace LivestockDynasty.UnityPrototype
         {
             var selected = _selection == null ? null : _selection.SelectedAnimal;
             _recentRecords.Clear();
+            _allTrainingRecords.Clear();
             _recentRecoveryObservations.Clear();
+            _workloadTrend = null;
             if (selected == null || selected.Species != "horse" ||
                 !AnimalId.TryParse(selected.PersistentAnimalId, out var horseId))
                 return;
 
             _selectedAnimalId = selected.PersistentAnimalId;
-            _recentRecords.AddRange((await _trainingStore.ReadByHorseAsync(horseId))
+            _allTrainingRecords.AddRange(await _trainingStore.ReadByHorseAsync(horseId));
+            _recentRecords.AddRange(_allTrainingRecords
                 .OrderByDescending(item => item.StartedAt.TotalHours)
                 .Take(5));
+            RecalculateWorkloadTrend();
             _recoverySessionIndex = Math.Max(0, Math.Min(_recoverySessionIndex, Math.Max(0, _recentRecords.Count - 1)));
             _recentRecoveryObservations.AddRange((await _recoveryStore.ReadByHorseAsync(horseId)).Take(12));
         }
@@ -232,6 +242,33 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label(record.StartedAt.TotalHours + "–" + record.EndedAt.TotalHours +
                     "  |  " + record.Discipline + " / " + record.Intensity +
                     "  |  " + record.DurationMinutes.ToString("0", CultureInfo.InvariantCulture) + " min");
+
+            if (_workloadTrend != null)
+            {
+                var currentLoad = _workloadTrend.CurrentPeriod;
+                GUILayout.Space(6);
+                GUILayout.Label("TRAINING VOLUME  |  LAST 7 IN-GAME DAYS");
+                GUILayout.Label(currentLoad.SessionCount + " sessions  |  " +
+                    currentLoad.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min  |  " +
+                    currentLoad.TotalDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) + " km");
+                GUILayout.Label("Light " + currentLoad.LightMinutes.ToString("0", CultureInfo.InvariantCulture) +
+                    "m  /  Moderate " + currentLoad.ModerateMinutes.ToString("0", CultureInfo.InvariantCulture) +
+                    "m  /  Heavy " + currentLoad.HeavyMinutes.ToString("0", CultureInfo.InvariantCulture) + "m");
+                if (_workloadTrend.HasFullPreviousPeriod)
+                {
+                    if (_workloadTrend.TotalMinutesChangePercent.HasValue)
+                        GUILayout.Label("vs previous 7 days: " +
+                            _workloadTrend.TotalMinutesChange.Value.ToString("+0;-0;0", CultureInfo.InvariantCulture) +
+                            " min (" + _workloadTrend.TotalMinutesChangePercent.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%)");
+                    else
+                        GUILayout.Label("Previous 7-day window has no recorded work; percentage change is not calculated.");
+                }
+                else
+                {
+                    GUILayout.Label("A complete previous 7-day window is not available yet.");
+                }
+                GUILayout.Label("Descriptive workload only — not a fitness score, injury-risk estimate, or training prescription.");
+            }
 
             GUILayout.Space(8);
             GUILayout.Label("POST-SESSION RECOVERY OBSERVATIONS");
