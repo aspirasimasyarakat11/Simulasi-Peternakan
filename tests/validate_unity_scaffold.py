@@ -93,7 +93,7 @@ assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
 assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "Feed inventory and transaction history start fresh" in bootstrap
+assert "feed inventory and transaction history remain separate" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
 
