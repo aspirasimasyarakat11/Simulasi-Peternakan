@@ -534,12 +534,12 @@ def main():
         (assignment_id, training_record_id, simulation_hour, task_code, staff_skill_level,
          efficiency_multiplier, base_work_units_per_hour, work_units, hours_used)
         VALUES ('horse-training-assignment', 'training-staff-1', 84, 'horse_training',
-                80, 1.15, 60, 69, 1)""")
-    assert connection.execute("SELECT staff_skill_level, efficiency_multiplier, base_work_units_per_hour, work_units, hours_used FROM horse_training_staff_work WHERE training_record_id='training-staff-1'").fetchone() == (80.0, 1.15, 60.0, 69.0, 1.0)
+                55, 1.025, 60, 61.5, 1)""")
+    assert connection.execute("SELECT staff_skill_level, efficiency_multiplier, base_work_units_per_hour, work_units, hours_used FROM horse_training_staff_work WHERE training_record_id='training-staff-1'").fetchone() == (55.0, 1.025, 60.0, 61.5, 1.0)
     expect_integrity_error(connection, """INSERT INTO horse_training_staff_work
         (assignment_id, training_record_id, simulation_hour, task_code, staff_skill_level,
          efficiency_multiplier, base_work_units_per_hour, work_units, hours_used)
-        VALUES ('assignment-1', 'training-staff-1', 84, 'horse_training', 80, 1.15, 60, 69, 1)""")
+        VALUES ('assignment-1', 'training-staff-1', 84, 'horse_training', 55, 1.025, 60, 61.5, 1)""")
     connection.execute("""INSERT INTO horse_training_sessions
         (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
          duration_minutes, trainer_staff_id, recorded_at_utc)
