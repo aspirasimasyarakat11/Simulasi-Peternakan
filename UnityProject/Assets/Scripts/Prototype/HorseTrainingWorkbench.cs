@@ -146,6 +146,32 @@ namespace LivestockDynasty.UnityPrototype
             _recentRecoveryObservations.AddRange((await _recoveryStore.ReadByHorseAsync(horseId)).Take(12));
         }
 
+        private void RecalculateWorkloadTrend()
+        {
+            if (_allTrainingRecords.Count == 0)
+            {
+                _workloadTrend = null;
+                return;
+            }
+
+            var selected = _selection == null ? null : _selection.SelectedAnimal;
+            if (selected == null || !AnimalId.TryParse(selected.PersistentAnimalId, out var horseId))
+            {
+                _workloadTrend = null;
+                return;
+            }
+
+            var ledger = new HorseTrainingLedger(horseId);
+            foreach (var item in _allTrainingRecords)
+            {
+                ledger.Append(HorseTrainingSessionRecord.Rehydrate(item.RecordId, item.HorseId,
+                    item.StartedAt, item.EndedAt, item.Discipline, item.Intensity,
+                    item.DistanceKm, item.AverageHeartRateBpm, item.TrainerStaffId, item.Notes));
+            }
+            _workloadTrend = new HorseTrainingWorkloadTrendAssessmentEngine()
+                .Compare(ledger, _currentTime);
+        }
+
         private void Update()
         {
             var selected = _selection == null ? null : _selection.SelectedAnimal;
