@@ -126,6 +126,13 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<SqliteException>(() =>
                     store.AppendAsync(farm, duplicate, cattleProfile));
 
+                var mismatchedProfile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
+                    3000, 2400, 284 * 24, 45 * 24, 1, 1);
+                var mismatchedCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
+                    ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    store.AppendAsync(farm, mismatchedCycle, mismatchedProfile));
+
                 var birdProfile = new ReproductionProfile("chicken", ReproductiveCycleType.Gestation,
                     0, 0, 21 * 24, 0, 1, 1);
                 var birdCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "chicken",
