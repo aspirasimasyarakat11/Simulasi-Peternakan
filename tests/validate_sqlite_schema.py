@@ -591,9 +591,37 @@ def main():
     expect_integrity_error(connection, "DELETE FROM horse_training_recovery_observations WHERE observation_id='recovery-1'")
 
     connection.executescript((ROOT / "database" / "migrations" / "0026_avian_egg_clutch_lifecycle.sql").read_text(encoding="utf-8"))
+    connection.executescript((ROOT / "database" / "migrations" / "0027_avian_laying_schedule_history.sql").read_text(encoding="utf-8"))
     connection.execute("""INSERT INTO avian_egg_clutches
         (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
         VALUES ('clutch-1', 'farm-1', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO avian_laying_schedules
+        (farm_id, dam_id, species_code, next_lay_hour, eggs_laid, attempts_skipped,
+         created_at_utc, updated_at_utc)
+        VALUES ('farm-1', 'chicken-parent', 'chicken', 600, 0, 0,
+                '2026-12-23T00:00:00Z', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO avian_eggs
+        (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
+         last_event_hour, created_at_utc, updated_at_utc)
+        VALUES ('egg-laying-schedule', 'farm-1', 'clutch-1', 'chicken-parent',
+                'chicken', 600, 0, 600, '2026-12-23T00:00:00Z', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO avian_laying_attempts
+        (attempt_id, farm_id, dam_id, species_code, scheduled_hour, interval_hours,
+         laid, egg_id, recorded_at_utc)
+        VALUES ('lay-attempt-1', 'farm-1', 'chicken-parent', 'chicken', 600, 24,
+                1, 'egg-laying-schedule', '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE avian_laying_schedules SET next_lay_hour=624,
+        last_attempt_hour=600, eggs_laid=1, updated_at_utc='2026-12-23T00:00:00Z'
+        WHERE farm_id='farm-1' AND dam_id='chicken-parent'""")
+    assert connection.execute("SELECT next_lay_hour, eggs_laid FROM avian_laying_schedules WHERE dam_id='chicken-parent'").fetchone() == (624, 1)
+    expect_integrity_error(connection, """INSERT INTO avian_laying_attempts
+        (attempt_id, farm_id, dam_id, species_code, scheduled_hour, interval_hours,
+         laid, egg_id, recorded_at_utc)
+        VALUES ('lay-attempt-out-of-order', 'farm-1', 'chicken-parent', 'chicken',
+                700, 24, 0, NULL, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, "UPDATE avian_laying_attempts SET laid=0 WHERE attempt_id='lay-attempt-1'")
+    expect_integrity_error(connection, "DELETE FROM avian_laying_attempts WHERE attempt_id='lay-attempt-1'")
+    expect_integrity_error(connection, "DELETE FROM avian_laying_schedules WHERE dam_id='chicken-parent'")
     connection.execute("""INSERT INTO avian_eggs
         (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
          last_event_hour, created_at_utc, updated_at_utc)
@@ -637,7 +665,7 @@ def main():
     expect_integrity_error(connection, "DELETE FROM avian_egg_clutches WHERE clutch_id='clutch-1'")
 
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, and immutable avian egg clutch lifecycle events.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history.")
     connection.close()
 
 if __name__ == "__main__":

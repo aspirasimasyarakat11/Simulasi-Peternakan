@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) >= 26
+assert len(source_migrations) >= 27
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -106,7 +106,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length < 26" in database_bootstrap
+assert "migrationFiles.Length < 27" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
@@ -189,6 +189,8 @@ assert "0023_horse_training_staff_skill_audit.sql" in [path.name for path in sou
 assert "0024_horse_training_staff_capacity.sql" in [path.name for path in source_migrations]
 assert "0025_horse_training_recovery_observations.sql" in [path.name for path in source_migrations]
 assert "0026_avian_egg_clutch_lifecycle.sql" in [path.name for path in source_migrations]
+assert "0027_avian_laying_schedule_history.sql" in [path.name for path in source_migrations]
+assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").exists()
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, and player workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
