@@ -810,8 +810,11 @@ namespace LivestockDynasty.Tests
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
                     .ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
-                Assert.Single(restoredHorseTrainingWork);
+                Assert.Equal(2, restoredHorseTrainingWork.Count);
                 Assert.Equal(staffLinkedTraining.RecordId, restoredHorseTrainingWork[0].TrainingRecordId);
+                Assert.Equal(laterStaffTraining.RecordId, restoredHorseTrainingWork[1].TrainingRecordId);
+                Assert.Equal(80d, restoredHorseTrainingWork[0].StaffSkillLevel.Value);
+                Assert.Equal(90d, restoredHorseTrainingWork[1].StaffSkillLevel.Value);
                 Assert.Equal(2, (await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadHistoryAsync(caretakerAssignmentId)).Count);
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
