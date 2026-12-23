@@ -154,6 +154,41 @@
         "center_z_after_offset": -2.9802322387695312e-08,
         "pivot_validation_passed": true
       },
+      "material_diagnostics": {
+        "material_count": 1,
+        "all_have_principled_bsdf": true,
+        "base_color_texture_count": 1,
+        "normal_texture_count": 1,
+        "metallic_texture_count": 1,
+        "roughness_texture_count": 1,
+        "materials": [
+          {
+            "name": "dairy-cow",
+            "uses_nodes": true,
+            "principled_bsdf": true,
+            "base_color_texture_images": [
+              "dairy-cow_color"
+            ],
+            "normal_texture_images": [
+              "dairy-cow_normal0"
+            ],
+            "metallic_texture_images": [
+              "dairy-cow_rough0"
+            ],
+            "roughness_texture_images": [
+              "dairy-cow_rough0"
+            ],
+            "base_color_factor": [
+              0.800000011920929,
+              0.800000011920929,
+              0.800000011920929,
+              1.0
+            ],
+            "metallic_factor": 0.0,
+            "roughness_factor": 0.5
+          }
+        ]
+      },
       "published_triangle_count": 24480,
       "triangle_count_matches_published": true,
       "bounds_delta_from_lod0_m": [
@@ -178,7 +213,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
-      "export_sha256": "d7ab539705dd7f38f5711f8a9bdf32eedc5715281817323288f110df9da1906b",
+      "export_sha256": "6bcf636118cc7cde57896fe7897457b25bb40f8c1c4f63bbb980722e7f5e0932",
       "export_bytes": 3839692
     },
     "LOD1": {
@@ -312,6 +347,41 @@
         "center_z_after_offset": 2.9802322387695312e-08,
         "pivot_validation_passed": true
       },
+      "material_diagnostics": {
+        "material_count": 1,
+        "all_have_principled_bsdf": true,
+        "base_color_texture_count": 1,
+        "normal_texture_count": 1,
+        "metallic_texture_count": 1,
+        "roughness_texture_count": 1,
+        "materials": [
+          {
+            "name": "dairy-cow_lod1",
+            "uses_nodes": true,
+            "principled_bsdf": true,
+            "base_color_texture_images": [
+              "dairy-cow_color1"
+            ],
+            "normal_texture_images": [
+              "dairy-cow_normal1"
+            ],
+            "metallic_texture_images": [
+              "dairy-cow_rough1"
+            ],
+            "roughness_texture_images": [
+              "dairy-cow_rough1"
+            ],
+            "base_color_factor": [
+              0.800000011920929,
+              0.800000011920929,
+              0.800000011920929,
+              1.0
+            ],
+            "metallic_factor": 0.0,
+            "roughness_factor": 0.5
+          }
+        ]
+      },
       "published_triangle_count": 7000,
       "triangle_count_matches_published": true,
       "bounds_delta_from_lod0_m": [
@@ -336,7 +406,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
-      "export_sha256": "24cf928598ef7d0c074e126f83ebf873b198a01d1acacd3d30ddd9f3277ba89e",
+      "export_sha256": "87620feb54c560d8536b5bd2410eaa44fa61a8b195017bc66945d3dad4e9ebd6",
       "export_bytes": 876460
     },
     "LOD2": {
@@ -470,6 +540,39 @@
         "center_z_after_offset": 0.0,
         "pivot_validation_passed": true
       },
+      "material_diagnostics": {
+        "material_count": 1,
+        "all_have_principled_bsdf": true,
+        "base_color_texture_count": 1,
+        "normal_texture_count": 0,
+        "metallic_texture_count": 1,
+        "roughness_texture_count": 1,
+        "materials": [
+          {
+            "name": "dairy-cow_lod2",
+            "uses_nodes": true,
+            "principled_bsdf": true,
+            "base_color_texture_images": [
+              "dairy-cow_color2"
+            ],
+            "normal_texture_images": [],
+            "metallic_texture_images": [
+              "dairy-cow_rough2"
+            ],
+            "roughness_texture_images": [
+              "dairy-cow_rough2"
+            ],
+            "base_color_factor": [
+              0.800000011920929,
+              0.800000011920929,
+              0.800000011920929,
+              1.0
+            ],
+            "metallic_factor": 0.0,
+            "roughness_factor": 0.5
+          }
+        ]
+      },
       "published_triangle_count": 900,
       "triangle_count_matches_published": true,
       "bounds_delta_from_lod0_m": [
@@ -494,7 +597,7 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
-      "export_sha256": "c28fe531e1a606e5c3614dc1d290d08b0e664cd264644cbb762ce141cf77e8a3",
+      "export_sha256": "1577f0f85b3ff23e037e37857d9dad01fb1dfa3180553d06b629b81af958137d",
       "export_bytes": 219436
     }
   },
@@ -537,6 +640,11 @@
   ],
   "validation": {
     "all_lods_have_matching_skeleton": true,
+    "all_lods_have_materials": true,
+    "all_lods_have_principled_bsdf": true,
+    "all_lods_have_base_color_textures": true,
+    "lod0_has_base_color_textures": true,
+    "lod0_has_normal_textures": true,
     "all_lods_centered_on_ground_origin": true,
     "all_lods_match_lod0_bounds": true,
     "all_lods_match_published_triangle_counts": true,
