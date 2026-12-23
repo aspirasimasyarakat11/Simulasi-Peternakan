@@ -35,13 +35,13 @@ namespace LivestockDynasty.Tests
             Assert.True(trend.HasFullPreviousPeriod);
             Assert.Equal(168, trend.PeriodHours);
             Assert.Equal(2, trend.CurrentPeriod.SessionCount);
-            Assert.Equal(120, trend.CurrentPeriod.TotalMinutes);
-            Assert.Equal(60, trend.CurrentPeriod.LightMinutes);
-            Assert.Equal(60, trend.CurrentPeriod.HeavyMinutes);
-            Assert.Equal(150, trend.CurrentPeriod.DurationWeightedAverageHeartRateBpm.Value);
+            Assert.Equal(120d, trend.CurrentPeriod.TotalMinutes);
+            Assert.Equal(60d, trend.CurrentPeriod.LightMinutes);
+            Assert.Equal(60d, trend.CurrentPeriod.HeavyMinutes);
+            Assert.Equal(150d, trend.CurrentPeriod.DurationWeightedAverageHeartRateBpm.Value);
             Assert.Equal(2, trend.PreviousPeriod.SessionCount);
-            Assert.Equal(180, trend.PreviousPeriod.TotalMinutes);
-            Assert.Equal(-60, trend.TotalMinutesChange.Value);
+            Assert.Equal(180d, trend.PreviousPeriod.TotalMinutes);
+            Assert.Equal(-60d, trend.TotalMinutesChange.Value);
             Assert.InRange(trend.TotalMinutesChangePercent.Value, -33.334, -33.333);
         }
 
@@ -59,7 +59,7 @@ namespace LivestockDynasty.Tests
 
             Assert.False(trend.HasFullCurrentPeriod);
             Assert.False(trend.HasFullPreviousPeriod);
-            Assert.Equal(60, trend.CurrentPeriod.TotalMinutes);
+            Assert.Equal(60d, trend.CurrentPeriod.TotalMinutes);
             Assert.Equal(0, trend.PreviousPeriod.SessionCount);
             Assert.Null(trend.TotalMinutesChange);
             Assert.Null(trend.TotalMinutesChangePercent);
@@ -79,7 +79,7 @@ namespace LivestockDynasty.Tests
 
             Assert.True(trend.HasFullCurrentPeriod);
             Assert.True(trend.HasFullPreviousPeriod);
-            Assert.Equal(60, trend.TotalMinutesChange.Value);
+            Assert.Equal(60d, trend.TotalMinutesChange.Value);
             Assert.Null(trend.TotalMinutesChangePercent);
         }
 
