@@ -590,16 +590,6 @@ namespace LivestockDynasty.UnityPrototype
             _farmIoInProgress = true;
             bool wasPaused = _paused;
             _paused = true;
-            if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
-            if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
-            if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
-            if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
-            if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
-            if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
-            if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
-            if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
-            if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
-            if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
             try
             {
                 // Verify that the scene sidecar belongs to the exact SQLite slot
@@ -619,6 +609,16 @@ namespace LivestockDynasty.UnityPrototype
                 // Drain any clock write that began before the operation guard was set.
                 // Lifecycle callbacks and periodic writes are blocked until restore completes.
                 await PersistWorldClockAsync(allowDuringFarmIo: true);
+            if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+            if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+            if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+            if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+            if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+            if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+            if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+            if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+            if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+            if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
                 using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
                 await _databaseBootstrap.SaveSlots.RestoreUnderExclusiveLeaseAsync("main", exclusiveLease);
 
