@@ -48,11 +48,11 @@ Target: production-ready 3D pipeline and first cattle vertical slice, not a fini
 ## Current baseline at sprint start
 
 - Repository: `aspirasimasyarakat11/Simulasi-Peternakan`, default branch `main`.
-- Main commit verified after Astra and cattle-pipeline integration: `96c35bed62fc9ff9e3ceccd9d11ef96415e2da12` (2026-12-23).
-- PR #110 workflow `51345193661`, PR #111 workflow `51345722491`, and PR #113 workflow `51347195303` completed with `success`; build, netstandard2.1 persistence build, automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation passed.
-- PR #113 test log: 497 passed, 0 failed, 0 skipped. Main has 32 versioned SQLite migrations; migration 0032 stores append-only Astra care assessments and normalized observation provenance.
+- Main commit at baseline update: `5a712c7f5683190c63c69c1f3fa19db15b839dc3` (2026-12-23).
+- PR #121 domain workflow `51351968824` and PR #122 domain workflow `51353392552` completed successfully. The main-branch Blender 5.3.0 build `51353618829` and asset publisher `51353764699` both completed successfully.
+- Latest domain test log: 497 passed, 0 failed, 0 skipped. Main has 32 versioned SQLite migrations; migration 0032 stores append-only Astra care assessments and normalized observation provenance.
 - Astra care is connected at the prototype layer: persisted observations rehydrate with original IDs, explicit operator/domain assessment signals pass provenance checks, the deterministic queue ranks actions, and queue snapshots persist. This is not an autonomous diagnostic system.
-- The first CC0 dairy-cattle source is registered with three LODs and idle/graze/trot/walk clips. Blender ingestion and Unity prefab-builder scripts are committed and statically validated; actual Blender execution, FBX generation, Unity Editor import and visual review are still outstanding.
+- The CC0 dairy-cattle asset is now built and committed: LOD0/1/2 contain 24,480/7,000/900 visual triangles, share the same 29-bone skeleton, include four LOD0 clips, have centered/grounded pivots, and match LOD0 bounds within 5 cm. The source remains breed-unassigned. Unity Editor import, prefab/controller generation, runtime animation and visual review are still outstanding.
 - Unity project is a prototype/blockout. Unity Editor import/native SQLite runtime and PC player build are not yet verified.
 - Seven playable species remain IN PROGRESS; none is complete under the species completion matrix.
 
