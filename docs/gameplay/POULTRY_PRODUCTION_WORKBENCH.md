@@ -8,7 +8,7 @@ Last reviewed: 2026-12-23
 2. Create a per-bird laying schedule. The schedule persists the next due hour and its cumulative laid/skipped counts.
 3. Enter and save a condition observation before a scheduled attempt: live weight, body condition, health, hydration, and stress scores.
 4. At or after a scheduled hour, process due attempts using the latest observation that is not later than the scheduled attempt and remains within the profile freshness window. Attempts missed before a later observation are recorded as skipped; the game does not infer past condition from future data.
-5. Review egg lots and sell the oldest available lot. Egg production records, lot inventory, sale stock decrement, and farm cash settlement use the existing SQLite production/economy systems.
+5. Review egg lots and sell a chosen whole-egg quantity from the oldest available lot. Egg production records, lot inventory, sale stock decrement, and farm cash settlement use the existing SQLite production/economy systems.
 
 The workbench does not invent sensor readings. Its condition fields are explicit player-entered assessments. Condition recording and laying processing are separate actions so an observation can be saved before the scheduled due hour.
 
