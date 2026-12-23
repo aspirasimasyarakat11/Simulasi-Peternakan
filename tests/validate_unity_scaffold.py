@@ -122,6 +122,7 @@ assert "SetPersistentAnimalId" in animal_actor
 identity = (ROOT / "src" / "LD.Core" / "AnimalIdentity.cs").read_text(encoding="utf-8")
 repository = (ROOT / "src" / "LD.Persistence" / "SqliteAnimalRepository.cs").read_text(encoding="utf-8")
 assert "BirthTimeKnown" in identity
+assert "TryGetAgeHours" in identity
 assert "birth_time_known" in repository
 
 print("Unity scaffold validation passed: Unity 6 packages, animal inspection, permanent animal IDs, unknown birth-time semantics, prototype scene save, SQLite bootstrap and persistent world clock.")
