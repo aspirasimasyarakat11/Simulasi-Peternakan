@@ -137,20 +137,28 @@ namespace LivestockDynasty.UnityPrototype
                 _offspringCountIndex = -1;
                 _offspringSexIndices = Array.Empty<int>();
             }
-            _offspringBreeds = _breedCatalog.GetBySpecies(cycle.SpeciesCode).ToArray();
-            if (_breedIndex >= _offspringBreeds.Length) _breedIndex = -1;
             Guid loadingCycleId = cycle.CycleId;
-            var damGenotype = await _genetics.LoadGenotypeAsync(cycle.DamId);
-            var sireGenotype = await _genetics.LoadGenotypeAsync(cycle.SireId);
-            if (!_selectedCycleId.HasValue || _selectedCycleId.Value != loadingCycleId) return;
-            _damGenotype = damGenotype;
-            _sireGenotype = sireGenotype;
-            int min = cycle.ExpectedOffspringMinimum;
-            int max = cycle.ExpectedOffspringMaximum;
-            if (_offspringCountIndex >= 0)
+            try
             {
-                _offspringCountIndex = Math.Min(_offspringCountIndex, Math.Max(0, max - min));
-                ResizeSexIndices(min + _offspringCountIndex);
+                _offspringBreeds = _breedCatalog.GetBySpecies(cycle.SpeciesCode).ToArray();
+                if (_breedIndex >= _offspringBreeds.Length) _breedIndex = -1;
+                var damGenotype = await _genetics.LoadGenotypeAsync(cycle.DamId);
+                var sireGenotype = await _genetics.LoadGenotypeAsync(cycle.SireId);
+                if (!_selectedCycleId.HasValue || _selectedCycleId.Value != loadingCycleId) return;
+                _damGenotype = damGenotype;
+                _sireGenotype = sireGenotype;
+                int min = cycle.ExpectedOffspringMinimum;
+                int max = cycle.ExpectedOffspringMaximum;
+                if (_offspringCountIndex >= 0)
+                {
+                    _offspringCountIndex = Math.Min(_offspringCountIndex, Math.Max(0, max - min));
+                    ResizeSexIndices(min + _offspringCountIndex);
+                }
+            }
+            catch (Exception exception)
+            {
+                if (_selectedCycleId.HasValue && _selectedCycleId.Value == loadingCycleId)
+                    _status = "Could not load parent genotypes: " + exception.Message;
             }
         }
 
