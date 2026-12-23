@@ -154,5 +154,5 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Keep the same exclusive farm-operation lease across the complete Unity save flow, including SQLite snapshot creation and scene-sidecar pairing.
 - [x] Keep the exclusive lease across SQLite restore, actor/building reconstruction, permanent identity reconnection, and workbench refresh.
 - [x] Add mutation leases to measured milk recording, milk-lot sale, and purchased prototype barn placement.
-- Save-slot APIs retain their safe standalone methods and expose explicit under-existing-lease methods for the Unity orchestration path. Those methods reject calls unless the active database already has an exclusive operation.
+- Save-slot APIs retain their safe standalone methods and expose explicit under-existing-lease methods for the Unity orchestration path. Those methods require the exact active exclusive lease object, preventing an unrelated caller from borrowing another operation's global exclusive state.
 - Clock persistence remains separately drained before entering the exclusive phase; Unity Editor Play Mode testing is still required.
