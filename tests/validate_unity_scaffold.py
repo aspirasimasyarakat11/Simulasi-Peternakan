@@ -476,3 +476,8 @@ assert "ReflectionProbeMode.Realtime" in lookdev_builder
 assert "LightShadows.Soft" in lookdev_builder
 assert "BuildForBatchMode()" in lookdev_builder
 assert "LIVESTOCK_DYNASTY_CATTLE_LOOKDEV_VALIDATION:PASS" in lookdev_builder
+
+
+# Lookdev scene generation must not close or replace the developer's open scenes.
+assert "NewSceneMode.Additive" in lookdev_builder
+assert "EditorSceneManager.SetActiveScene(scene);" in lookdev_builder
