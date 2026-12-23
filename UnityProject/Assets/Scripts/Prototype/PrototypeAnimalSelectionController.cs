@@ -22,7 +22,7 @@ namespace LivestockDynasty.UnityPrototype
                 return;
             }
 
-            if (!Input.GetMouseButtonDown(0) || Camera.main == null)
+            if (!Input.GetMouseButtonDown(0) || Camera.main == null || IsPointerOverPrototypeGui())
                 return;
 
             var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -38,6 +38,14 @@ namespace LivestockDynasty.UnityPrototype
 
             ClearSelection();
             _message = "No animal selected. Click an animal to inspect it.";
+        }
+
+        private static bool IsPointerOverPrototypeGui()
+        {
+            float guiY = Screen.height - Input.mousePosition.y;
+            if (Input.mousePosition.x <= 496 && guiY <= 626) return true;
+            if (Input.mousePosition.x <= 386 && guiY >= Screen.height - 240) return true;
+            return Input.mousePosition.x >= Screen.width - 430;
         }
 
         private void Select(PrototypeAnimalActor actor)
