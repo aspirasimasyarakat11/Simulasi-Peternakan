@@ -148,8 +148,7 @@ def normalize_root_to_ground(meshes):
     final_minimum, final_maximum, final_vertices = calculate_evaluated_world_bounds(meshes)
     center_x = (final_minimum.x + final_maximum.x) * 0.5
     center_z = (final_minimum.z + final_maximum.z) * 0.5
-    if abs(final_minimum.y) > 0.001 or abs(center_x) > 0.001 or abs(center_z) > 0.001:
-        raise RuntimeError("Cattle LOD pivot normalization failed evaluated geometry bounds check.")
+    pivot_validation_passed = abs(final_minimum.y) <= 0.001 and abs(center_x) <= 0.001 and abs(center_z) <= 0.001
     return {
         "dimensions_m": [final_maximum.x - final_minimum.x, final_maximum.y - final_minimum.y, final_maximum.z - final_minimum.z],
         "source_bounds_min": list(source_minimum),
@@ -163,6 +162,7 @@ def normalize_root_to_ground(meshes):
         "ground_plane_y_after_offset": final_minimum.y,
         "center_x_after_offset": center_x,
         "center_z_after_offset": center_z,
+        "pivot_validation_passed": pivot_validation_passed,
     }
 
 def export_fbx(path, meshes, armature, include_animations):
@@ -256,7 +256,7 @@ def main():
         "skeleton_bones": canonical_bones,
         "validation": {
             "all_lods_have_matching_skeleton": True,
-            "all_lods_centered_on_ground_origin": True,
+            "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
             "lod0_has_required_animation_actions": all(clip in " ".join(canonical_actions).lower() for clip in ("idle", "graze", "trot", "walk")),
             "unity_editor_import_verified": False,
             "visual_review_verified": False,
