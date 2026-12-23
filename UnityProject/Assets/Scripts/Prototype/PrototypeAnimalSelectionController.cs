@@ -57,7 +57,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(16, 450, 370, 220), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, 480, 370, 220), GUI.skin.box);
             GUILayout.Label("ANIMAL INSPECTION");
             if (_selected == null)
             {
