@@ -22,6 +22,8 @@ namespace LivestockDynasty.UnityPrototype
 
         public SqliteDatabase Database { get; private set; }
         public SqliteFarmFinanceStore FinanceStore { get; private set; }
+        public SqliteAnimalProductionStore AnimalProductionStore { get; private set; }
+        public SqliteProductionInventoryStore ProductionInventoryStore { get; private set; }
         public SqlitePrototypeSceneBuildingStore PrototypeBuildings { get; private set; }
         public SqliteWorldClockStore WorldClockStore { get; private set;}
         public SqliteSaveSlotManager SaveSlots { get; private set; }
@@ -54,9 +56,13 @@ namespace LivestockDynasty.UnityPrototype
                     string.Equals(await ownership.GetCurrentOwnerAsync(savedId), PlayerFarmId, StringComparison.Ordinal))
                 {
                     var savedIdentity = await repository.GetAsync(savedId);
-                    actor.SetPersistentAnimalId(savedId.ToString(), savedIdentity.BirthTimeKnown);
-                    assignedIds.Add(savedId.ToString());
-                    continue;
+                    bool compatibleSex = actor.Species != "cattle" || savedIdentity.Sex == AnimalSex.Female;
+                    if (compatibleSex)
+                    {
+                        actor.SetPersistentAnimalId(savedId.ToString(), savedIdentity.BirthTimeKnown);
+                        assignedIds.Add(savedId.ToString());
+                        continue;
+                    }
                 }
 
                 AnimalIdentity identity = null;
@@ -65,7 +71,8 @@ namespace LivestockDynasty.UnityPrototype
                     while (queue.Count > 0 && identity == null)
                     {
                         var candidate = queue.Dequeue();
-                        if (!assignedIds.Contains(candidate.Id.ToString()))
+                        bool compatibleSex = actor.Species != "cattle" || candidate.Sex == AnimalSex.Female;
+                        if (!assignedIds.Contains(candidate.Id.ToString()) && compatibleSex)
                             identity = candidate;
                     }
                 }
@@ -73,8 +80,12 @@ namespace LivestockDynasty.UnityPrototype
                 if (identity == null)
                 {
                     string breedId = "prototype-unassigned-" + actor.Species;
+                    // The single cattle placeholder is explicitly the prototype dairy cow.
+                    // Production records are never attached to an unknown-sex animal.
+                    AnimalSex prototypeSex = actor.Species == "cattle"
+                        ? AnimalSex.Female : AnimalSex.Unknown;
                     identity = new AnimalIdentity(AnimalId.NewId(), actor.Species, breedId,
-                        PlayerFarmId, AnimalSex.Unknown, new SimulationTime(0), birthTimeKnown: false);
+                        PlayerFarmId, prototypeSex, new SimulationTime(0), birthTimeKnown: false);
                     await repository.AddAsync(identity);
                 }
 
@@ -125,6 +136,8 @@ namespace LivestockDynasty.UnityPrototype
                     ('prototype-unassigned-horse', 'horse', 'Unassigned prototype breed', 'unknown');");
 
                 FinanceStore = new SqliteFarmFinanceStore(Database);
+                AnimalProductionStore = new SqliteAnimalProductionStore(Database);
+                ProductionInventoryStore = new SqliteProductionInventoryStore(Database);
                 var ledgerEntries = await FinanceStore.ReadAsync(PlayerFarmId);
                 if (ledgerEntries.Count == 0)
                 {
