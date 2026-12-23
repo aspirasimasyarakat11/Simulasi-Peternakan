@@ -12,11 +12,13 @@ namespace LivestockDynasty.Species
         private const string MississippiUri = "https://www.extension.msstate.edu/publications/mississippi-beef-cattle-producer-pocket-guide";
         private const string OklahomaTitle = "Beef cow-calf management guide";
         private const string OklahomaUri = "https://extension.oregonstate.edu/catalog/em-9327-beef-cow-calf-management-guide";
+        private const string BodyConditionTitle = "Body Condition Scoring of Cows";
+        private const string BodyConditionUri = "https://extension.okstate.edu/fact-sheets/body-condition-scoring-of-cows";
 
         public static SpeciesBiologyProfile Create()
         {
             var profile = new SpeciesBiologyProfile(
-                "cattle", 2, "reference-seeded-beef-herd-needs-breed-and-system-validation");
+                "cattle", 3, "reference-seeded-beef-herd-needs-breed-and-system-validation");
 
             Add(profile, "gestation_duration_average_days", 283, "day", NebraskaTitle, NebraskaUri,
                 "University of Nebraska–Lincoln Extension", "Most common cattle breeds",
@@ -57,6 +59,19 @@ namespace LivestockDynasty.Species
             Add(profile, "heifer_target_mature_weight_max_percent", 65, "percent", OklahomaTitle, OklahomaUri,
                 "Oregon State University Extension Service", "Beef replacement heifers",
                 "Management target at first breeding; not an age-only eligibility rule.");
+
+            Add(profile, "beef_bcs_min_score", 1, "score", BodyConditionTitle, BodyConditionUri,
+                "Oklahoma State University Extension", "Beef cows; 1–9 body condition scale",
+                "Scale minimum; visual/palpation assessment of relative body energy reserves.");
+            Add(profile, "beef_bcs_max_score", 9, "score", BodyConditionTitle, BodyConditionUri,
+                "Oklahoma State University Extension", "Beef cows; 1–9 body condition scale",
+                "Scale maximum; visual/palpation assessment of relative body energy reserves.");
+            Add(profile, "beef_bcs_target_calving_min_score", 5, "score", BodyConditionTitle, BodyConditionUri,
+                "Oklahoma State University Extension", "Mature beef cows at calving",
+                "Lower end of the 5–6 target range; management reference, not a diagnosis.");
+            Add(profile, "beef_bcs_target_calving_max_score", 6, "score", BodyConditionTitle, BodyConditionUri,
+                "Oklahoma State University Extension", "Mature beef cows at calving",
+                "Upper end of the 5–6 target range; heifers and individual systems may differ.");
 
             return profile;
         }
