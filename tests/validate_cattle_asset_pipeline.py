@@ -58,6 +58,10 @@ assert "cattle_lod0_studio_preview.png" in source
 assert "def upstream_image_names(socket):" in source
 assert "principled_bsdf" in source
 assert "base_color_texture_images" in source
+assert "upstream_image_details(socket)" in source
+assert "image.has_data" in source
+assert "base_color_texture_loaded_count" in source
+assert "normal_texture_loaded_count" in source
 assert "normal_texture_images" in source
 assert "metallic_texture_images" in source
 assert "roughness_texture_images" in source
@@ -103,7 +107,7 @@ assert "all_lods_have_principled_bsdf" in publish_workflow
 assert "all_lods_have_base_color_textures" in publish_workflow
 assert "lod0_has_normal_textures" in publish_workflow
 assert 'record.get("material_diagnostics", {})' in publish_workflow
-assert 'materials.get("base_color_texture_count", 0) > 0' in publish_workflow
+assert 'materials.get("base_color_texture_loaded_count", 0) > 0' in publish_workflow
 assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
 assert "pivot_validation_passed" in source
