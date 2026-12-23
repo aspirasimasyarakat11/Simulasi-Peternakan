@@ -47,3 +47,25 @@ ON mammalian_reproductive_cycles
 BEGIN
     SELECT RAISE(ABORT, 'breeding eligibility policy snapshot is immutable');
 END;
+
+
+CREATE TRIGGER IF NOT EXISTS trg_mammalian_cycle_policy_parent_age
+BEFORE INSERT ON mammalian_reproductive_cycles
+WHEN NEW.policy_snapshot_status = 'captured'
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animals dam
+        WHERE dam.animal_id = NEW.dam_id
+          AND dam.birth_time_known = 1
+          AND dam.birth_hour <= NEW.started_hour - NEW.minimum_female_age_hours
+          AND dam.birth_hour >= NEW.started_hour - NEW.maximum_female_age_hours
+    ) THEN RAISE(ABORT, 'dam age is outside the captured breeding policy') END;
+
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM animals sire
+        WHERE sire.animal_id = NEW.sire_id
+          AND sire.birth_time_known = 1
+          AND sire.birth_hour <= NEW.started_hour - NEW.minimum_male_age_hours
+          AND sire.birth_hour >= NEW.started_hour - NEW.maximum_male_age_hours
+    ) THEN RAISE(ABORT, 'sire age is outside the captured breeding policy') END;
+END;
