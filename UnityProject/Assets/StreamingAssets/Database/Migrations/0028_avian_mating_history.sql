@@ -26,14 +26,14 @@ BEGIN
         SELECT 1 FROM animals dam
         INNER JOIN animal_current_ownership owner ON owner.animal_id = dam.animal_id
         WHERE dam.animal_id = NEW.dam_id AND dam.species_code = NEW.species_code
-          AND dam.sex = 1 AND dam.lifecycle_status = 0
+          AND dam.sex = 1 AND dam.lifecycle_status = 0 AND dam.birth_time_known = 1
           AND dam.birth_hour <= NEW.mated_hour AND owner.farm_id = NEW.farm_id
     ) THEN RAISE(ABORT, 'mating dam must be a living, mature, farm-owned female of the same avian species') END;
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM animals sire
         INNER JOIN animal_current_ownership owner ON owner.animal_id = sire.animal_id
         WHERE sire.animal_id = NEW.sire_id AND sire.species_code = NEW.species_code
-          AND sire.sex = 2 AND sire.lifecycle_status = 0
+          AND sire.sex = 2 AND sire.lifecycle_status = 0 AND sire.birth_time_known = 1
           AND sire.birth_hour <= NEW.mated_hour AND owner.farm_id = NEW.farm_id
     ) THEN RAISE(ABORT, 'mating sire must be a living, farm-owned male of the same avian species') END;
     SELECT CASE WHEN NEW.mated_hour < COALESCE((
