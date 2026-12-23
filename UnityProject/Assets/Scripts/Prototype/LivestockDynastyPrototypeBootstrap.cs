@@ -13,6 +13,9 @@ namespace LivestockDynasty.UnityPrototype
     {
         private WorldClock _clock;
         private long _cash = 25000;
+        private FarmFinanceLedger _finance;
+        private FeedManagementWorkbench _feedWorkbench;
+        private int _economyReference;
         private bool _paused;
         private string _lastAction = "Welcome to the farm.";
         private readonly List<GameObject> _barns = new List<GameObject>();
@@ -20,6 +23,9 @@ namespace LivestockDynasty.UnityPrototype
         private void Start()
         {
             _clock = new WorldClock(new SimulationTime(0), 30.0, 1.0);
+            _finance = new FarmFinanceLedger("IDR", 25000m, new SimulationTime(0));
+            _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
+            _feedWorkbench.Initialize(_finance);
             BuildFarm();
             SpawnSpecies();
             if (Camera.main == null)
@@ -37,6 +43,7 @@ namespace LivestockDynasty.UnityPrototype
         {
             if (!_paused && _clock != null)
                 _clock.AdvanceRealSeconds(Time.deltaTime);
+            if (_finance != null) _cash = (long)_finance.Balance;
         }
 
         private void BuildFarm()
@@ -184,29 +191,30 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
-            if (GUILayout.Button("Feed all animals  (-Rp 250)"))
+            if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
-                if (_cash >= 250)
-                {
-                    _cash -= 250;
-                    _lastAction = "Feed purchased. Production simulation is not connected yet.";
-                }
-                else _lastAction = "Not enough cash.";
+                _feedWorkbench.Toggle();
+                _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
             if (GUILayout.Button("Sell one milk lot  (+Rp 500)"))
             {
-                _cash += 500;
-                _lastAction = "Prototype sale completed. Real lot inventory is in the domain layer.";
+                _finance.Receive(_clock.CurrentTime, FinanceTransactionType.OtherIncome,
+                    500m, "Prototype milk lot sale", "prototype-milk-sale-" + (++_economyReference));
+                _lastAction = "Prototype sale booked to the shared farm ledger.";
             }
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
             {
-                if (_cash >= 5000)
+                try
                 {
-                    _cash -= 5000;
+                    _finance.Spend(_clock.CurrentTime, FinanceTransactionType.Construction,
+                        5000m, "Prototype barn construction", "prototype-barn-" + (++_economyReference));
                     CreateBarn(new Vector3(-12 + _barns.Count * 3, 0, -4));
-                    _lastAction = "Prototype barn placed.";
+                    _lastAction = "Prototype barn placed and construction cost booked.";
                 }
-                else _lastAction = "Not enough cash.";
+                catch (System.InvalidOperationException)
+                {
+                    _lastAction = "Not enough cash.";
+                }
             }
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
