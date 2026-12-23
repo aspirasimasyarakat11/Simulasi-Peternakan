@@ -1,0 +1,79 @@
+name: Cattle Asset Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "tools/blender/**"
+      - "docs/assets/CATTLE_VERTICAL_SLICE_SOURCE.md"
+      - ".github/workflows/cattle-asset-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-cattle-lods:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender
+          blender --version
+
+      - name: Execute pinned cattle GLB ingestion and FBX export
+        run: |
+          blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root "$RUNNER_TEMP/cattle-build"
+
+      - name: Validate generated FBX files and manifest
+        run: |
+          python3 - "$RUNNER_TEMP/cattle-build" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path(sys.argv[1])
+          imported = root / "UnityProject/Assets/Art/Cattle/Imported"
+          report_path = root / "tools/blender/generated/cattle_asset_manifest.json"
+          expected = [
+              "LD_cattle_dairy_unassigned_LOD0.fbx",
+              "LD_cattle_dairy_unassigned_LOD1.fbx",
+              "LD_cattle_dairy_unassigned_LOD2.fbx",
+          ]
+          missing = [name for name in expected if not (imported / name).is_file()]
+          if missing:
+              raise SystemExit("Missing generated FBX files: " + ", ".join(missing))
+          for name in expected:
+              if (imported / name).stat().st_size < 1024:
+                  raise SystemExit("Generated FBX is unexpectedly small: " + name)
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          if report.get("license") != "CC0-1.0" or report.get("breed_id") is not None:
+              raise SystemExit("Asset provenance or breed-unassigned status is invalid.")
+          if not report.get("validation", {}).get("all_lods_have_matching_skeleton"):
+              raise SystemExit("LOD skeleton validation did not pass.")
+          if not report.get("validation", {}).get("all_lods_centered_on_ground_origin"):
+              raise SystemExit("LOD pivot validation did not pass.")
+          if not report.get("validation", {}).get("lod0_has_required_animation_actions"):
+              raise SystemExit("Required LOD0 animation validation did not pass.")
+          print("Generated and validated all three cattle FBX LODs.")
+          print("Blender:", report.get("blender_version"))
+          for lod, values in report["lods"].items():
+              print(lod, "triangles:", values["triangle_count_imported"],
+                    "bytes:", values["export_bytes"],
+                    "sha256:", values["export_sha256"])
+          PY
+
+      - name: Upload generated cattle FBX and provenance manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: cattle-vertical-slice-blender-build
+          path: |
+            ${{ runner.temp }}/cattle-build/UnityProject/Assets/Art/Cattle/Imported/*.fbx
+            ${{ runner.temp }}/cattle-build/tools/blender/generated/cattle_asset_manifest.json
+          if-no-files-found: error
+          retention-days: 14
