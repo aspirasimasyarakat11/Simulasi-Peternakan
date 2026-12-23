@@ -630,6 +630,8 @@ def main():
     expect_integrity_error(connection, "UPDATE avian_egg_events SET event_code='changed' WHERE egg_id='egg-hatched'")
     expect_integrity_error(connection, "DELETE FROM avian_egg_events WHERE egg_id='egg-hatched'")
     expect_integrity_error(connection, "DELETE FROM avian_eggs WHERE egg_id='egg-hatched'")
+    expect_integrity_error(connection, "UPDATE avian_egg_clutches SET started_hour=11 WHERE clutch_id='clutch-1'")
+    expect_integrity_error(connection, "DELETE FROM avian_egg_clutches WHERE clutch_id='clutch-1'")
 
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, and immutable avian egg clutch lifecycle events.")
