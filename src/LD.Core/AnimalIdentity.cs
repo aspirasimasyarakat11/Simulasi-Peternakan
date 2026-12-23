@@ -45,5 +45,15 @@ namespace LivestockDynasty.Core
             DamId = damId;
             SireId = sireId;
         }
+
+        /// <summary>Returns age only when the animal's birth time is known and not in the future.</summary>
+        public bool TryGetAgeHours(SimulationTime at, out long ageHours)
+        {
+            ageHours = 0;
+            if (!BirthTimeKnown || at.TotalHours < BirthTime.TotalHours)
+                return false;
+            ageHours = at.TotalHours - BirthTime.TotalHours;
+            return true;
+        }
     }
 }
