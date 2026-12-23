@@ -64,6 +64,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -180,6 +181,17 @@ assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
 assert "_clockSaveElapsed >= 15f" in bootstrap
 assert "WorldClockStore.LoadAsync()" in bootstrap
 assert "WorldClockStore.SaveAsync(" in bootstrap
+astra_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs").read_text(encoding="utf-8")
+assert "AstraCareAssessmentBridge" in astra_workbench
+assert "ReadObservationsByAnimalAsync" in astra_workbench
+assert "AppendObservationAsync" in astra_workbench
+assert "Rank and permanently save care queue" in astra_workbench
+assert "does not diagnose animals" in astra_workbench
+assert "InitializePersistent(_databaseBootstrap.Database" in bootstrap
+assert "Open Astra care queue" in bootstrap
+assert "astraCare.IsVisible" in selection_controller
+assert "new HealthObservation(item.ObservationId" in astra_workbench
+
 
 animal_actor = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
 assert "PersistentAnimalId" in animal_actor

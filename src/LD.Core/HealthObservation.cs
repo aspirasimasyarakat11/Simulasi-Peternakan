@@ -15,12 +15,24 @@ namespace LivestockDynasty.Core
 
         public HealthObservation(AnimalId animalId, SimulationTime observedAt,
             string signCode, int severity, string notes = null, string recordedBy = null)
+            : this(Guid.NewGuid(), animalId, observedAt, signCode, severity, notes, recordedBy)
         {
+        }
+
+        /// <summary>
+        /// Rehydrates an observation with its original immutable ID from persistence.
+        /// This preserves provenance when domain assessments are rebuilt after reload.
+        /// </summary>
+        public HealthObservation(Guid observationId, AnimalId animalId, SimulationTime observedAt,
+            string signCode, int severity, string notes = null, string recordedBy = null)
+        {
+            if (observationId == Guid.Empty)
+                throw new ArgumentException("Observation ID cannot be empty.", nameof(observationId));
             if (string.IsNullOrWhiteSpace(signCode))
                 throw new ArgumentException("Clinical sign code is required.", nameof(signCode));
             if (severity < 0 || severity > 5)
                 throw new ArgumentOutOfRangeException(nameof(severity), "Severity must be between 0 and 5.");
-            ObservationId = Guid.NewGuid();
+            ObservationId = observationId;
             AnimalId = animalId;
             ObservedAt = observedAt;
             SignCode = signCode.Trim().ToLowerInvariant();
