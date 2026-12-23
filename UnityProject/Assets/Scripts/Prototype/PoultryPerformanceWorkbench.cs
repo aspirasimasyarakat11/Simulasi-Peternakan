@@ -31,7 +31,7 @@ namespace LivestockDynasty.UnityPrototype
         private string _healthScore = "";
         private string _hydrationScore = "";
         private string _stressScore = "";
-        private string _status = "Select a registered chicken or duck to record a measured condition.";
+        private string _status = "Select any registered animal to record a measured condition.";
         private bool _visible;
         private bool _ready;
         private bool _refreshing;
@@ -133,7 +133,7 @@ namespace LivestockDynasty.UnityPrototype
             if (!_visible) return;
             GUILayout.BeginArea(new Rect(Screen.width - 430, 16, 410, Screen.height - 32), GUI.skin.box);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("POULTRY PERFORMANCE  |  MEASURED GROWTH");
+            GUILayout.Label("ANIMAL CONDITION  |  POULTRY BENCHMARKS");
             if (GUILayout.Button("Close", GUILayout.Width(64))) _visible = false;
             GUILayout.EndHorizontal();
 
@@ -167,11 +167,11 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Space(6);
             GUILayout.Label("Record a real measurement (not an estimate)");
             _weightKg = Field("Live weight (kg)", _weightKg);
-            _bodyCondition = Field("Body condition score (0–5)", _bodyCondition);
+            _bodyCondition = Field("Condition score (0–5 normalized; not species-specific BCS)", _bodyCondition);
             _healthScore = Field("Observed health score (0–100)", _healthScore);
             _hydrationScore = Field("Observed hydration score (0–100)", _hydrationScore);
             _stressScore = Field("Observed stress score (0–100)", _stressScore);
-            GUI.enabled = !_busy && (_identity.SpeciesCode == "chicken" || _identity.SpeciesCode == "duck");
+            GUI.enabled = !_busy;
             if (GUILayout.Button("Save measured condition"))
                 RecordCondition();
             GUI.enabled = true;
@@ -210,12 +210,15 @@ namespace LivestockDynasty.UnityPrototype
             }
             else
             {
-                GUILayout.Label(_identity.BirthTimeKnown
-                    ? "No exact-age benchmark is available for this registered breed/line. No substitute breed is used."
-                    : "A verified birth time is required before an age-based comparison can be shown.");
+                if (!_identity.BirthTimeKnown)
+                    GUILayout.Label("Birth time is unknown. The measured condition is saved, but age-based comparison is withheld.");
+                else if (_identity.SpeciesCode == "chicken" || _identity.SpeciesCode == "duck")
+                    GUILayout.Label("No exact-age benchmark is available for this registered breed/line. No substitute breed is used.");
+                else
+                    GUILayout.Label("No sourced performance benchmark is registered for this species yet. Measured condition history remains available.");
             }
 
-            GUILayout.Label("Population benchmark only. Feed/FCR values are source objectives, not measured individual intake or FCR.");
+            GUILayout.Label("Condition scores are normalized player observations, not veterinary diagnoses or species-specific BCS. Poultry feed/FCR values are population reference objectives, not measured individual intake or FCR.");
             GUILayout.Label(_status, GUI.skin.textArea);
             GUILayout.EndArea();
         }
@@ -226,11 +229,7 @@ namespace LivestockDynasty.UnityPrototype
             _busy = true;
             try
             {
-                if (_identity.SpeciesCode != "chicken" && _identity.SpeciesCode != "duck")
-                    throw new InvalidOperationException("This workbench records poultry condition only.");
-                if (!_identity.BirthTimeKnown)
-                    throw new InvalidOperationException("A known birth time is required for age-based poultry growth tracking.");
-                if (_currentTime < _identity.BirthTime)
+                if (_identity.BirthTimeKnown && _currentTime < _identity.BirthTime)
                     throw new InvalidOperationException("Observation time cannot precede the animal's birth.");
 
                 double weight = Parse(_weightKg, "Live weight", 0.001, 100000);
