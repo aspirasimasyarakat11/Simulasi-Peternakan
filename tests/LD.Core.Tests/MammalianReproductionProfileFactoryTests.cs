@@ -15,7 +15,7 @@ namespace LivestockDynasty.Tests
                 2500, 2000, 60 * 24, 1, 3), "goat", 150, 60 * 24);
             AssertGestation(PigReproductionProfileFactory.CreateGestation(
                 2200, 1800, 21 * 24, 6, 16), "pig", 114, 21 * 24);
-            AssertGestation(HorseReproductionProfileFactory.CreateGestationProfile(
+            AssertGestation(HorseReproductionProfileFactory.CreateGestation(
                 12000, 10000, 90 * 24, 1, 1), "horse", 340, 90 * 24);
         }
 
