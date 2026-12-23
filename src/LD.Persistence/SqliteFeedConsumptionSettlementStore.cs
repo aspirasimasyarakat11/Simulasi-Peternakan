@@ -108,6 +108,17 @@ namespace LivestockDynasty.Persistence
 
             if (at.TotalHours < latestHour)
                 throw new InvalidOperationException("Feeding finance transactions must be chronological.");
+            await using (var feedingTimeCheck = connection.CreateCommand())
+            {
+                feedingTimeCheck.Transaction = (SqliteTransaction)transaction;
+                feedingTimeCheck.CommandText = @"SELECT MAX(simulation_hour)
+                    FROM animal_feed_consumption_events WHERE farm_id = $farm";
+                feedingTimeCheck.Parameters.AddWithValue("$farm", normalizedFarm);
+                object latestFeedingHour = await feedingTimeCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (latestFeedingHour != null && latestFeedingHour != DBNull.Value &&
+                    at.TotalHours < Convert.ToInt64(latestFeedingHour))
+                    throw new InvalidOperationException("Feeding events must be recorded chronologically.");
+            }
             if (totalCost > currentBalance)
                 throw new InvalidOperationException("Insufficient farm funds for feeding cost.");
 
