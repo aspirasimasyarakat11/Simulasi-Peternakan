@@ -51,3 +51,6 @@ The source uses the glTF KHR_texture_basisu extension. Blender 5.3 exposes KTX2 
 
 
 The source GLB stores compressed images inside BIN bufferViews. Before import, the pipeline now safely unpacks those image bufferViews into separate files (including `.ktx2`) and writes a temporary external-buffer glTF package. This routes KTX2 through Blender 5.3's KTX file decoder instead of asking the generic packed-image loader to interpret raw KTX2 bytes.
+
+
+The PBR gate now verifies that connected base-colour and hero-LOD normal images actually decoded into non-empty Blender image buffers, not merely that image nodes exist. Per-image diagnostics include dimensions, file format, packed state, and load status. The studio preview is retained as a visual cross-check.
