@@ -45,6 +45,7 @@ assert "texture_optimization" in source
 assert "packed_for_fbx" in source
 assert "if converted.file_format != \"PNG\"" in source
 assert "bpy.data.images.new(" in source
+assert 'max_fbx_bytes = {"LOD0": 10_000_000, "LOD1": 3_000_000, "LOD2": 1_000_000}' in workflow
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
 assert "import_ktx_texture=True" in source
