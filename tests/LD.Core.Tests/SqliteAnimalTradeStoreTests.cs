@@ -22,14 +22,13 @@ namespace LivestockDynasty.Tests
                 await OpenLedgerAsync(finance, "farm-seller", 1000m);
                 await OpenLedgerAsync(finance, "farm-buyer", 5000m);
                 AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
-                var trades = new SqliteAnimalTradeStore(database);
+                var trades = new SqliteAnimalTradeSettlementStore(database);
 
-                var result = await trades.PurchaseAsync(animalId, "farm-seller", "farm-buyer",
-                    1250m, "IDR", new SimulationTime(5), "trade-success-001");
+                var result = await trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
+                    new SimulationTime(5), 1250m, "IDR", "trade-success-001");
 
                 Assert.Equal(animalId, result.AnimalId);
-                Assert.Equal("cattle", result.SpeciesCode);
-                Assert.Equal(1250m, result.Price);
+                Assert.Equal(1250m, result.SalePrice);
                 Assert.Equal(3750m, result.BuyerBalanceAfter);
                 Assert.Equal(2250m, result.SellerBalanceAfter);
                 Assert.Equal("farm-buyer", await new SqliteAnimalOwnershipStore(database).GetCurrentOwnerAsync(animalId));
@@ -67,8 +66,8 @@ namespace LivestockDynasty.Tests
                 var trades = new SqliteAnimalTradeStore(database);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    trades.PurchaseAsync(animalId, "farm-seller", "farm-buyer",
-                        750m, "IDR", new SimulationTime(5), "trade-insufficient-001"));
+                    trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
+                        new SimulationTime(5), 750m, "IDR", "trade-insufficient-001"));
 
                 Assert.Equal("farm-seller", await new SqliteAnimalOwnershipStore(database).GetCurrentOwnerAsync(animalId));
                 Assert.Equal(1000m, await finance.GetBalanceAsync("farm-seller"));
@@ -96,12 +95,12 @@ namespace LivestockDynasty.Tests
                 AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
                 var trades = new SqliteAnimalTradeStore(database);
 
-                await trades.PurchaseAsync(animalId, "farm-seller", "farm-buyer",
-                    100m, "IDR", new SimulationTime(5), "trade-first-001");
+                await trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
+                    new SimulationTime(5), 100m, "IDR", "trade-first-001");
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    trades.PurchaseAsync(animalId, "farm-seller", "farm-buyer",
-                        100m, "IDR", new SimulationTime(6), "trade-stale-owner-002"));
+                    trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
+                        new SimulationTime(6), 100m, "IDR", "trade-stale-owner-002"));
 
                 Assert.Equal("farm-buyer", await new SqliteAnimalOwnershipStore(database).GetCurrentOwnerAsync(animalId));
                 Assert.Equal(4900m, await finance.GetBalanceAsync("farm-buyer"));
