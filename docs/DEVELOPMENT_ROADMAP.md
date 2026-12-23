@@ -171,3 +171,8 @@ No milestone is called finished solely because its design document exists. Each 
 - [x] Validate the complete scene sidecar before restoring SQLite or destroying/recreating scene actors.
 - [x] Reject unsupported species, duplicate prototype IDs, duplicate permanent AnimalIds, non-finite transforms, invalid rotations, and malformed building snapshots.
 - [ ] Exercise corrupt-sidecar and restore-failure recovery in Unity Editor Play Mode.
+
+
+### Prototype sidecar identity follow-up
+- Scene snapshots now store the actor's sex code alongside species and permanent AnimalId. This prevents a restored rooster/drake from being reconstructed as sex-unknown and then being assigned a different permanent identity.
+- Schema-2 sidecars are upgraded with sex left unknown, preserving legacy AnimalIds without inventing biological facts. Unity Editor Play Mode round-trip remains a verification gate.

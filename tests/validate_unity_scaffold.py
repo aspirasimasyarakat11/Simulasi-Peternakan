@@ -163,7 +163,7 @@ assert "birthTimeKnown: starterAvian" in database_bootstrap
 assert "bool starterAvian = actor.Species == \"chicken\" || actor.Species == \"duck\"" in database_bootstrap
 assert "actor.InitialSex ??" in database_bootstrap
 assert "identity.BirthTimeKnown" in database_bootstrap
-assert "identity.Sex == (actor.InitialSex ?? AnimalSex.Female) && identity.BirthTimeKnown" in database_bootstrap
+assert "(!actor.InitialSex.HasValue || identity.Sex == actor.InitialSex.Value) &&" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
@@ -367,3 +367,15 @@ assert "A permanent AnimalId cannot be assigned to multiple saved animals" in sa
 assert "foreach (BuildingSnapshot barn in snapshot.barns)" in save_service
 assert "IsFinite(barn.position)" in save_service
 assert "magnitudeSquared > 0.000001f" in save_service
+
+
+# Prototype sidecar must preserve sex so restored poultry retain their permanent identities.
+assert "CurrentSchemaVersion = 3" in save_service
+assert "public string initialSexCode;" in save_service
+assert "UpgradeLegacySnapshot(snapshot);" in save_service
+assert "snapshot.schemaVersion == 2" in save_service
+assert "public static AnimalSex? ParseInitialSex(string sexCode)" in save_service
+assert "ParseInitialSex(animal.initialSexCode);" in save_service
+assert "initialSexCode = actors[i].InitialSex.HasValue" in bootstrap
+assert "UnityPrototypeSaveService.ParseInitialSex(animal.initialSexCode)" in bootstrap
+assert "(!actor.InitialSex.HasValue || identity.Sex == actor.InitialSex.Value)" in database_bootstrap

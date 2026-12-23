@@ -118,3 +118,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - Validation now rejects unsupported species, duplicate scene IDs, duplicate permanent AnimalIds, non-finite positions, invalid/zero quaternions, and invalid building transforms.
 - These checks prevent malformed or internally inconsistent sidecar data from being used to rebuild the visible farm. The SQLite save slot remains authoritative for persisted domain records.
 - Static CI validation covers the guard clauses; actual Unity runtime load testing remains pending.
+
+
+### Prototype save/load identity preservation
+- [x] Persist the actor's observed/known sex in the Unity scene sidecar so restored male/female poultry retain the same presentation identity and permanent AnimalId.
+- [x] Upgrade schema-2 sidecars by treating absent sex as explicitly unknown; do not guess a sex or replace the permanent identity.
+- [x] Allow legacy unknown-sex poultry actors to reconnect to their existing known-sex SQLite identity during restore.
+- [ ] Verify male/female poultry save-load identity round-trip in Unity Editor Play Mode.
