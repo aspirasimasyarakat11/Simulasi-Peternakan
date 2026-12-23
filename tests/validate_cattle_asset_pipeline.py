@@ -40,7 +40,9 @@ assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
-assert "BLENDER_EEVEE" in source
+assert "CYCLES" in source
+assert 'scene.cycles.device = "CPU"' in source
+assert "scene.cycles.samples = 32" in source
 assert "LD_Cattle_Studio_Camera" in source
 assert "LD_Key_Light" in source
 assert "cattle_lod0_studio_preview.png" in source
