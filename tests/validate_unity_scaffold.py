@@ -394,3 +394,39 @@ assert "PersistWorldClockAsync(bool allowDuringFarmIo = false)" in bootstrap
 assert "(_farmIoInProgress && !allowDuringFarmIo)" in bootstrap
 assert "PersistWorldClockAsync(allowDuringFarmIo: true)" in bootstrap
 assert "No new periodic write can start while _farmIoInProgress is true." not in bootstrap
+
+
+# Farm persistence operation coordinator coverage.
+coordinator = (ROOT / "src" / "LD.Persistence" / "FarmPersistenceCoordinator.cs").read_text(encoding="utf-8")
+database_source = (ROOT / "src" / "LD.Persistence" / "SqliteDatabase.cs").read_text(encoding="utf-8")
+save_slots = (ROOT / "src" / "LD.Persistence" / "SqliteSaveSlotManager.cs").read_text(encoding="utf-8")
+assert "public FarmPersistenceCoordinator Operations { get; }" in database_source
+assert "EnterMutationAsync" in coordinator
+assert "EnterExclusiveAsync" in coordinator
+assert save_slots.count("EnterExclusiveAsync(cancellationToken)") == 2
+
+coordinated_workbench_writes = {
+    "FeedManagementWorkbench.cs": 3,
+    "AnimalRegistrationWorkbench.cs": 1,
+    "MammalianBreedingWorkbench.cs": 1,
+    "MammalianBirthWorkbench.cs": 1,
+    "AvianProductionWorkbench.cs": 4,
+    "AvianHatcheryWorkbench.cs": 6,
+    "HorseTrainingWorkbench.cs": 2,
+    "AnimalGeneticsWorkbench.cs": 1,
+    "AstraCareWorkbench.cs": 2,
+}
+for filename, expected_leases in coordinated_workbench_writes.items():
+    source = (UNITY / "Assets" / "Scripts" / "Prototype" / filename).read_text(encoding="utf-8")
+    assert source.count("using var mutationLease = await _database.Operations.EnterMutationAsync();") == expected_leases, filename
+
+
+# Full Unity save/restore lease scope and bootstrap mutation coverage.
+assert save_slots.count("SaveUnderExclusiveLeaseAsync") >= 2
+assert save_slots.count("RestoreUnderExclusiveLeaseAsync") >= 2
+assert "EnsureExclusiveOperationActive();" in save_slots
+assert "IsExclusiveOperationActive" in save_slots
+assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();") == 2
+assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
+assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
+assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
