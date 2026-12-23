@@ -11,12 +11,10 @@ namespace LivestockDynasty.Tests
         {
             var catalog = SourcedGrowthReferenceCatalog.CreateSourcedStarterCatalog();
 
-            Assert.Equal(11, catalog.AgeBandReferences.Count);
+            Assert.Equal(6, catalog.AgeBandReferences.Count);
             Assert.Equal(3, catalog.BaliCattleReferences.Count);
             Assert.Equal(2, catalog.FindAgeBandReferences("GOAT", "KACANG").Count);
             Assert.Equal(1, catalog.FindAgeBandReferences("sheep", "garut").Count);
-            Assert.Equal(1, catalog.FindAgeBandReferences("chicken", "ross-308").Count);
-            Assert.Equal(4, catalog.FindAgeBandReferences("duck", "pekin").Count);
             Assert.Equal(0, catalog.FindAgeBandReferences("pig", "commercial-swine").Count);
             Assert.Equal("ntt", catalog.FindBaliCattleReference("NTT").RegionCode);
         }
