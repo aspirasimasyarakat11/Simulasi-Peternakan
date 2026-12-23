@@ -188,3 +188,11 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Add one Editor batch method that builds the URP cattle prefab, creates the lookdev scene, and validates LODs, URP/Lit base maps, hero normal map, camera/lights/reflection probe, and saved scene path.
 - [x] Document the exact Windows/Linux Unity 6000.0.0f1 batch commands and PASS marker.
 - The Editor batch method is committed but has not yet been run in a licensed Unity Editor; visual review and player-build smoke test remain pending.
+
+
+### SQLite connection-level save/restore barrier (2026-12-23)
+- [x] Register every application SQLite connection until it closes.
+- [x] Exclusive database access blocks new connections and waits for active connections to drain before backup or restore.
+- [x] Backup/restore use a validated bypass connection while the exclusive database lease is held.
+- [x] Add tests for connection blocking, cancellation recovery, backup drain, and restore drain.
+- This complements FarmPersistenceCoordinator: operation leases prevent coordinated mutations from starting, while the connection barrier also drains existing direct SQLite connections. Unleased in-memory work that has not opened a database connection still requires mutation-lease coverage.
