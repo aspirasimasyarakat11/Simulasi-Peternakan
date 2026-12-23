@@ -93,5 +93,19 @@ namespace LivestockDynasty.Tests
                 new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
                     ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Male), out _));
         }
+        [Fact]
+        public void DoesNotCompareGrowthWhenBirthTimeIsUnknown()
+        {
+            var identity = new AnimalIdentity(AnimalId.NewId(), "goat", "kacang", "farm",
+                AnimalSex.Male, new SimulationTime(0), birthTimeKnown: false);
+            var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(90 * 24),
+                8.0, 3, 90, 95, 5);
+
+            var found = new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
+                KacangGoatGrowthReferenceFactory.Create(AnimalSex.Male), out var comparison);
+
+            Assert.False(found);
+            Assert.Null(comparison);
+        }
     }
 }

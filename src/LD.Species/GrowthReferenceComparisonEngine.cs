@@ -5,7 +5,8 @@ namespace LivestockDynasty.Species
 {
     /// <summary>
     /// Compares an individual measured weight with a sourced population age-band.
-    /// Unsupported species, breed, sex scope, or age returns false; no interpolation is invented.
+    /// Unsupported species, breed, sex scope, age, or unknown birth time returns false;
+    /// no interpolation, extrapolation, or age estimate is invented.
     /// </summary>
     public sealed class GrowthReferenceComparisonEngine
     {
@@ -19,14 +20,16 @@ namespace LivestockDynasty.Species
 
             if (identity.Id != condition.AnimalId)
                 throw new InvalidOperationException("Condition snapshot belongs to another animal.");
-            if (condition.ObservedAt < identity.BirthTime)
+            if (!identity.BirthTimeKnown)
+                return false;
+            if (!identity.TryGetAgeHours(condition.ObservedAt, out long ageHours))
                 throw new InvalidOperationException("Condition observation predates animal birth.");
             if (!string.Equals(identity.SpeciesCode, reference.SpeciesCode, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(identity.BreedId, reference.BreedId, StringComparison.OrdinalIgnoreCase) ||
                 !MatchesSexScope(identity.Sex, reference.SexScope))
                 return false;
 
-            long ageDays = (condition.ObservedAt.TotalHours - identity.BirthTime.TotalHours) / 24;
+            long ageDays = ageHours / 24;
             var benchmark = reference.FindBenchmark(ageDays);
             if (benchmark == null) return false;
 
