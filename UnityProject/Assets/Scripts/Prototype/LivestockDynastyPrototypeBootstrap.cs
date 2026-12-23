@@ -102,11 +102,17 @@ namespace LivestockDynasty.UnityPrototype
         private void SpawnSpecies()
         {
             AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6));
-            AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3));
+            AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3),
+                initialSex: AnimalSex.Female, birthTimeKnown: true);
+            AnimalPlaceholderFactory.Create("chicken", new Vector3(12.3f, 0, 3.8f),
+                initialSex: AnimalSex.Male, birthTimeKnown: true);
             AnimalPlaceholderFactory.Create("goat", new Vector3(-1, 0, 9));
             AnimalPlaceholderFactory.Create("sheep", new Vector3(4, 0, 10));
             AnimalPlaceholderFactory.Create("pig", new Vector3(15, 0, 9));
-            AnimalPlaceholderFactory.Create("duck", new Vector3(17, 0, 3));
+            AnimalPlaceholderFactory.Create("duck", new Vector3(17, 0, 3),
+                initialSex: AnimalSex.Female, birthTimeKnown: true);
+            AnimalPlaceholderFactory.Create("duck", new Vector3(18.4f, 0, 3.8f),
+                initialSex: AnimalSex.Male, birthTimeKnown: true);
             AnimalPlaceholderFactory.Create("horse", new Vector3(-4, 0, 13));
         }
 
@@ -596,7 +602,7 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("SQLite: " + (_databaseBootstrap == null ? "not started" : _databaseBootstrap.Status));
             if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistentReady)
                 GUILayout.Label("SQLite cash is authoritative; feed, measured production, sales and barns persist.");
-            GUILayout.Label("Animals: 7 species / 7 visual placeholders");
+            GUILayout.Label("Animals: 7 species / " + FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None).Length + " visual placeholders");
             GUILayout.Label("Buildings: " + _barns.Count + " prototype barn blockouts");
             GUILayout.Space(8);
             if (GUILayout.Button(_paused ? "Resume simulation" : "Pause simulation"))
