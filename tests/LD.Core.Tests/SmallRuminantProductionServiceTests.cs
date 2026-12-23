@@ -24,6 +24,44 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RecordsMeasuredGoatMilkWithKiddingAndLactationTraceability()
+        {
+            var goat = new AnimalIdentity(AnimalId.NewId(), "goat", "sapera",
+                "farm-1", AnimalSex.Female, new SimulationTime(10));
+            var ledger = new AnimalProductionLedger(goat.Id);
+            var record = new GoatMilkRecordingService().RecordMeasuredMilk(
+                goat, ledger, new SimulationTime(10), new SimulationTime(34),
+                2, 1.35, 92, "sapera-lot-02", "Morning milking");
+
+            Assert.Equal(ProductionOutputType.Milk, record.OutputType);
+            Assert.Equal(1.35, record.Quantity);
+            Assert.Equal("litre", record.UnitCode);
+            Assert.Equal(92, record.QualityScore);
+            Assert.Equal("sapera-lot-02", record.LotId);
+            Assert.Equal("goat_lactation_2", record.ProductionStageCode);
+            Assert.Equal("Morning milking", record.Notes);
+        }
+
+        [Fact]
+        public void RejectsGoatMilkMeasurementsBeforeKiddingOrWithInvalidLactationAndQuality()
+        {
+            var goat = new AnimalIdentity(AnimalId.NewId(), "goat", "sapera",
+                "farm-1", AnimalSex.Female, new SimulationTime(10));
+            var ledger = new AnimalProductionLedger(goat.Id);
+            var service = new GoatMilkRecordingService();
+            Assert.Throws<System.ArgumentException>(() => service.RecordMeasuredMilk(
+                goat, ledger, new SimulationTime(20), new SimulationTime(19),
+                1, 1, 90, "lot-1"));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => service.RecordMeasuredMilk(
+                goat, ledger, new SimulationTime(10), new SimulationTime(20),
+                0, 1, 90, "lot-1"));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => service.RecordMeasuredMilk(
+                goat, ledger, new SimulationTime(10), new SimulationTime(20),
+                1, 1, 101, "lot-1"));
+            Assert.Empty(ledger.Records);
+        }
+
+        [Fact]
         public void RecordsMeasuredSheepFleeceByIndividualAndLot()
         {
             var sheep = new AnimalIdentity(AnimalId.NewId(), "sheep", "merino",
