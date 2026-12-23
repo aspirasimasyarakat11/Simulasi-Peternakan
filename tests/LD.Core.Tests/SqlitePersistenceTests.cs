@@ -348,6 +348,31 @@ namespace LivestockDynasty.Tests
                     healthStore.AppendObservationAsync("farm-other",
                         new HealthObservation(damId, new SimulationTime(1302), "cough", 1)));
 
+                var treatmentStore = new SqliteAnimalTreatmentStore(database);
+                var treatment = new AnimalTreatmentRecord(damId, new SimulationTime(1303),
+                    "vet-consult", "Veterinary examination", 175000m, "IDR",
+                    "Clinical examination", "Local veterinarian", "follow-up", "Review after observation");
+                await treatmentStore.AppendAsync("farm-test", treatment);
+                var treatmentHistory = await treatmentStore.ReadByAnimalAsync(damId);
+                Assert.Single(treatmentHistory);
+                Assert.Equal(treatment.TreatmentId, treatmentHistory[0].TreatmentId);
+                Assert.Equal(175000m, treatmentHistory[0].Cost);
+                Assert.Equal("IDR", treatmentHistory[0].CurrencyCode);
+                Assert.Equal("Clinical examination", treatmentHistory[0].MedicationOrService);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    treatmentStore.AppendAsync("farm-other",
+                        new AnimalTreatmentRecord(damId, new SimulationTime(1304),
+                            "visit", "Wrong farm", 1m, "IDR")));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableTreatment = connection.CreateCommand();
+                    immutableTreatment.CommandText = @"UPDATE animal_treatment_events SET cost = '0'
+                        WHERE treatment_id = $id";
+                    immutableTreatment.Parameters.AddWithValue("$id", treatment.TreatmentId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => immutableTreatment.ExecuteNonQueryAsync());
+                }
+
                 var geneticsStore = new SqliteAnimalGeneticsStore(database);
                 var genotype = new GenotypeProfile(damId, "cattle", new[]
                 {
