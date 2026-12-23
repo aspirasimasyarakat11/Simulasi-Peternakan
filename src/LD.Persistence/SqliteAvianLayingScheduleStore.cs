@@ -99,16 +99,14 @@ namespace LivestockDynasty.Persistence
         {
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
-            if (clutchId == Guid.Empty) throw new ArgumentException("Clutch ID cannot be empty.", nameof(clutchId));
             if (updatedSchedule == null) throw new ArgumentNullException(nameof(updatedSchedule));
             if (attempts == null) throw new ArgumentNullException(nameof(attempts));
             if (newlyLaidEggs == null) throw new ArgumentNullException(nameof(newlyLaidEggs));
+            if (newlyLaidEggs.Count > 0 && clutchId == Guid.Empty)
+                throw new ArgumentException("Clutch ID cannot be empty when eggs are laid.", nameof(clutchId));
             productionRecords = productionRecords ?? Array.Empty<AnimalProductionRecord>();
             if (productionRecords.Count != newlyLaidEggs.Count)
                 throw new ArgumentException("Every newly laid egg requires one matching production record.", nameof(productionRecords));
-            if (newlyLaidEggs.Count > 0 && clutchId == Guid.Empty)
-                throw new ArgumentException("A persisted clutch ID is required when eggs are laid.", nameof(clutchId));
-
             var eggsById = new Dictionary<Guid, AvianEgg>();
             foreach (var egg in newlyLaidEggs)
             {
