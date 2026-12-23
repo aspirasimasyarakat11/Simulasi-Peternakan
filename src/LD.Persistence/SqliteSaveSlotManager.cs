@@ -38,7 +38,7 @@ namespace LivestockDynasty.Persistence
         {
             using var exclusiveLease = await _activeDatabase.Operations
                 .EnterExclusiveAsync(cancellationToken).ConfigureAwait(false);
-            return await SaveUnderExclusiveLeaseAsync(slotId, displayName, cancellationToken)
+            return await SaveUnderExclusiveLeaseAsync(slotId, displayName, exclusiveLease, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -48,9 +48,9 @@ namespace LivestockDynasty.Persistence
         /// farm quiescent while pairing the SQLite snapshot with its scene sidecar.
         /// </summary>
         public async Task<SaveSlotInfo> SaveUnderExclusiveLeaseAsync(string slotId, string displayName,
-            CancellationToken cancellationToken = default)
+            IDisposable exclusiveLease, CancellationToken cancellationToken = default)
         {
-            EnsureExclusiveOperationActive();
+            EnsureExclusiveOperationActive(exclusiveLease);
             ValidateSlotId(slotId);
             if (string.IsNullOrWhiteSpace(displayName))
                 throw new ArgumentException("Save slot display name is required.", nameof(displayName));
@@ -85,7 +85,7 @@ namespace LivestockDynasty.Persistence
         {
             using var exclusiveLease = await _activeDatabase.Operations
                 .EnterExclusiveAsync(cancellationToken).ConfigureAwait(false);
-            return await RestoreUnderExclusiveLeaseAsync(slotId, cancellationToken)
+            return await RestoreUnderExclusiveLeaseAsync(slotId, exclusiveLease, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -94,9 +94,9 @@ namespace LivestockDynasty.Persistence
         /// farm-operation lease. The lease can cover subsequent scene reconstruction.
         /// </summary>
         public async Task<SaveSlotInfo> RestoreUnderExclusiveLeaseAsync(string slotId,
-            CancellationToken cancellationToken = default)
+            IDisposable exclusiveLease, CancellationToken cancellationToken = default)
         {
-            EnsureExclusiveOperationActive();
+            EnsureExclusiveOperationActive(exclusiveLease);
             ValidateSlotId(slotId);
             string path = GetSlotPath(slotId);
             if (!File.Exists(path))
@@ -138,10 +138,10 @@ namespace LivestockDynasty.Persistence
             return Task.CompletedTask;
         }
 
-        private void EnsureExclusiveOperationActive()
+        private void EnsureExclusiveOperationActive(IDisposable exclusiveLease)
         {
-            if (!_activeDatabase.Operations.IsExclusiveOperationActive)
-                throw new InvalidOperationException("The active database's exclusive farm-operation lease is required.");
+            if (!_activeDatabase.Operations.IsActiveExclusiveLease(exclusiveLease))
+                throw new InvalidOperationException("The active database's exact exclusive farm-operation lease is required.");
         }
 
         private async Task<SaveSlotInfo> WriteMetadataAsync(string path, string slotId,
