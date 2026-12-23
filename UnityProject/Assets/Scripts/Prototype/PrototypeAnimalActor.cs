@@ -26,6 +26,8 @@ namespace LivestockDynasty.UnityPrototype
         public string PersistentAnimalId { get; private set; }
         public bool BirthTimeKnown { get; private set; }
         public bool NeedsAttention { get; private set; }
+        public bool HasPresentationAnimator => _presentationAnimator != null &&
+            _presentationAnimator.runtimeAnimatorController != null;
         public AnimalSex? InitialSex { get; private set; }
 
         public void Initialize(string species, string prototypeId, bool needsAttention = false,

@@ -86,6 +86,11 @@ assert "Close inspection" in selection_controller
 assert "Permanent Animal ID:" in selection_controller
 assert "Birth time:" in selection_controller
 assert "SelectedAnimal => _selected" in selection_controller
+assert "ANIMATION PREVIEW — presentation only" in selection_controller
+assert "PreviewActivity(AnimalPresentationActivity.Graze)" in selection_controller
+assert "PreviewActivity(AnimalPresentationActivity.Trot)" in selection_controller
+assert "does not change simulation behaviour" in selection_controller
+assert "HasPresentationAnimator" in animal_actor
 assert "IsPointerOverPrototypeGui()" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
