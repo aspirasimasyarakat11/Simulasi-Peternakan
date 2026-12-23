@@ -51,13 +51,13 @@ namespace LivestockDynasty.Persistence
         public long SimulationHour { get; }
         public double WorkUnits { get; }
         public double HoursUsed { get; }
-        public double StaffSkillLevel { get; }
-        public double EfficiencyMultiplier { get; }
-        public double BaseWorkUnitsPerHour { get; }
+        public double? StaffSkillLevel { get; }
+        public double? EfficiencyMultiplier { get; }
+        public double? BaseWorkUnitsPerHour { get; }
 
         internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
             long simulationHour, double workUnits, double hoursUsed,
-            double staffSkillLevel, double efficiencyMultiplier, double baseWorkUnitsPerHour)
+            double? staffSkillLevel, double? efficiencyMultiplier, double? baseWorkUnitsPerHour)
         {
             AssignmentId = assignmentId;
             TrainingRecordId = trainingRecordId;
@@ -256,7 +256,9 @@ namespace LivestockDynasty.Persistence
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 results.Add(new PersistedHorseTrainingStaffWork(Guid.Parse(reader.GetString(0)),
                     Guid.Parse(reader.GetString(1)), reader.GetInt64(2), reader.GetDouble(3), reader.GetDouble(4),
-                    reader.GetDouble(5), reader.GetDouble(6), reader.GetDouble(7)));
+                    reader.IsDBNull(5) ? (double?)null : reader.GetDouble(5),
+                    reader.IsDBNull(6) ? (double?)null : reader.GetDouble(6),
+                    reader.IsDBNull(7) ? (double?)null : reader.GetDouble(7)));
             return results.AsReadOnly();
         }
 
