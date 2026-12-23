@@ -838,7 +838,6 @@ namespace LivestockDynasty.Tests
                     healthyHenCondition, layingProfile, layingSchedule, clutch, new SimulationTime(5000));
                 Assert.Single(firstLayingBatch.EggsLaid);
                 Assert.Single(firstLayingBatch.Attempts);
-                clutch.AddEgg(firstLayingBatch.EggsLaid[0]);
                 await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
                     layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid);
 
