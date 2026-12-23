@@ -155,11 +155,14 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("Animal: " + _identity.SpeciesCode.ToUpperInvariant());
             GUILayout.Label("Permanent ID: " + _identity.Id);
             GUILayout.Label("Registered line: " + _identity.BreedId);
-            GUILayout.Label(_identity.BirthTimeKnown
-                ? "Age: " + _identity.TryGetAgeHours(_currentTime, out long ageHours)
-                    ? (ageHours / 24) + " days"
-                    : "Birth time is not valid at the current simulation time."
-                : "Age: unknown — growth comparison is disabled.");
+            string ageLabel;
+            if (!_identity.BirthTimeKnown)
+                ageLabel = "Age: unknown — growth comparison is disabled.";
+            else if (_identity.TryGetAgeHours(_currentTime, out long ageHours))
+                ageLabel = "Age: " + (ageHours / 24) + " days";
+            else
+                ageLabel = "Birth time is not valid at the current simulation time.";
+            GUILayout.Label(ageLabel);
 
             GUILayout.Space(6);
             GUILayout.Label("Record a real measurement (not an estimate)");
