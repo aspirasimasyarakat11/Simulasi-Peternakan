@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LivestockDynasty.Core;
+using Microsoft.Data.Sqlite;
+
+namespace LivestockDynasty.Persistence
+{
+    /// <summary>
+    /// Atomically settles one animal feeding event: deducts feed stock, debits farm cash,
+    /// and records the immutable event and ration snapshots in one SQLite transaction.
+    /// </summary>
+    public sealed class SqliteFeedConsumptionSettlementStore
+    {
+        private const double Epsilon = 0.0000001;
+        private readonly SqliteDatabase _database;
+
+        public SqliteFeedConsumptionSettlementStore(SqliteDatabase database)
+        {
+            _database = database ?? throw new ArgumentNullException(nameof(database));
+        }
+
+        public async Task<PersistedFeedSettlement> RecordFeedingAsync(
+            string farmId, string animalId, SimulationTime at, IEnumerable<RationLine> ration,
+            string currencyCode, string referenceCode, DateTimeOffset recordedAtUtc,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (string.IsNullOrWhiteSpace(animalId))
+                throw new ArgumentException("Animal ID is required.", nameof(animalId));
+            if (ration == null) throw new ArgumentNullException(nameof(ration));
+            if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Trim().Length != 3)
+                throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
+            if (string.IsNullOrWhiteSpace(referenceCode))
+                throw new ArgumentException("A unique feeding reference code is required.", nameof(referenceCode));
+
+            var lines = ration.Where(x => x != null && x.QuantityKgAsFed > 0).ToArray();
+            if (lines.Length == 0 || lines.Length != ration.Count(x => x != null && x.QuantityKgAsFed > 0))
+                throw new ArgumentException("Feeding requires non-null ration lines with positive quantities.", nameof(ration));
+
+            double totalQuantity = 0;
+            decimal totalCost = 0;
+            var required = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (var line in lines)
+            {
+                totalQuantity += line.QuantityKgAsFed;
+                if (double.IsNaN(totalQuantity) || double.IsInfinity(totalQuantity))
+                    throw new ArgumentOutOfRangeException(nameof(ration), "Total ration quantity must be finite.");
+                try
+                {
+                    totalCost = checked(totalCost + checked((decimal)line.QuantityKgAsFed * line.Ingredient.CostPerKgAsFed));
+                }
+                catch (OverflowException)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(ration), "Ration cost exceeds the supported currency range.");
+                }
+
+                required.TryGetValue(line.Ingredient.IngredientId, out double existing);
+                double combined = existing + line.QuantityKgAsFed;
+                if (double.IsNaN(combined) || double.IsInfinity(combined))
+                    throw new ArgumentOutOfRangeException(nameof(ration), "Combined ingredient quantity must be finite.");
+                required[line.Ingredient.IngredientId] = combined;
+            }
+
+            string normalizedFarm = farmId.Trim();
+            string normalizedAnimal = animalId.Trim();
+            string normalizedCurrency = currencyCode.Trim().ToUpperInvariant();
+            string normalizedReference = referenceCode.Trim();
+            string eventId = Guid.NewGuid().ToString("D");
+            Guid transactionId = Guid.NewGuid();
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            long latestSequence = 0;
+            long latestHour = 0;
+            decimal currentBalance = 0;
+            string persistedCurrency = normalizedCurrency;
+            await using (var financeLookup = connection.CreateCommand())
+            {
+                financeLookup.Transaction = (SqliteTransaction)transaction;
+                financeLookup.CommandText = @"SELECT entry_sequence, simulation_hour, balance_after_decimal, currency_code
+                    FROM farm_finance_transactions WHERE farm_id = $farm
+                    ORDER BY entry_sequence DESC LIMIT 1";
+                financeLookup.Parameters.AddWithValue("$farm", normalizedFarm);
+                await using var reader = await financeLookup.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    latestSequence = reader.GetInt64(0);
+                    latestHour = reader.GetInt64(1);
+                    currentBalance = decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture);
+                    persistedCurrency = reader.GetString(3);
+                    if (!string.Equals(persistedCurrency, normalizedCurrency, StringComparison.Ordinal))
+                        throw new InvalidOperationException("Feeding currency does not match the farm finance ledger.");
+                }
+                else
+                {
+                    throw new InvalidOperationException("Farm finance opening balance must be recorded before feeding.");
+                }
+            }
+
+            if (at.TotalHours < latestHour)
+                throw new InvalidOperationException("Feeding finance transactions must be chronological.");
+            if (totalCost > currentBalance)
+                throw new InvalidOperationException("Insufficient farm funds for feeding cost.");
+
+            foreach (var item in required.OrderBy(x => x.Key, StringComparer.Ordinal))
+            {
+                await using var stockUpdate = connection.CreateCommand();
+                stockUpdate.Transaction = (SqliteTransaction)transaction;
+                stockUpdate.CommandText = @"UPDATE farm_feed_stock
+                    SET quantity_kg_as_fed = CASE
+                        WHEN quantity_kg_as_fed - $quantity < $epsilon THEN 0
+                        ELSE quantity_kg_as_fed - $quantity END,
+                        updated_at_utc = $updated
+                    WHERE farm_id = $farm AND ingredient_id = $ingredient
+                        AND quantity_kg_as_fed + $epsilon >= $quantity";
+                stockUpdate.Parameters.AddWithValue("$farm", normalizedFarm);
+                stockUpdate.Parameters.AddWithValue("$ingredient", item.Key);
+                stockUpdate.Parameters.AddWithValue("$quantity", item.Value);
+                stockUpdate.Parameters.AddWithValue("$epsilon", Epsilon);
+                stockUpdate.Parameters.AddWithValue("$updated", recordedAtUtc.ToUniversalTime().ToString("O"));
+                if (await stockUpdate.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Insufficient feed stock: " + item.Key);
+            }
+
+            decimal nextBalance = checked(currentBalance - totalCost);
+            if (totalCost > 0)
+            {
+                await using var financeInsert = connection.CreateCommand();
+                financeInsert.Transaction = (SqliteTransaction)transaction;
+                financeInsert.CommandText = @"INSERT INTO farm_finance_transactions
+                    (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
+                     amount_decimal, currency_code, description, reference_code, balance_after_decimal)
+                    VALUES ($farm, $sequence, $id, $hour, $type, $amount, $currency,
+                            $description, $reference, $balance)";
+                financeInsert.Parameters.AddWithValue("$farm", normalizedFarm);
+                financeInsert.Parameters.AddWithValue("$sequence", latestSequence + 1);
+                financeInsert.Parameters.AddWithValue("$id", transactionId.ToString("D"));
+                financeInsert.Parameters.AddWithValue("$hour", at.TotalHours);
+                financeInsert.Parameters.AddWithValue("$type", (int)FinanceTransactionType.FeedPurchase);
+                financeInsert.Parameters.AddWithValue("$amount", totalCost.ToString(CultureInfo.InvariantCulture));
+                financeInsert.Parameters.AddWithValue("$currency", persistedCurrency);
+                financeInsert.Parameters.AddWithValue("$description", "Feed consumed by animal " + normalizedAnimal);
+                financeInsert.Parameters.AddWithValue("$reference", normalizedReference);
+                financeInsert.Parameters.AddWithValue("$balance", nextBalance.ToString(CultureInfo.InvariantCulture));
+                await financeInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var eventInsert = connection.CreateCommand())
+            {
+                eventInsert.Transaction = (SqliteTransaction)transaction;
+                eventInsert.CommandText = @"INSERT INTO animal_feed_consumption_events
+                    (feeding_event_id, farm_id, animal_id, simulation_hour, total_quantity_kg_as_fed,
+                     total_cost_decimal, currency_code, reference_code, recorded_at_utc)
+                    VALUES ($event, $farm, $animal, $hour, $quantity, $cost, $currency, $reference, $recorded)";
+                eventInsert.Parameters.AddWithValue("$event", eventId);
+                eventInsert.Parameters.AddWithValue("$farm", normalizedFarm);
+                eventInsert.Parameters.AddWithValue("$animal", normalizedAnimal);
+                eventInsert.Parameters.AddWithValue("$hour", at.TotalHours);
+                eventInsert.Parameters.AddWithValue("$quantity", totalQuantity);
+                eventInsert.Parameters.AddWithValue("$cost", totalCost.ToString(CultureInfo.InvariantCulture));
+                eventInsert.Parameters.AddWithValue("$currency", persistedCurrency);
+                eventInsert.Parameters.AddWithValue("$reference", normalizedReference);
+                eventInsert.Parameters.AddWithValue("$recorded", recordedAtUtc.ToUniversalTime().ToString("O"));
+                await eventInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            for (int index = 0; index < lines.Length; index++)
+            {
+                var line = lines[index];
+                await using var lineInsert = connection.CreateCommand();
+                lineInsert.Transaction = (SqliteTransaction)transaction;
+                lineInsert.CommandText = @"INSERT INTO animal_feed_consumption_lines
+                    (feeding_event_id, line_number, ingredient_id, quantity_kg_as_fed,
+                     dry_matter_fraction, crude_protein_grams_per_kg_dm, metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
+                    VALUES ($event, $number, $ingredient, $quantity, $dm, $protein, $energy, $cost)";
+                lineInsert.Parameters.AddWithValue("$event", eventId);
+                lineInsert.Parameters.AddWithValue("$number", index);
+                lineInsert.Parameters.AddWithValue("$ingredient", line.Ingredient.IngredientId);
+                lineInsert.Parameters.AddWithValue("$quantity", line.QuantityKgAsFed);
+                lineInsert.Parameters.AddWithValue("$dm", line.Ingredient.DryMatterFraction);
+                lineInsert.Parameters.AddWithValue("$protein", line.Ingredient.CrudeProteinGramsPerKgDm);
+                lineInsert.Parameters.AddWithValue("$energy", line.Ingredient.MetabolizableEnergyMjPerKgDm);
+                lineInsert.Parameters.AddWithValue("$cost", line.Ingredient.CostPerKgAsFed.ToString(CultureInfo.InvariantCulture));
+                await lineInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new PersistedFeedSettlement(eventId, transactionId, normalizedFarm, normalizedAnimal,
+                at, totalQuantity, totalCost, persistedCurrency, normalizedReference, nextBalance);
+        }
+    }
+
+    public sealed class PersistedFeedSettlement
+    {
+        public string FeedingEventId { get; }
+        public Guid FinanceTransactionId { get; }
+        public string FarmId { get; }
+        public string AnimalId { get; }
+        public SimulationTime RecordedAt { get; }
+        public double TotalQuantityKgAsFed { get; }
+        public decimal TotalCost { get; }
+        public string CurrencyCode { get; }
+        public string ReferenceCode { get; }
+        public decimal FarmBalanceAfter { get; }
+
+        public PersistedFeedSettlement(string feedingEventId, Guid financeTransactionId, string farmId,
+            string animalId, SimulationTime recordedAt, double quantity, decimal cost,
+            string currencyCode, string referenceCode, decimal balanceAfter)
+        {
+            FeedingEventId = feedingEventId;
+            FinanceTransactionId = financeTransactionId;
+            FarmId = farmId;
+            AnimalId = animalId;
+            RecordedAt = recordedAt;
+            TotalQuantityKgAsFed = quantity;
+            TotalCost = cost;
+            CurrencyCode = currencyCode;
+            ReferenceCode = referenceCode;
+            FarmBalanceAfter = balanceAfter;
+        }
+    }
+}
