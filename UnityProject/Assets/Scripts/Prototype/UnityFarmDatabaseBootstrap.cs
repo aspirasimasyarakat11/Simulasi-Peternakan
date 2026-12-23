@@ -11,8 +11,8 @@ namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
     /// Initializes the durable single-player SQLite database in persistentDataPath.
-    /// Prototype gameplay buttons are not switched to this database until their
-    /// individual UI flows are migrated to the durable stores.
+    /// Gameplay workbenches are wired to durable stores incrementally; modules not yet
+    /// migrated continue to use their clearly marked prototype-only flows.
     /// </summary>
     public sealed class UnityFarmDatabaseBootstrap : MonoBehaviour
     {
