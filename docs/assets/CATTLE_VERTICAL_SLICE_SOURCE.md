@@ -45,3 +45,6 @@ The Blender ingestion workflow now produces a neutral 1600×900 studio render of
 #### Current source-model render
 
 ![Cattle dairy LOD0 studio preview](generated/cattle_lod0_studio_preview.png)
+
+
+The source uses the glTF KHR_texture_basisu extension. Blender 5.3 exposes KTX2 import as an opt-in importer setting, so the pipeline explicitly enables it rather than relying on the default-off setting. The studio render acts as a visual check that the texture decode path is actually working.
