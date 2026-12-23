@@ -544,7 +544,7 @@ def main():
     connection.execute("""INSERT INTO horse_training_sessions
         (record_id, farm_id, horse_id, started_hour, ended_hour, discipline, intensity,
          duration_minutes, trainer_staff_id, recorded_at_utc)
-        VALUES ('training-staff-overlap', 'farm-1', 'horse-2', 83, 84, 2, 2, 60,
+        VALUES ('training-staff-overlap', 'farm-1', 'horse-1', 83, 84, 2, 2, 60,
                 'staff-3', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """INSERT INTO horse_training_staff_work
         (assignment_id, training_record_id, simulation_hour, task_code, staff_skill_level,
