@@ -32,6 +32,49 @@ namespace LivestockDynasty.Core
             Status = AvianEggStatus.Laid;
         }
 
+        public static AvianEgg Restore(Guid eggId, AnimalId damId, string speciesCode,
+            SimulationTime laidAt, AnimalId? sireId, AvianEggStatus status,
+            SimulationTime? incubationStartedAt, SimulationTime? dueAt,
+            SimulationTime? lastCandledAt, bool? lastEmbryoViability,
+            AnimalId? hatchlingId, string outcomeReason)
+        {
+            if (!Enum.IsDefined(typeof(AvianEggStatus), status))
+                throw new ArgumentOutOfRangeException(nameof(status));
+            bool hasIncubation = incubationStartedAt.HasValue && dueAt.HasValue;
+            if (incubationStartedAt.HasValue != dueAt.HasValue)
+                throw new ArgumentException("Incubation start and due time must be supplied together.");
+            if (hasIncubation && (incubationStartedAt.Value < laidAt ||
+                dueAt.Value <= incubationStartedAt.Value))
+                throw new ArgumentException("Persisted incubation window is invalid.");
+            if (lastCandledAt.HasValue != lastEmbryoViability.HasValue)
+                throw new ArgumentException("Candling time and viability must be supplied together.");
+            if (lastCandledAt.HasValue && (!hasIncubation ||
+                lastCandledAt.Value < incubationStartedAt.Value ||
+                lastCandledAt.Value > dueAt.Value))
+                throw new ArgumentException("Persisted candling observation is outside incubation.");
+            if ((status == AvianEggStatus.Fertilized || status == AvianEggStatus.Incubating ||
+                 status == AvianEggStatus.Hatched || status == AvianEggStatus.Failed) != sireId.HasValue)
+                throw new ArgumentException("Persisted sire identity does not match egg lifecycle state.");
+            if ((status == AvianEggStatus.Incubating || status == AvianEggStatus.Hatched ||
+                 status == AvianEggStatus.Failed) != hasIncubation)
+                throw new ArgumentException("Persisted incubation window does not match egg lifecycle state.");
+            if ((status == AvianEggStatus.Hatched) != hatchlingId.HasValue)
+                throw new ArgumentException("Persisted hatchling identity does not match egg lifecycle state.");
+            if (status == AvianEggStatus.Failed && lastEmbryoViability == true)
+                throw new ArgumentException("A failed egg cannot have a last viable candling observation.");
+
+            var egg = new AvianEgg(eggId, damId, speciesCode, laidAt);
+            egg.SireId = sireId;
+            egg.Status = status;
+            egg.IncubationStartedAt = incubationStartedAt;
+            egg.DueAt = dueAt;
+            egg.LastCandledAt = lastCandledAt;
+            egg.LastEmbryoViability = lastEmbryoViability;
+            egg.HatchlingId = hatchlingId;
+            egg.OutcomeReason = outcomeReason;
+            return egg;
+        }
+
         public void MarkFertilized(AnimalId sireId)
         {
             EnsureStatus(AvianEggStatus.Laid);
