@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-23
 
-> Baseline reconciliation: the latest verified main commit is `0fdb64a665974b157174d79d7cbb37dec76ff086`. Its push workflow run `51315031962` completed successfully, including build, .NET Standard 2.1 persistence build, tests, SQLite schema validation, and Unity scaffold validation. The repository contains 31 versioned SQLite migrations. The exact test count for this latest run has not been confirmed from the run log and is intentionally not stated here.
+> Baseline reconciliation: the latest verified main commit is `8245971d9b8371fd807aa2c836c5f886ea66fd6f`. PR workflow run `51343111403` for the merged Astra care-prioritization change completed successfully, including build, .NET Standard 2.1 persistence build, tests, SQLite schema validation, and Unity scaffold validation. The repository contains 31 versioned SQLite migrations. The exact test count for this latest run has not been confirmed from the run log and is intentionally not stated here.
 
 ## Confirmed project decisions
 
@@ -19,15 +19,15 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">PR CI #51272321647 passed</badge>
+<badge color="success">Astra core PR CI #51343111403 passed</badge>
 
 - Release test build: 2 existing xUnit analyzer warnings, 0 errors.
-- Automated tests: latest push workflow completed successfully; see run `51315031962` for its authoritative test result.
+- Automated tests: latest push workflow completed successfully; see PR workflow run `51343111403`; exact test count is not repeated without the test log.
 - SQLite schema validation and Unity scaffold validation passed with migrations 0001–0031, including trainer capacity guards and append-only recovery observations.
-- Post-merge main CI #51272586757 completed successfully.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
+- Astra has its first executable deterministic care-priority engine in `LD.Core`; it ranks validated candidate actions and has automated tests. Live assessment integration, decision-trace persistence, and Unity presentation remain open.
 - [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
 ## Implemented foundations
@@ -66,7 +66,7 @@ Last updated: 2026-12-23
 - Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Horse training now has an atomic session-plus-staff-work persistence path, with assignment scope, time-window, elapsed-capacity, trainer-overlap, and historical skill/efficiency audit validation. Post-session heart-rate and respiration observations are stored with protocol and environment metadata; comparisons are descriptive only. The workbench also compares recorded workload in two equal 168-hour simulation windows, reporting minutes by intensity, recorded distance coverage, and duration-weighted measured heart rate. This is a reporting view, not a biological threshold or training prescription. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0025 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and post-session horse recovery observations.
+- SQLite migrations 0001–0031 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and post-session horse recovery observations. Migrations 0026–0028 add avian egg/clutch lifecycle, laying schedule history, and mating history; 0029–0030 add mammalian reproductive cycles and immutable breeding policy snapshots; 0031 adds append-only cattle neonatal observation records.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
 - Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, atomic feed settlement, horse training/session staff-work history, historical trainer-skill snapshots, and append-only post-session recovery observations.
 - SQLite backup/restore validates integrity and foreign keys.
