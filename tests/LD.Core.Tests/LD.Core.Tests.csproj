@@ -37,5 +37,6 @@
     <None Include="../../database/migrations/0018_farm_feed_ingredient_profiles.sql" Link="0018_farm_feed_ingredient_profiles.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0019_prototype_scene_buildings.sql" Link="0019_prototype_scene_buildings.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0020_staff_task_work.sql" Link="0020_staff_task_work.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0021_horse_training_sessions.sql" Link="0021_horse_training_sessions.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

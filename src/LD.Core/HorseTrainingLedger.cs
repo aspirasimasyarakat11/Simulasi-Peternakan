@@ -43,6 +43,34 @@ namespace LivestockDynasty.Core
             double? distanceKm = null, double? averageHeartRateBpm = null,
             Guid? trainerStaffId = null, string notes = null)
         {
+            Validate(horseId, startedAt, endedAt, discipline, intensity, distanceKm,
+                averageHeartRateBpm, trainerStaffId);
+            return new HorseTrainingSessionRecord(Guid.NewGuid(), horseId, startedAt,
+                endedAt, discipline, intensity, distanceKm, averageHeartRateBpm,
+                trainerStaffId, NormalizeNotes(notes));
+        }
+
+        public static HorseTrainingSessionRecord Rehydrate(Guid recordId, AnimalId horseId,
+            SimulationTime startedAt, SimulationTime endedAt,
+            HorseTrainingDiscipline discipline, HorseTrainingIntensity intensity,
+            double? distanceKm = null, double? averageHeartRateBpm = null,
+            Guid? trainerStaffId = null, string notes = null)
+        {
+            if (recordId == Guid.Empty)
+                throw new ArgumentException("Training record ID cannot be empty.", nameof(recordId));
+            Validate(horseId, startedAt, endedAt, discipline, intensity, distanceKm,
+                averageHeartRateBpm, trainerStaffId);
+            return new HorseTrainingSessionRecord(recordId, horseId, startedAt,
+                endedAt, discipline, intensity, distanceKm, averageHeartRateBpm,
+                trainerStaffId, NormalizeNotes(notes));
+        }
+
+        private static void Validate(AnimalId horseId, SimulationTime startedAt, SimulationTime endedAt,
+            HorseTrainingDiscipline discipline, HorseTrainingIntensity intensity,
+            double? distanceKm, double? averageHeartRateBpm, Guid? trainerStaffId)
+        {
+            if (horseId.Value == Guid.Empty)
+                throw new ArgumentException("Horse ID cannot be empty.", nameof(horseId));
             if (endedAt <= startedAt)
                 throw new ArgumentException("Training session end must follow its start.", nameof(endedAt));
             if (!Enum.IsDefined(typeof(HorseTrainingDiscipline), discipline))
@@ -57,18 +85,18 @@ namespace LivestockDynasty.Core
                 throw new ArgumentOutOfRangeException(nameof(averageHeartRateBpm));
             if (trainerStaffId.HasValue && trainerStaffId.Value == Guid.Empty)
                 throw new ArgumentException("Trainer staff ID cannot be empty.", nameof(trainerStaffId));
-
-            return new HorseTrainingSessionRecord(horseId, startedAt, endedAt, discipline,
-                intensity, distanceKm, averageHeartRateBpm, trainerStaffId,
-                string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
         }
 
-        internal HorseTrainingSessionRecord(AnimalId horseId, SimulationTime startedAt,
-            SimulationTime endedAt, HorseTrainingDiscipline discipline,
-            HorseTrainingIntensity intensity, double? distanceKm,
-            double? averageHeartRateBpm, Guid? trainerStaffId, string notes)
+        private static string NormalizeNotes(string notes) =>
+            string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+
+        internal HorseTrainingSessionRecord(Guid recordId, AnimalId horseId,
+            SimulationTime startedAt, SimulationTime endedAt,
+            HorseTrainingDiscipline discipline, HorseTrainingIntensity intensity,
+            double? distanceKm, double? averageHeartRateBpm, Guid? trainerStaffId,
+            string notes)
         {
-            RecordId = Guid.NewGuid();
+            RecordId = recordId;
             HorseId = horseId;
             StartedAt = startedAt;
             EndedAt = endedAt;
@@ -93,6 +121,7 @@ namespace LivestockDynasty.Core
 
         public HorseTrainingLedger(AnimalId horseId)
         {
+            if (horseId.Value == Guid.Empty) throw new ArgumentException("Horse ID cannot be empty.", nameof(horseId));
             HorseId = horseId;
         }
 
