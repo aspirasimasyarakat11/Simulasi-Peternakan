@@ -78,9 +78,26 @@ namespace LivestockDynasty.Species
             var weightMax = Required(chickenProfile, "kub_layer_first_lay_body_weight_max_kg", "kg");
             var eggMin = Required(chickenProfile, "kub_layer_first_egg_weight_min_g", "g");
             var eggMax = Required(chickenProfile, "kub_layer_first_egg_weight_max_g", "g");
+            var annualMin = Required(chickenProfile, "kub_layer_annual_egg_count_min", "egg/year");
+            var annualMax = Required(chickenProfile, "kub_layer_annual_egg_count_max", "egg/year");
+            var henDayMin = Required(chickenProfile, "kub_layer_hen_day_min_percent", "percent");
+            var henDayMax = Required(chickenProfile, "kub_layer_hen_day_max_percent", "percent");
+            var henDayAverage = Required(chickenProfile, "kub_layer_hen_day_average_percent", "percent");
+            var peakMin = Required(chickenProfile, "kub_layer_peak_hen_day_min_percent", "percent");
+            var peakMax = Required(chickenProfile, "kub_layer_peak_hen_day_max_percent", "percent");
+            var feedMin = Required(chickenProfile, "kub_layer_daily_feed_min_g", "g/day");
+            var feedMax = Required(chickenProfile, "kub_layer_daily_feed_max_g", "g/day");
+
             ValidateRange(ageMin, ageMax);
             ValidateRange(weightMin, weightMax);
             ValidateRange(eggMin, eggMax);
+            ValidateRange(annualMin, annualMax);
+            ValidateRange(henDayMin, henDayMax);
+            ValidateRange(peakMin, peakMax);
+            ValidateRange(feedMin, feedMax);
+            if (henDayMax.Value > 100 || peakMax.Value > 100 ||
+                henDayAverage.Value < henDayMin.Value || henDayAverage.Value > henDayMax.Value)
+                throw new InvalidOperationException("KUB-1 hen-day production references are invalid.");
 
             double ageWeeks = ageHours / 168d;
             return new KubFirstLayAssessment(hen.Id, ageWeeks,
