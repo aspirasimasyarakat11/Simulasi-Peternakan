@@ -14,7 +14,7 @@ namespace LivestockDynasty.UnityPrototype
         public string PrototypeId { get; private set; }
         public bool NeedsAttention { get; private set; }
 
-        public void Initialize(string species, string prototypeId)
+        public void Initialize(string species, string prototypeId, bool needsAttention = false)
         {
             Species = species;
             PrototypeId = prototypeId;
@@ -33,6 +33,7 @@ namespace LivestockDynasty.UnityPrototype
             material.color = new Color(1f, 0.78f, 0.12f);
             renderer.sharedMaterial = material;
             _selectionMarker.SetActive(false);
+            NeedsAttention = needsAttention;
         }
 
         public void SetSelected(bool selected)
