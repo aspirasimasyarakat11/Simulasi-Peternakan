@@ -44,6 +44,9 @@ namespace LivestockDynasty.Tests
             Assert.Equal(906.1, result.StudyMeanMillilitres);
             Assert.Equal(43.9, result.DifferenceFromStudyMeanMillilitres, 1);
             Assert.Equal(65, result.StudySampleSize);
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, result.EvidenceGrade);
+            Assert.Contains("65 Sapera does", result.ReferencePopulationScope);
+            Assert.Contains("morning plus noon", result.ReferencePopulationScope);
             Assert.Equal(SaperaDailyMilkYieldStatus.WithinStudyObservedRange, result.Status);
             Assert.Equal(2, result.LactationNumber);
         }
@@ -67,6 +70,23 @@ namespace LivestockDynasty.Tests
         {
             var doe = Doe();
             var ledger = LedgerWithSessions(doe, 0.5, 0);
+            Assert.Throws<InvalidOperationException>(() =>
+                new SaperaDailyMilkYieldAssessmentEngine().Assess(
+                    doe, ledger, new SimulationTime(0), new SimulationTime(24)));
+        }
+
+
+        [Fact]
+        public void RejectsMixedLactationNumbersWithinOneDailyAssessment()
+        {
+            var doe = Doe();
+            var ledger = new AnimalProductionLedger(doe.Id);
+            var service = new GoatMilkRecordingService();
+            service.RecordMeasuredMilk(doe, ledger, new SimulationTime(0), new SimulationTime(8),
+                1, GoatMilkingSession.Morning, 0.4, 90, "morning-lot");
+            service.RecordMeasuredMilk(doe, ledger, new SimulationTime(0), new SimulationTime(14),
+                2, GoatMilkingSession.Noon, 0.4, 90, "noon-lot");
+
             Assert.Throws<InvalidOperationException>(() =>
                 new SaperaDailyMilkYieldAssessmentEngine().Assess(
                     doe, ledger, new SimulationTime(0), new SimulationTime(24)));
