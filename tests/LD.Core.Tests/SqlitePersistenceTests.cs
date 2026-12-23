@@ -850,6 +850,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(new SimulationTime(5000), scheduleAfterRejectedBatch.Schedule.NextLayAt);
                 Assert.Equal(0, scheduleAfterRejectedBatch.Schedule.EggsLaid);
                 Assert.Empty(await new SqliteAnimalProductionStore(database).ReadByAnimalAsync(hen.Id));
+                Assert.Null(await avianEggStore.ReadClutchAsync(layingClutch.ClutchId));
                 await layingStore.PersistAttemptsWithClutchAsync("farm-test", layingClutch,
                     layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
                     firstLayingBatch.ProductionRecords);
