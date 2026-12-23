@@ -893,11 +893,11 @@ namespace LivestockDynasty.Tests
                 var persistedHatchedEgg = allFarmEggs.Single(x => x.EggId == hatchedEgg.EggId);
                 var restoredHatchedEgg = AvianEgg.Restore(persistedHatchedEgg.EggId,
                     persistedHatchedEgg.DamId, persistedHatchedEgg.SpeciesCode,
-                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.SireId,
-                    persistedHatchedEgg.Status, persistedHatchedEgg.IncubationStartedAt,
-                    persistedHatchedEgg.DueAt, persistedHatchedEgg.LastCandledAt,
-                    persistedHatchedEgg.LastEmbryoViability, persistedHatchedEgg.HatchlingId,
-                    persistedHatchedEgg.OutcomeReason);
+                    persistedHatchedEgg.LaidAt, persistedHatchedEgg.Status, persistedHatchedEgg.SireId,
+                    persistedHatchedEgg.IncubationStartedAt, persistedHatchedEgg.DueAt,
+                    persistedHatchedEgg.LastCandledAt, persistedHatchedEgg.LastEmbryoViability,
+                    persistedHatchedEgg.HatchlingId, persistedHatchedEgg.OutcomeReason,
+                    persistedHatchedEgg.LastEventAt);
                 Assert.Equal(AvianEggStatus.Hatched, restoredHatchedEgg.Status);
                 Assert.Equal(chick.Id, restoredHatchedEgg.HatchlingId.Value);
 
