@@ -470,6 +470,11 @@ def main():
         SET cost='0' WHERE treatment_id='treatment-1'""")
     expect_integrity_error(connection, """DELETE FROM animal_treatment_events
         WHERE treatment_id='treatment-1'""")
+    connection.executescript((ROOT / "database" / "migrations" / "0020_staff_task_work.sql").read_text(encoding="utf-8"))
+    connection.execute("INSERT INTO farm_staff_task_work (assignment_id, feeding_event_id, simulation_hour, task_code, work_units, hours_used) VALUES ('assignment-1', 'feed-event-1', 80, 'feeding', 1, 0.8)")
+    assert connection.execute("SELECT COUNT(*) FROM farm_staff_task_work WHERE assignment_id='assignment-1'").fetchone()[0] == 1
+    expect_integrity_error(connection, "UPDATE farm_staff_task_work SET hours_used=0.1 WHERE feeding_event_id='feed-event-1'")
+    expect_integrity_error(connection, "DELETE FROM farm_staff_task_work WHERE feeding_event_id='feed-event-1'")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, and prototype scene building placements.")
     connection.close()

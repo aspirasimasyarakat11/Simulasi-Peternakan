@@ -82,7 +82,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Farm staff roster, role/skill/wage contracts, accrued daily payroll, and atomic finance settlement
 - [x] One-active-task staff assignments with optional species/building targets and skill-efficiency projection
 - [x] Deterministic staff task-capacity estimator with skill-scaled throughput, capped completion, and remaining-hours reporting (generic estimate only; actual operations still need adapters)
-- [ ] Connect staff efficiency to production, feeding, cleaning, veterinary, and horse-training workloads
+- [x] Initial staff-assisted feeding adapter: assignment/species validation, elapsed-capacity enforcement, and append-only work record committed atomically with feed settlement (test coverage pending)
+- [ ] Connect staff efficiency to cleaning, veterinary, production, and horse-training workloads; expand feeding into daily scheduled herd workloads
 - [ ] Research, machinery, maintenance, logistics, and recurring operating costs
 - [ ] Money sinks and scalable late-game progression
 
