@@ -46,6 +46,8 @@ namespace LivestockDynasty.Core
             if (damStatus != AnimalLifecycleStatus.Alive || sireStatus != AnimalLifecycleStatus.Alive)
                 throw new InvalidOperationException("Both birds must be alive at mating.");
             if (dam.Id == sire.Id) throw new InvalidOperationException("An animal cannot mate with itself.");
+            if (!dam.BirthTimeKnown || !sire.BirthTimeKnown)
+                throw new InvalidOperationException("Avian mating requires verified birth times for both parents.");
             if (matedAt < dam.BirthTime || matedAt < sire.BirthTime)
                 throw new ArgumentOutOfRangeException(nameof(matedAt));
 
