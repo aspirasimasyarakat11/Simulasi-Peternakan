@@ -72,8 +72,21 @@ namespace LivestockDynasty.Tests
                     sire, sireGenotype, "farm-hatch", "line-a", hatchTime,
                     new FixedAlleleRandomSource(0, 1));
 
-                await new SqliteAvianHatchlingStore(database).SaveHatchlingAsync(
-                    "farm-hatch", hatchling, hatchTime);
+                var hatchlingStore = new SqliteAvianHatchlingStore(database);
+                var invalidIdentity = new AnimalIdentity(hatchling.Identity.Id, "chicken",
+                    "missing-breed", "farm-hatch", AnimalSex.Unknown, hatchTime,
+                    damId: damId, sireId: sireId);
+                var invalidRecord = new AvianHatchlingRecord(hatchling.EggId,
+                    invalidIdentity, hatchling.Genotype);
+                await Assert.ThrowsAsync<SqliteException>(() =>
+                    hatchlingStore.SaveHatchlingAsync("farm-hatch", invalidRecord, hatchTime));
+                Assert.False(await animals.ExistsAsync(hatchling.Identity.Id));
+                Assert.Null(await genetics.LoadGenotypeAsync(hatchling.Identity.Id));
+                var eggAfterRejectedHatch = Assert.Single(await eggs.ReadByFarmAsync("farm-hatch"),
+                    x => x.EggId == egg.EggId);
+                Assert.Equal(AvianEggStatus.Incubating, eggAfterRejectedHatch.Status);
+
+                await hatchlingStore.SaveHatchlingAsync("farm-hatch", hatchling, hatchTime);
 
                 var persistedAnimal = await animals.GetAsync(hatchling.Identity.Id);
                 var persistedGenotype = await genetics.LoadGenotypeAsync(hatchling.Identity.Id);
