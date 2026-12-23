@@ -61,9 +61,12 @@ namespace LivestockDynasty.Species
             Add(profile, "kub_layer_first_egg_weight_max_g", 45, "g", title, uri, publisher, scope, "Upper end of the 36–45 g egg-weight reference.");
             Add(profile, "kub_layer_annual_egg_count_min", 160, "egg/year", title, uri, publisher, scope, "Lower end of the 160–180 eggs per hen per year production reference.");
             Add(profile, "kub_layer_annual_egg_count_max", 180, "egg/year", title, uri, publisher, scope, "Upper end of the 160–180 eggs per hen per year production reference.");
-            Add(profile, "kub_layer_hen_day_min_percent", 44, "percent", title, uri, publisher, scope, "Lower end of 44–70% hen-day production.");
-            Add(profile, "kub_layer_hen_day_max_percent", 70, "percent", title, uri, publisher, scope, "Upper end of 44–70% hen-day production.");
-            Add(profile, "kub_layer_hen_day_average_percent", 50, "percent", title, uri, publisher, scope, "Reported average hen-day production.");
+            const string henDayTitle = "Panduan Pemeliharaan Ayam Kampung Unggul Badan Litbang Pertanian";
+            const string henDayUri = "https://repository.pertanian.go.id/server/api/core/bitstreams/e555afb5-e515-4726-a15b-c4e299260985/content";
+            const string henDayPublisher = "Balai Penelitian Ternak / Kementerian Pertanian";
+            Add(profile, "kub_layer_hen_day_min_percent", 44, "percent", henDayTitle, henDayUri, henDayPublisher, scope, "Lower end of the 44–70% hen-day production range reported in the KUB-1 husbandry guide.");
+            Add(profile, "kub_layer_hen_day_max_percent", 70, "percent", henDayTitle, henDayUri, henDayPublisher, scope, "Upper end of the 44–70% hen-day production range reported in the KUB-1 husbandry guide.");
+            Add(profile, "kub_layer_hen_day_average_percent", 50, "percent", henDayTitle, henDayUri, henDayPublisher, scope, "Reported average hen-day production in the KUB-1 husbandry guide.");
             Add(profile, "kub_layer_peak_hen_day_min_percent", 65, "percent", title, uri, publisher, scope, "Lower end of the 65–70% peak production range.");
             Add(profile, "kub_layer_peak_hen_day_max_percent", 70, "percent", title, uri, publisher, scope, "Upper end of the 65–70% peak production range.");
             Add(profile, "kub_layer_daily_feed_min_g", 85, "g/day", title, uri, publisher, scope, "Lower end of the 85–90 g per bird per day feed-intake reference.");
