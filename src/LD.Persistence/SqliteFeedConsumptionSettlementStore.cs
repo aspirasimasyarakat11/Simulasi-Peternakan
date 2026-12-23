@@ -26,7 +26,8 @@ namespace LivestockDynasty.Persistence
         public async Task<PersistedFeedSettlement> RecordFeedingAsync(
             string farmId, string animalId, SimulationTime at, IEnumerable<RationLine> ration,
             string currencyCode, string referenceCode, DateTimeOffset recordedAtUtc,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default, Guid? staffAssignmentId = null,
+            double? staffBaseWorkUnitsPerHour = null)
         {
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
@@ -37,6 +38,11 @@ namespace LivestockDynasty.Persistence
                 throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
             if (string.IsNullOrWhiteSpace(referenceCode))
                 throw new ArgumentException("A unique feeding reference code is required.", nameof(referenceCode));
+            if (staffAssignmentId.HasValue != staffBaseWorkUnitsPerHour.HasValue)
+                throw new ArgumentException("Staff assignment and base work rate must be supplied together.");
+            if (staffBaseWorkUnitsPerHour.HasValue &&
+                (double.IsNaN(staffBaseWorkUnitsPerHour.Value) || double.IsInfinity(staffBaseWorkUnitsPerHour.Value) || staffBaseWorkUnitsPerHour.Value <= 0))
+                throw new ArgumentOutOfRangeException(nameof(staffBaseWorkUnitsPerHour));
 
             var suppliedLines = ration.ToArray();
             if (suppliedLines.Length == 0 || suppliedLines.Any(x => x == null))
@@ -133,6 +139,44 @@ namespace LivestockDynasty.Persistence
                     throw new InvalidOperationException("Animal does not belong to the specified farm.");
             }
 
+            double staffHoursForThisFeeding = 0;
+            if (staffAssignmentId.HasValue)
+            {
+                double skillLevel;
+                long assignedHour;
+                await using (var assignmentCheck = connection.CreateCommand())
+                {
+                    assignmentCheck.Transaction = (SqliteTransaction)transaction;
+                    assignmentCheck.CommandText = @"SELECT skill_level, a.assigned_hour
+                        FROM farm_staff_assignments a
+                        INNER JOIN farm_staff_members s ON s.staff_id = a.staff_id
+                        WHERE a.assignment_id = $assignment AND a.farm_id = $farm
+                          AND a.task_code = 'feeding' AND a.ended_hour IS NULL AND s.is_active = 1
+                          AND (a.species_code IS NULL OR a.species_code = (SELECT species_code FROM animals WHERE animal_id = $animal))";
+                    assignmentCheck.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
+                    assignmentCheck.Parameters.AddWithValue("$farm", normalizedFarm);
+                    assignmentCheck.Parameters.AddWithValue("$animal", normalizedAnimal);
+                    await using var assignmentReader = await assignmentCheck.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    if (!await assignmentReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                        throw new InvalidOperationException("An active feeding assignment for this farm and animal species is required.");
+                    skillLevel = assignmentReader.GetDouble(0);
+                    assignedHour = assignmentReader.GetInt64(1);
+                }
+                if (at.TotalHours <= assignedHour)
+                    throw new InvalidOperationException("Staff feeding work must occur after the assignment starts.");
+                double efficiency = StaffWorkEstimate.EfficiencyFromSkill(skillLevel);
+                staffHoursForThisFeeding = 1.0 / (staffBaseWorkUnitsPerHour.Value * efficiency);
+                await using var capacityCheck = connection.CreateCommand();
+                capacityCheck.Transaction = (SqliteTransaction)transaction;
+                capacityCheck.CommandText = @"SELECT COALESCE(SUM(hours_used), 0) FROM farm_staff_task_work
+                    WHERE assignment_id = $assignment";
+                capacityCheck.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
+                double alreadyUsed = Convert.ToDouble(await capacityCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                double availableHours = at.TotalHours - assignedHour;
+                if (alreadyUsed + staffHoursForThisFeeding > availableHours + 0.0000001)
+                    throw new InvalidOperationException("Assigned staff does not have enough elapsed work capacity for this feeding.");
+            }
+
             foreach (var item in required.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 await using var stockUpdate = connection.CreateCommand();
@@ -213,6 +257,20 @@ namespace LivestockDynasty.Persistence
                 lineInsert.Parameters.AddWithValue("$energy", line.Ingredient.MetabolizableEnergyMjPerKgDm);
                 lineInsert.Parameters.AddWithValue("$cost", line.Ingredient.CostPerKgAsFed.ToString(CultureInfo.InvariantCulture));
                 await lineInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            if (staffAssignmentId.HasValue)
+            {
+                await using var workInsert = connection.CreateCommand();
+                workInsert.Transaction = (SqliteTransaction)transaction;
+                workInsert.CommandText = @"INSERT INTO farm_staff_task_work
+                    (assignment_id, feeding_event_id, simulation_hour, task_code, work_units, hours_used)
+                    VALUES ($assignment, $event, $hour, 'feeding', 1, $hours)";
+                workInsert.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
+                workInsert.Parameters.AddWithValue("$event", eventId);
+                workInsert.Parameters.AddWithValue("$hour", at.TotalHours);
+                workInsert.Parameters.AddWithValue("$hours", staffHoursForThisFeeding);
+                await workInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
