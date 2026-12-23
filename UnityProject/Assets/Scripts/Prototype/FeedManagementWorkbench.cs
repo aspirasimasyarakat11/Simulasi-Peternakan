@@ -2,15 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using LivestockDynasty.Core;
+using LivestockDynasty.Persistence;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
-    /// Playable prototype feed workbench. Uses the shared in-memory farm cash ledger
-    /// and feed inventory; it is intentionally not presented as durable save integration.
-    /// Ingredient composition must be entered from a feed label or laboratory analysis.
+    /// Individual feed workbench. In persistent mode, ingredient profiles, stock,
+    /// feed events and cash settlement are stored in SQLite.
+    /// Composition must come from a real label or laboratory analysis.
     /// </summary>
     public sealed class FeedManagementWorkbench : MonoBehaviour
     {
@@ -19,10 +21,20 @@ namespace LivestockDynasty.UnityPrototype
             new Dictionary<string, FeedIngredient>(StringComparer.OrdinalIgnoreCase);
         private readonly List<RationLine> _ration = new List<RationLine>();
         private readonly IndividualFeedConsumptionService _feeding = new IndividualFeedConsumptionService();
+        private readonly List<FeedStock> _persistedStocks = new List<FeedStock>();
         private FarmFinanceLedger _finance;
+        private SqliteFeedIngredientStore _ingredientStore;
+        private SqliteFeedInventoryStore _inventoryStore;
+        private SqliteFeedConsumptionSettlementStore _settlementStore;
+        private SqliteFarmFinanceStore _financeStore;
+        private string _farmId;
+        private string _currencyCode = "IDR";
         private SimulationTime _currentTime = new SimulationTime(0);
         private bool _visible = true;
-        private string _animalId = "animal-001";
+        private bool _persistentMode;
+        private bool _persistentReady;
+        private decimal _persistedBalance;
+        private string _animalId = "";
         private string _ingredientId = "";
         private string _dryMatter = "";
         private string _energy = "";
@@ -31,17 +43,51 @@ namespace LivestockDynasty.UnityPrototype
         private string _calcium = "";
         private string _phosphorus = "";
         private string _cost = "";
+        private string _sourceReference = "";
         private string _stockQuantity = "10";
         private string _rationQuantity = "1";
         private string _status = "Register feed composition from a real label or laboratory analysis.";
         private int _eventNumber;
 
-        public decimal Balance => _finance == null ? 0m : _finance.Balance;
+        public decimal Balance => _persistentMode ? _persistedBalance : (_finance == null ? 0m : _finance.Balance);
         public bool IsVisible => _visible;
+        public bool IsPersistent => _persistentMode;
+        public bool IsPersistentReady => _persistentReady;
 
         public void Initialize(FarmFinanceLedger finance)
         {
+            _persistentMode = false;
+            _persistentReady = false;
             _finance = finance ?? throw new ArgumentNullException(nameof(finance));
+            _status = "Prototype session mode — data is not durable.";
+        }
+
+        public void InitializePersistent(SqliteDatabase database, string farmId,
+            string animalId, string currencyCode)
+        {
+            if (database == null) throw new ArgumentNullException(nameof(database));
+            if (string.IsNullOrWhiteSpace(farmId)) throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Trim().Length != 3)
+                throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
+
+            _persistentMode = true;
+            _persistentReady = false;
+            _finance = null;
+            _farmId = farmId.Trim();
+            _currencyCode = currencyCode.Trim().ToUpperInvariant();
+            if (!string.IsNullOrWhiteSpace(animalId)) _animalId = animalId.Trim();
+            _ingredientStore = new SqliteFeedIngredientStore(database);
+            _inventoryStore = new SqliteFeedInventoryStore(database);
+            _settlementStore = new SqliteFeedConsumptionSettlementStore(database);
+            _financeStore = new SqliteFarmFinanceStore(database);
+            _status = "Loading saved ingredient analyses and feed stock...";
+            _ = LoadPersistentStateAsync();
+        }
+
+        public void SetAnimalId(string animalId)
+        {
+            if (!string.IsNullOrWhiteSpace(animalId))
+                _animalId = animalId.Trim();
         }
 
         public void SetSimulationTime(SimulationTime currentTime) => _currentTime = currentTime;
@@ -50,14 +96,24 @@ namespace LivestockDynasty.UnityPrototype
 
         private void OnGUI()
         {
-            if (!_visible || _finance == null) return;
-            GUILayout.BeginArea(new Rect(Screen.width - 420, 16, 400, Screen.height - 32), GUI.skin.box);
-            GUILayout.Label("FEED MANAGEMENT  |  PROTOTYPE");
-            GUILayout.Label("Farm cash: Rp " + _finance.Balance.ToString("N0", CultureInfo.InvariantCulture));
-            GUILayout.Label("Animal ID");
+            if (!_visible) return;
+            if (!_persistentMode && _finance == null) return;
+
+            GUILayout.BeginArea(new Rect(Screen.width - 430, 16, 410, Screen.height - 32), GUI.skin.box);
+            GUILayout.Label(_persistentMode ? "FEED MANAGEMENT  |  SQLITE" : "FEED MANAGEMENT  |  PROTOTYPE");
+            if (_persistentMode && !_persistentReady)
+            {
+                GUILayout.Label(_status, GUI.skin.textArea);
+                GUILayout.EndArea();
+                return;
+            }
+
+            GUILayout.Label((_persistentMode ? "Persistent farm cash: Rp " : "Prototype farm cash: Rp ") +
+                Balance.ToString("N0", CultureInfo.InvariantCulture));
+            GUILayout.Label("Animal permanent ID");
             _animalId = GUILayout.TextField(_animalId);
             GUILayout.Space(5);
-            GUILayout.Label("1. Feed composition (enter measured values per kg dry matter)");
+            GUILayout.Label("1. Feed composition (measured values per kg dry matter)");
             _ingredientId = Field("Ingredient ID", _ingredientId);
             _dryMatter = Field("Dry matter fraction (0-1)", _dryMatter);
             _energy = Field("ME (MJ/kg DM)", _energy);
@@ -66,6 +122,7 @@ namespace LivestockDynasty.UnityPrototype
             _calcium = Field("Calcium (g/kg DM)", _calcium);
             _phosphorus = Field("Phosphorus (g/kg DM)", _phosphorus);
             _cost = Field("Cost (Rp/kg as-fed)", _cost);
+            _sourceReference = Field("Label / lab source reference", _sourceReference);
             if (GUILayout.Button("Register / update ingredient analysis")) RegisterIngredient();
 
             GUILayout.Space(7);
@@ -81,16 +138,28 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label(line.Ingredient.IngredientId + "  |  " +
                     line.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
             if (GUILayout.Button("Clear ration")) _ration.Clear();
-            if (GUILayout.Button("Feed selected animal and book cost")) FeedAnimal();
+            if (GUILayout.Button(_persistentMode ? "Feed animal — settle in SQLite" : "Feed animal and book prototype cost"))
+                FeedAnimal();
 
             GUILayout.Space(7);
             GUILayout.Label("Stock on hand");
-            foreach (var stock in _inventory.Stocks.OrderBy(x => x.IngredientId))
-                GUILayout.Label(stock.IngredientId + ": " +
-                    stock.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
+            if (_persistentMode)
+            {
+                foreach (var stock in _persistedStocks.OrderBy(x => x.IngredientId))
+                    GUILayout.Label(stock.IngredientId + ": " +
+                        stock.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
+            }
+            else
+            {
+                foreach (var stock in _inventory.Stocks.OrderBy(x => x.IngredientId))
+                    GUILayout.Label(stock.IngredientId + ": " +
+                        stock.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
+            }
             GUILayout.Label("Recent action: " + _status, GUI.skin.textArea);
-            GUILayout.Label("Prototype session only: inventory and feed events are not yet saved to SQLite.");
-            GUILayout.Label("Nutrient adequacy is not certified here until an approved species/stage profile is connected.");
+            GUILayout.Label(_persistentMode
+                ? "Ingredient analysis, stock, feed history and feed cash settlement are saved in SQLite."
+                : "Prototype session only: inventory and feed events are not saved to SQLite.");
+            GUILayout.Label("Nutrient adequacy is not certified until an approved species/stage profile is connected.");
             GUILayout.EndArea();
         }
 
@@ -103,15 +172,48 @@ namespace LivestockDynasty.UnityPrototype
             return value;
         }
 
-        private void RegisterIngredient()
+        private async Task LoadPersistentStateAsync()
+        {
+            try
+            {
+                var profiles = await _ingredientStore.ReadAllAsync(_farmId);
+                _ingredients.Clear();
+                foreach (var profile in profiles)
+                {
+                    if (!string.Equals(profile.CurrencyCode, _currencyCode, StringComparison.Ordinal))
+                        throw new InvalidOperationException("Saved ingredient currency does not match the farm ledger.");
+                    _ingredients[profile.Ingredient.IngredientId] = profile.Ingredient;
+                }
+                await RefreshPersistentStateAsync();
+                _persistentReady = true;
+                _status = "SQLite workbench ready. Loaded " + _ingredients.Count +
+                    " ingredient profiles and " + _persistedStocks.Count + " stock lines.";
+            }
+            catch (Exception exception)
+            {
+                _persistentReady = false;
+                _status = "SQLite feed workbench failed to load: " + exception.Message;
+                Debug.LogError(_status);
+            }
+        }
+
+        private async Task RefreshPersistentStateAsync()
+        {
+            _persistedStocks.Clear();
+            _persistedStocks.AddRange(await _inventoryStore.GetAllAsync(_farmId));
+            _persistedBalance = await _financeStore.GetBalanceAsync(_farmId);
+        }
+
+        private async void RegisterIngredient()
         {
             if (string.IsNullOrWhiteSpace(_ingredientId) ||
                 !TryDouble(_dryMatter, out var dm) || !TryDouble(_energy, out var energy) ||
                 !TryDouble(_protein, out var protein) || !TryDouble(_fiber, out var fiber) ||
                 !TryDouble(_calcium, out var calcium) || !TryDouble(_phosphorus, out var phosphorus) ||
-                !decimal.TryParse(_cost, NumberStyles.Number, CultureInfo.InvariantCulture, out var cost))
+                !decimal.TryParse(_cost, NumberStyles.Number, CultureInfo.InvariantCulture, out var cost) ||
+                string.IsNullOrWhiteSpace(_sourceReference))
             {
-                _status = "Incomplete composition or cost. Use numeric values from feed analysis.";
+                _status = "Composition, cost and a label/laboratory source reference are required.";
                 return;
             }
 
@@ -119,16 +221,23 @@ namespace LivestockDynasty.UnityPrototype
             {
                 var ingredient = new FeedIngredient(_ingredientId.Trim(), dm, energy, protein,
                     fiber, calcium, phosphorus, cost);
+                if (_persistentMode)
+                {
+                    if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    await _ingredientStore.UpsertAsync(_farmId, ingredient, _currencyCode,
+                        _sourceReference.Trim(), DateTimeOffset.UtcNow);
+                }
                 _ingredients[ingredient.IngredientId] = ingredient;
-                _status = "Ingredient analysis registered: " + ingredient.IngredientId;
+                _status = "Ingredient analysis saved: " + ingredient.IngredientId +
+                    " (source: " + _sourceReference.Trim() + ")";
             }
             catch (Exception exception)
             {
-                _status = "Invalid ingredient: " + exception.Message;
+                _status = "Invalid or unsaved ingredient: " + exception.Message;
             }
         }
 
-        private void ReceiveStock()
+        private async void ReceiveStock()
         {
             if (!_ingredients.ContainsKey(_ingredientId.Trim()) ||
                 !TryDouble(_stockQuantity, out var quantity) || quantity <= 0)
@@ -138,7 +247,16 @@ namespace LivestockDynasty.UnityPrototype
             }
             try
             {
-                _inventory.Receive(_ingredientId.Trim(), quantity);
+                if (_persistentMode)
+                {
+                    if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    await _inventoryStore.ReceiveAsync(_farmId, _ingredientId.Trim(), quantity);
+                    await RefreshPersistentStateAsync();
+                }
+                else
+                {
+                    _inventory.Receive(_ingredientId.Trim(), quantity);
+                }
                 _status = "Received " + quantity.ToString("0.###", CultureInfo.InvariantCulture) +
                     " kg of " + _ingredientId.Trim() + ". Feed cost is booked when consumed.";
             }
@@ -160,20 +278,37 @@ namespace LivestockDynasty.UnityPrototype
             _status = "Added " + ingredient.IngredientId + " to the draft ration.";
         }
 
-        private void FeedAnimal()
+        private async void FeedAnimal()
         {
             if (string.IsNullOrWhiteSpace(_animalId) || _ration.Count == 0)
             {
-                _status = "Animal ID and at least one ration line are required.";
+                _status = "Permanent Animal ID and at least one ration line are required.";
                 return;
             }
             try
             {
-                var record = _feeding.RecordFeeding(_animalId.Trim(), _currentTime, _ration,
-                    _inventory, _finance, "unity-feed-" + (++_eventNumber).ToString(CultureInfo.InvariantCulture));
-                _status = "Fed " + record.AnimalId + ": " +
-                    record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
-                    " kg; booked Rp " + record.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
+                if (_persistentMode)
+                {
+                    if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
+                    if (!AnimalId.TryParse(_animalId.Trim(), out var permanentId))
+                        throw new InvalidOperationException("Enter a valid permanent AnimalId from the inspection panel.");
+                    var result = await _settlementStore.RecordFeedingAsync(_farmId,
+                        permanentId.ToString(), _currentTime, _ration, _currencyCode,
+                        "unity-feed-" + Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow);
+                    _persistedBalance = result.FarmBalanceAfter;
+                    await RefreshPersistentStateAsync();
+                    _status = "Persisted feeding for " + result.AnimalId + ": " +
+                        result.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                        " kg; debited Rp " + result.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    var record = _feeding.RecordFeeding(_animalId.Trim(), _currentTime, _ration,
+                        _inventory, _finance, "unity-feed-" + (++_eventNumber).ToString(CultureInfo.InvariantCulture));
+                    _status = "Fed " + record.AnimalId + ": " +
+                        record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                        " kg; booked Rp " + record.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
+                }
                 _ration.Clear();
             }
             catch (Exception exception)
