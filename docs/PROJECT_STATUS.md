@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">PR CI #51267922838 passed</badge>
+<badge color="success">PR CI #51270474728 passed</badge>
 
 - Release test build: 2 existing xUnit analyzer warnings, 0 errors.
-- Automated tests: 447 passed, 0 failed, 0 skipped.
-- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0023, including historical trainer skill/efficiency audit.
-- Post-merge main CI #51268074781 completed successfully.
+- Automated tests: 450 passed, 0 failed, 0 skipped.
+- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0025, including trainer capacity guards and append-only recovery observations.
+- Post-merge main CI #51270635999 completed successfully.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
-- SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, and historical trainer-skill audit.
+- SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
 - [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
@@ -61,12 +61,12 @@ Last updated: 2026-12-23
 - Staff-assisted individual feeding is settled atomically with feed stock deduction, farm cash debit, immutable ration/event history, and an append-only work record tied to the active feeding assignment. It enforces species targeting and elapsed capacity using saved skill; it is not itself a daily scheduled workload system.
 - A daily whole-animal feeding workload assessor now estimates how many animals one feeding assignment can cover within a specified daily shift, respects assignment start/end and species scope, applies persisted skill, and reports unfinished herd count and unused hours. Work units per animal and base throughput are operational tuning inputs, not sourced biological feed requirements; this remains a planning estimate, not persisted completion of daily feeding.
 - A deterministic work-capacity estimator converts assigned hours, base task rate, and skill into capped completed work units plus remaining work/time. Persisted staff assignments expose this estimate directly using their saved skill level, with tests for full and partial capacity. This is still a planning estimate for generic work demand. Horse training now also records completed trainer work against the matching staff assignment; other task execution adapters remain incomplete.
-- Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Horse training now has an atomic session-plus-staff-work persistence path, with assignment scope, time-window, elapsed-capacity, trainer-overlap, and historical skill/efficiency audit validation. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
+- Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Horse training now has an atomic session-plus-staff-work persistence path, with assignment scope, time-window, elapsed-capacity, trainer-overlap, and historical skill/efficiency audit validation. Post-session heart-rate and respiration observations are stored with protocol and environment metadata; comparisons are descriptive only. Cleaning, veterinary, and production operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0023 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, horse-training staff work, and historical trainer-skill audit.
+- SQLite migrations 0001–0025 cover core schema, feed, finance, production, health, genetics, horse career and training, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, append-only staff task-work records, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and post-session horse recovery observations.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
-- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, atomic feed settlement, horse training/session staff-work history, and historical trainer-skill snapshots.
+- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, atomic feed settlement, horse training/session staff-work history, historical trainer-skill snapshots, and append-only post-session recovery observations.
 - SQLite backup/restore validates integrity and foreign keys.
 - Named save slots support safe identifiers, metadata, atomic file replacement, list/restore/delete, and round-trip tests.
 - Save slots snapshot the current SQLite database, but not all intended gameplay state exists in persistence yet. Complete farm-state orchestration, animal growth/condition progression snapshots, equipment, and all future gameplay aggregates remain open.
@@ -75,7 +75,7 @@ Last updated: 2026-12-23
 - UnityProject contains a Unity 6 project scaffold.
 - Local Core and Species packages reference the shared domain source.
 - An Editor menu command generates a prototype farm scene.
-- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, and named save-slot/scene-sidecar pairing. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. A prototype horse-training workbench records completed sessions for a selected registered horse and can optionally hire/assign a trainer whose session work and historical skill snapshot persist together. This is not yet automated lactation or milking.
+- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, and named save-slot/scene-sidecar pairing. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. A prototype horse-training workbench records completed sessions for a selected registered horse and can optionally hire/assign a trainer whose session work and historical skill snapshot persist together. It also records post-session heart-rate/respiration measurements with a player-defined protocol and minute mark, and shows descriptive comparisons only for matching protocol/time checkpoints. No medical diagnosis or automatic fitness score is inferred. This is not yet automated lactation or milking.
 - Animal models are low-poly primitives, not realistic breed-specific production assets.
 - Unity Editor compilation, native SQLite runtime loading, full farm save/load orchestration, complete gameplay integration, scene playtesting, and a distributable player build have not been verified.
 
@@ -86,7 +86,7 @@ Last updated: 2026-12-23
 3. Extend staff productivity beyond the tested daily feeding workload estimator into persisted daily feeding execution, cleaning, veterinary, production, and horse-training operations.
 4. Complete species-specific rations, water demand, environmental stress, housing standards, disease/diagnostic systems, and veterinary workflows.
 5. Finish the economy: processing, storage, contracts, debt, machinery, maintenance, logistics, market-data ingestion, and meaningful money sinks.
-6. Complete horse training, fatigue, injury/recovery, race discipline rules, and breed-aware performance.
+6. Complete adaptive horse training, fatigue/injury/recovery modeling, race discipline rules, and breed-aware performance.
 7. Open and compile the Unity project in Unity Editor, generate/playtest the scene, integrate persistence, and build a PC player.
 8. Replace blockout animals with realistic breed-specific models, rigs, animations, and materials.
 9. Complete whole-farm save/load orchestration and run end-to-end gameplay, persistence, performance, and release tests.
