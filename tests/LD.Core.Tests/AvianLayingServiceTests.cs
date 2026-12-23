@@ -95,5 +95,19 @@ namespace LivestockDynasty.Tests
             Assert.True(result.HasMoreDueAttempts);
             Assert.Equal(new SimulationTime(288), schedule.NextLayAt);
         }
+        [Fact]
+        public void RefusesLayingWhenBirthTimeIsUnknown()
+        {
+            var bird = new AnimalIdentity(Id(1), "chicken", "test-line", "farm",
+                AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
+            var schedule = new AvianLayingSchedule(bird.Id, "chicken", new SimulationTime(240));
+            var clutch = new AvianEggClutch(Guid.NewGuid(), bird.Id, "chicken", new SimulationTime(240));
+
+            Assert.Throws<InvalidOperationException>(() => new AvianLayingService().ProcessDue(
+                bird, AnimalLifecycleStatus.Alive, Condition(), Profile(), schedule, clutch,
+                new SimulationTime(240)));
+            Assert.Empty(clutch.Eggs);
+            Assert.Equal(new SimulationTime(240), schedule.NextLayAt);
+        }
     }
 }
