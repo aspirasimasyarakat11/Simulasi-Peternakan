@@ -43,6 +43,9 @@ assert "def render_studio_preview(source_path, preview_path):" in source
 assert "import_ktx_texture=True" in source
 assert "def prepare_glb_for_ktx_import(path):" in source
 assert "0x004E4942" in source
+assert "embedded_buffer_index" in source
+assert "read_buffer(buffer_index)" in source
+assert "GLB bufferView references an invalid buffer index" in source
 assert "image/ktx2" in source
 assert "Externalized" in source
 assert "import_pack_images=True" in source
