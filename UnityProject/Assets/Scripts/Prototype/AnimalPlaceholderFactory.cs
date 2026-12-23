@@ -20,7 +20,7 @@ namespace LivestockDynasty.UnityPrototype
             // Use the reviewed production cattle prefab when it has been generated.
             // The source asset is an adult female dairy-cattle visual with breed unassigned;
             // explicit male actors continue to use the generic blockout until a matching asset exists.
-            if (species == "cattle" && initialSex != AnimalSex.Male)
+            if (species == "cattle" && (initialSex == null || initialSex == AnimalSex.Female))
             {
                 var productionCattle = Resources.Load<GameObject>(
                     "Animals/Cattle/LD_cattle_dairy_unassigned");
