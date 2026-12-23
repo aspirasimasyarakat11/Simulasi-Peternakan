@@ -30,6 +30,7 @@ Last updated: 2026-12-23
 
 ### Animal identity, biology and genetics
 - Permanent animal identity, lifecycle, lineage, species/breed validation, and append-only event sequencing.
+- Age-based growth assessment, sourced age-band comparison, avian laying, mammalian breeding eligibility, and gestation start now require verified birth time; unknown birth time is never treated as the zero-hour sentinel.
 - Deterministic inheritance foundation, pedigree analysis, inbreeding and relationship checks, and breeding eligibility.
 - Evidence-graded species biology profiles and sourced starter reproductive-duration references for all seven species.
 - Starter breed/line catalogue with 48 entries and production-purpose tags; unsupported origin data remains explicitly unknown.
