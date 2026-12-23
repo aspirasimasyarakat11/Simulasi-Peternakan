@@ -207,6 +207,12 @@ namespace LivestockDynasty.UnityPrototype
 
             try
             {
+                var persistedBuildings = await _databaseBootstrap.PrototypeBuildings.ReadByFarmAsync(
+                    UnityFarmDatabaseBootstrap.PlayerFarmId);
+                foreach (var building in persistedBuildings)
+                    CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
+                        (float)building.PositionZ), (float)building.RotationDegrees);
+
                 WorldClockSnapshot savedClock = await _databaseBootstrap.WorldClockStore.LoadAsync();
                 if (savedClock != null)
                     _clock = savedClock.Restore(30.0);
@@ -389,10 +395,18 @@ namespace LivestockDynasty.UnityPrototype
                     restored.transform.rotation = animal.rotation;
                 }
 
-                foreach (var barn in snapshot.barns)
+                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
                 {
-                    CreateBarn(barn.position);
-                    _barns[_barns.Count - 1].transform.rotation = barn.rotation;
+                    var persistedBuildings = await _databaseBootstrap.PrototypeBuildings.ReadByFarmAsync(
+                        UnityFarmDatabaseBootstrap.PlayerFarmId);
+                    foreach (var building in persistedBuildings)
+                        CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
+                            (float)building.PositionZ), (float)building.RotationDegrees);
+                }
+                else
+                {
+                    foreach (var barn in snapshot.barns)
+                        CreateBarn(barn.position, barn.rotation.eulerAngles.y);
                 }
 
                 _clock = new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0);
@@ -431,7 +445,7 @@ namespace LivestockDynasty.UnityPrototype
             if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistent)
                 GUILayout.Label("SQLite cash is authoritative; feed, milk sales and prototype barn placements persist.");
             GUILayout.Label("Animals: 7 species / 7 visual placeholders");
-            GUILayout.Label("Buildings: " + _barns.Count + " barn");
+            GUILayout.Label("Buildings: " + _barns.Count + " prototype barn blockouts");
             GUILayout.Space(8);
             if (GUILayout.Button(_paused ? "Resume simulation" : "Pause simulation"))
                 _paused = !_paused;
