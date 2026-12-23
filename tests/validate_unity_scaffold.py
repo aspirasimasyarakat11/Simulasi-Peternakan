@@ -419,3 +419,14 @@ coordinated_workbench_writes = {
 for filename, expected_leases in coordinated_workbench_writes.items():
     source = (UNITY / "Assets" / "Scripts" / "Prototype" / filename).read_text(encoding="utf-8")
     assert source.count("using var mutationLease = await _database.Operations.EnterMutationAsync();") == expected_leases, filename
+
+
+# Full Unity save/restore lease scope and bootstrap mutation coverage.
+assert save_slots.count("SaveUnderExclusiveLeaseAsync") >= 2
+assert save_slots.count("RestoreUnderExclusiveLeaseAsync") >= 2
+assert "EnsureExclusiveOperationActive(exclusiveLease);" in save_slots
+assert "IsActiveExclusiveLease" in coordinator
+assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();") == 2
+assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
+assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
+assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
