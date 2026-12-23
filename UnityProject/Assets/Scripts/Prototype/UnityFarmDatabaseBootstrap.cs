@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
 using LivestockDynasty.Persistence;
+using LivestockDynasty.Species;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
@@ -144,6 +145,9 @@ namespace LivestockDynasty.UnityPrototype
                     ('prototype-unassigned-pig', 'pig', 'Unassigned prototype breed', 'unknown'),
                     ('prototype-unassigned-duck', 'duck', 'Unassigned prototype breed', 'unknown'),
                     ('prototype-unassigned-horse', 'horse', 'Unassigned prototype breed', 'unknown');");
+
+                await new SqliteBreedCatalogStore(Database).EnsureDefaultsAsync(
+                    DefaultLivestockBreedCatalog.Create());
 
                 FinanceStore = new SqliteFarmFinanceStore(Database);
                 AnimalProductionStore = new SqliteAnimalProductionStore(Database);
