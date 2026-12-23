@@ -60,6 +60,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeCameraController.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -107,6 +108,16 @@ assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
 assert "migrationFiles.Length < 27" in database_bootstrap
+avian_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "SqliteAvianLayingScheduleStore" in avian_workbench
+assert "SqliteAvianEggStore" in avian_workbench
+assert "RecordConditionObservation" in avian_workbench
+assert "ProcessDueAttempts" in avian_workbench
+assert "SellOldestEggLot" in avian_workbench
+assert "PersistAttemptsAsync" in avian_workbench
+assert "_avianProductionWorkbench.InitializePersistent" in bootstrap
+assert "SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "poultry.IsVisible" in selection_controller
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
