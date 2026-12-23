@@ -238,6 +238,14 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(92, conditionHistory[0].HealthScore, 6);
                 Assert.Equal(88, conditionHistory[0].HydrationScore, 6);
                 Assert.Equal(12, conditionHistory[0].StressScore, 6);
+                await healthStore.AppendConditionAsync("farm-test",
+                    new AnimalConditionSnapshot(damId, new SimulationTime(1324), 414.0, 3.3, 93, 89, 10));
+                conditionHistory = await healthStore.ReadConditionsByAnimalAsync(damId);
+                Assert.Equal(2, conditionHistory.Count);
+                var growthTrends = await healthStore.ReadGrowthTrendsByAnimalAsync(dam);
+                Assert.Single(growthTrends);
+                Assert.Equal(1.5, growthTrends[0].AverageDailyGainKg, 6);
+                Assert.Equal(1.5 / 412.5 * 100, growthTrends[0].WeightChangePercent, 6);
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     healthStore.AppendConditionAsync("farm-test",
                         new AnimalConditionSnapshot(damId, new SimulationTime(1300), 413, 3.3, 93, 89, 10)));
@@ -581,8 +589,12 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
                 Assert.Equal(2, (await new SqliteAnimalProductionStore(restoredDatabase)
                     .ReadByAnimalAsync(damId)).Count);
-                Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
-                    .ReadConditionsByAnimalAsync(damId));
+                Assert.Equal(2, (await new SqliteAnimalHealthStore(restoredDatabase)
+                    .ReadConditionsByAnimalAsync(damId)).Count);
+                var restoredGrowthTrends = await new SqliteAnimalHealthStore(restoredDatabase)
+                    .ReadGrowthTrendsByAnimalAsync(dam);
+                Assert.Single(restoredGrowthTrends);
+                Assert.Equal(1.5, restoredGrowthTrends[0].AverageDailyGainKg, 6);
                 Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
                     .ReadObservationsByAnimalAsync(damId));
                 Assert.Equal(1, (await new SqliteHorseCareerStore(restoredDatabase)
