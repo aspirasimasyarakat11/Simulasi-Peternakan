@@ -28,6 +28,10 @@ namespace LivestockDynasty.Species
         public double StudyObservedMinimumMillilitres { get; }
         public double StudyObservedMaximumMillilitres { get; }
         public int StudySampleSize { get; }
+        public string SourceTitle => "Association of CSN1S1 gene polymorphism on milk components of the Indonesian local PE cross-dairy goats";
+        public string SourceUri => "https://pmc.ncbi.nlm.nih.gov/articles/PMC12186797/";
+        public string ReferencePopulationScope => "65 Sapera does at IRIAP Ciawi, Bogor; observations 2021–2023; lactation lengths 1 to >=5 months; study DMY is morning plus noon milk.";
+        public BiologicalEvidenceGrade EvidenceGrade => BiologicalEvidenceGrade.PeerReviewed;
         public SaperaDailyMilkYieldStatus Status { get; }
 
         internal SaperaDailyMilkYieldAssessment(AnimalId doeId, int lactationNumber,
