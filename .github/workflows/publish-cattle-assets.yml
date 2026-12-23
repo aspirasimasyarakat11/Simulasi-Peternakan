@@ -34,6 +34,8 @@ jobs:
           ARTIFACT="$RUNNER_TEMP/cattle-artifact"
           IMPORTED="$ARTIFACT/UnityProject/Assets/Art/Cattle/Imported"
           MANIFEST="$ARTIFACT/tools/blender/generated/cattle_asset_manifest.json"
+          PREVIEW="$ARTIFACT/tools/blender/generated/cattle_lod0_studio_preview.png"
+          test -s "$PREVIEW"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD0.fbx"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD1.fbx"
           test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD2.fbx"
@@ -65,13 +67,14 @@ jobs:
           mkdir -p UnityProject/Assets/Art/Cattle/Imported docs/assets/generated
           cp "$IMPORTED"/*.fbx UnityProject/Assets/Art/Cattle/Imported/
           cp "$MANIFEST" docs/assets/generated/cattle_asset_manifest.json
+          cp "$PREVIEW" docs/assets/generated/cattle_lod0_studio_preview.png
 
       - name: Commit generated cattle FBX assets
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add UnityProject/Assets/Art/Cattle/Imported/*.fbx docs/assets/generated/cattle_asset_manifest.json
+          git add UnityProject/Assets/Art/Cattle/Imported/*.fbx docs/assets/generated/cattle_asset_manifest.json docs/assets/generated/cattle_lod0_studio_preview.png
           if git diff --cached --quiet; then
             echo "Generated cattle assets are already current."
             exit 0
