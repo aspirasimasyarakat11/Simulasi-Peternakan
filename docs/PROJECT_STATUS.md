@@ -156,3 +156,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Add mutation leases to measured milk recording, milk-lot sale, and purchased prototype barn placement.
 - Save-slot APIs retain their safe standalone methods and expose explicit under-existing-lease methods for the Unity orchestration path. Those methods require the exact active exclusive lease object, preventing an unrelated caller from borrowing another operation's global exclusive state.
 - Clock persistence remains separately drained before entering the exclusive phase; Unity Editor Play Mode testing is still required.
+
+
+### Save-slot lifecycle coordination (2026-12-23)
+- [x] Save and restore acquire exclusive farm-operation leases.
+- [x] Delete now acquires the same exclusive lease, so it cannot race an active mutation, save snapshot, or restore.
+- [x] Caller-held snapshot APIs validate the exact active lease; foreign and expired leases are rejected by integration tests.
