@@ -8,11 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "blender" / "import_cc0_cattle_vertical_slice.py"
 MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
 README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
+PREFAB_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs"
 
 source = SCRIPT.read_text(encoding="utf-8")
 ast.parse(source, filename=str(SCRIPT))
 manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 readme = README.read_text(encoding="utf-8")
+prefab_builder = PREFAB_BUILDER.read_text(encoding="utf-8")
 
 assert manifest["source"]["license"] == "CC0-1.0"
 assert manifest["source"]["version"] == "v2"
@@ -29,4 +31,8 @@ assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
 assert "sha256" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
+assert "Build Cattle Vertical Slice Prefab" in prefab_builder
+assert "new LOD(0.60f" in prefab_builder
+assert "renderer.bones = rebound" in prefab_builder
+assert "ValidateHeroAnimations" in prefab_builder
 print("Cattle asset pipeline static validation passed.")
