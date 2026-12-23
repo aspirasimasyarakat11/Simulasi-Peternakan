@@ -28,6 +28,7 @@ namespace LivestockDynasty.UnityPrototype
             Array.Empty<PersistedMammalianReproductiveCycle>();
         private BreedingPairAssessment _assessment;
         private ReproductionProfile _preparedProfile;
+        private BreedingPolicy _preparedPolicy;
         private string _farmId;
         private SimulationTime _currentTime = new SimulationTime(0);
         private int _speciesIndex;
@@ -93,6 +94,7 @@ namespace LivestockDynasty.UnityPrototype
                 RebuildCandidates();
                 _assessment = null;
                 _preparedProfile = null;
+                _preparedPolicy = null;
                 _status = "Loaded " + _farmAnimals.Length + " farm animals and " +
                     _cycleHistory.Length + " gestation record(s).";
             }
@@ -235,24 +237,20 @@ namespace LivestockDynasty.UnityPrototype
                     throw new InvalidOperationException("Select valid parents.");
 
                 _preparedProfile = CreateProfile(SpeciesCodes[_speciesIndex]);
-                var policy = new BreedingPolicy(_preparedProfile.SpeciesCode,
-                    _preparedProfile.MinimumFemaleAgeHours, _preparedProfile.MinimumMaleAgeHours,
-                    DaysToHours(ParseLong(_maximumFemaleAgeDays, "Maximum female age", 1)),
-                    DaysToHours(ParseLong(_maximumMaleAgeDays, "Maximum male age", 1)),
-                    ParseDouble(_minimumHealthScore, "Minimum health score", 0, 100),
-                    ParseDouble(_maximumRelationship, "Maximum relationship", 0, 1));
+                _preparedPolicy = CreatePolicy(_preparedProfile);
 
                 var damCandidate = await BuildCandidateAsync(dams[_damIndex], true);
                 var sireCandidate = await BuildCandidateAsync(sires[_sireIndex], false);
                 var pedigree = new PedigreeAnalyzer().Analyze(_farmAnimals.Where(x => x.BirthTimeKnown).ToArray());
                 _assessment = new BreedingEligibilityEngine().Assess(
-                    damCandidate, sireCandidate, policy, _currentTime, pedigree);
+                    damCandidate, sireCandidate, _preparedPolicy, _currentTime, pedigree);
                 _status = _assessment.Explanation;
             }
             catch (Exception exception)
             {
                 _assessment = null;
                 _preparedProfile = null;
+                _preparedPolicy = null;
                 _status = "Eligibility check failed: " + exception.Message;
             }
             finally
@@ -268,7 +266,8 @@ namespace LivestockDynasty.UnityPrototype
             try
             {
                 await CheckEligibilityAsync();
-                if (_assessment == null || !_assessment.IsEligible || _preparedProfile == null)
+                if (_assessment == null || !_assessment.IsEligible ||
+                    _preparedProfile == null || _preparedPolicy == null)
                     throw new InvalidOperationException("The pair did not pass the configured eligibility checks.");
 
                 var dams = _farmAnimals.Where(x => x.SpeciesCode == SpeciesCodes[_speciesIndex] &&
@@ -279,7 +278,7 @@ namespace LivestockDynasty.UnityPrototype
                 var sireCandidate = await BuildCandidateAsync(sires[_sireIndex], false);
                 var cycle = new ReproductionService().Begin(damCandidate, sireCandidate,
                     _preparedProfile, _currentTime, Guid.NewGuid());
-                await _cycles.AppendAsync(_farmId, cycle, _preparedProfile);
+                await _cycles.AppendAsync(_farmId, cycle, _preparedProfile, _preparedPolicy);
                 await RefreshAsync();
                 _status = "Gestation started. Due at simulation hour " + cycle.DueAt.TotalHours + ".";
             }
@@ -302,17 +301,12 @@ namespace LivestockDynasty.UnityPrototype
             if (dams.Length == 0 || sires.Length == 0)
                 throw new InvalidOperationException("A female dam and male sire of the selected species are required.");
             _preparedProfile = CreateProfile(SpeciesCodes[_speciesIndex]);
-            var policy = new BreedingPolicy(_preparedProfile.SpeciesCode,
-                _preparedProfile.MinimumFemaleAgeHours, _preparedProfile.MinimumMaleAgeHours,
-                DaysToHours(ParseLong(_maximumFemaleAgeDays, "Maximum female age", 1)),
-                DaysToHours(ParseLong(_maximumMaleAgeDays, "Maximum male age", 1)),
-                ParseDouble(_minimumHealthScore, "Minimum health score", 0, 100),
-                ParseDouble(_maximumRelationship, "Maximum relationship", 0, 1));
+            _preparedPolicy = CreatePolicy(_preparedProfile);
             var damCandidate = await BuildCandidateAsync(dams[_damIndex], true);
             var sireCandidate = await BuildCandidateAsync(sires[_sireIndex], false);
-            var pedigree = new PedigreeAnalyzer().Analyze(_farmAnimals);
+            var pedigree = new PedigreeAnalyzer().Analyze(_farmAnimals.Where(x => x.BirthTimeKnown).ToArray());
             _assessment = new BreedingEligibilityEngine().Assess(
-                damCandidate, sireCandidate, policy, _currentTime, pedigree);
+                damCandidate, sireCandidate, _preparedPolicy, _currentTime, pedigree);
         }
 
         private async Task<BreedingCandidate> BuildCandidateAsync(AnimalIdentity identity, bool isDam)
@@ -330,6 +324,14 @@ namespace LivestockDynasty.UnityPrototype
             if (storedNextEligible.HasValue) nextEligible = storedNextEligible.Value;
             return new BreedingCandidate(identity, lifecycle, latest.HealthScore, pregnant, nextEligible);
         }
+
+        private BreedingPolicy CreatePolicy(ReproductionProfile profile) =>
+            new BreedingPolicy(profile.SpeciesCode, profile.MinimumFemaleAgeHours,
+                profile.MinimumMaleAgeHours,
+                DaysToHours(ParseLong(_maximumFemaleAgeDays, "Maximum female age", 1)),
+                DaysToHours(ParseLong(_maximumMaleAgeDays, "Maximum male age", 1)),
+                ParseDouble(_minimumHealthScore, "Minimum health score", 0, 100),
+                ParseDouble(_maximumRelationship, "Maximum relationship", 0, 1));
 
         private ReproductionProfile CreateProfile(string species)
         {
