@@ -22,29 +22,12 @@ namespace LivestockDynasty.Species
                 throw new InvalidOperationException("Horse training records require a horse identity.");
             if (ledger.HorseId != horse.Id)
                 throw new InvalidOperationException("Training ledger belongs to another horse.");
-            if (endedAt <= startedAt)
-                throw new ArgumentException("Training session end must follow its start.", nameof(endedAt));
-            if (!Enum.IsDefined(typeof(HorseTrainingDiscipline), discipline))
-                throw new ArgumentOutOfRangeException(nameof(discipline));
-            if (!Enum.IsDefined(typeof(HorseTrainingIntensity), intensity))
-                throw new ArgumentOutOfRangeException(nameof(intensity));
-            if (distanceKm.HasValue && (!IsFinite(distanceKm.Value) || distanceKm.Value <= 0))
-                throw new ArgumentOutOfRangeException(nameof(distanceKm));
-            if (averageHeartRateBpm.HasValue &&
-                (!IsFinite(averageHeartRateBpm.Value) || averageHeartRateBpm.Value <= 0))
-                throw new ArgumentOutOfRangeException(nameof(averageHeartRateBpm));
-            if (trainerStaffId.HasValue && trainerStaffId.Value == Guid.Empty)
-                throw new ArgumentException("Trainer staff ID cannot be empty.", nameof(trainerStaffId));
-
-            var record = new HorseTrainingSessionRecord(horse.Id, startedAt, endedAt,
-                discipline, intensity, distanceKm, averageHeartRateBpm, trainerStaffId,
-                string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
+            var record = HorseTrainingSessionRecord.Create(horse.Id, startedAt, endedAt,
+                discipline, intensity, distanceKm, averageHeartRateBpm, trainerStaffId, notes);
             ledger.Append(record);
             return record;
         }
 
-        private static bool IsFinite(double value) =>
-            !double.IsNaN(value) && !double.IsInfinity(value);
     }
 
     public sealed class HorseTrainingLoadSummary
