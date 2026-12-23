@@ -757,6 +757,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = true;
