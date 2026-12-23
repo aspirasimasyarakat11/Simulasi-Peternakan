@@ -55,9 +55,10 @@ namespace LivestockDynasty.Core
             if (double.IsNaN(temperatureToleranceC) || double.IsInfinity(temperatureToleranceC) ||
                 temperatureToleranceC < 0 || temperatureToleranceC > 10)
                 throw new ArgumentOutOfRangeException(nameof(temperatureToleranceC));
-            var phases = (feedPhases ?? throw new ArgumentNullException(nameof(feedPhases))).OrderBy(x => x.StartAgeDays).ToArray();
-            if (phases.Length == 0 || phases.Any(x => x == null))
+            var suppliedPhases = (feedPhases ?? throw new ArgumentNullException(nameof(feedPhases))).ToArray();
+            if (suppliedPhases.Length == 0 || suppliedPhases.Any(x => x == null))
                 throw new ArgumentException("At least one valid feed phase is required.", nameof(feedPhases));
+            var phases = suppliedPhases.OrderBy(x => x.StartAgeDays).ToArray();
             for (int i = 1; i < phases.Length; i++)
                 if (phases[i].StartAgeDays < phases[i - 1].EndAgeDaysExclusive)
                     throw new ArgumentException("Feed phase age ranges cannot overlap.", nameof(feedPhases));
