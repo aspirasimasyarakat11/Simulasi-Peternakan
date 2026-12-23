@@ -302,13 +302,16 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private void LoadSavedFarm()
+        private async void LoadSavedFarm()
         {
             try
             {
                 var snapshot = UnityPrototypeSaveService.Load();
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
+                {
+                    actor.gameObject.SetActive(false);
                     Destroy(actor.gameObject);
+                }
                 foreach (var barn in _barns)
                     if (barn != null) Destroy(barn);
                 _barns.Clear();
@@ -334,7 +337,9 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
                 _feedWorkbench.Initialize(_finance);
                 _cash = snapshot.cash;
-                _lastAction = "Farm loaded. Feed inventory and transaction history start fresh in this prototype.";
+                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                    await _databaseBootstrap.RegisterSceneAnimalsAsync();
+                _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and transaction history remain separate.";
             }
             catch (System.Exception exception)
             {
