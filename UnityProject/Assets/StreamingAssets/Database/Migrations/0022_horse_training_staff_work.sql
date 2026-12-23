@@ -31,6 +31,7 @@ BEGIN
           AND a.staff_id = t.trainer_staff_id
           AND t.started_hour > a.assigned_hour
           AND t.ended_hour = NEW.simulation_hour
+          AND NEW.hours_used = (t.ended_hour - t.started_hour)
     ) THEN RAISE(ABORT, 'horse training work must match an active horse-training assignment and its trainer') END;
 
     SELECT CASE WHEN EXISTS (
