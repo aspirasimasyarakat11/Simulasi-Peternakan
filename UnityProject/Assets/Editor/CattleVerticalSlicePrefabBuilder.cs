@@ -25,6 +25,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string SettingsFolder = "Assets/Settings";
         private const string RendererDataPath = "Assets/Settings/LD_UniversalRenderer.asset";
         private const string PipelineAssetPath = "Assets/Settings/LD_UniversalRenderPipeline.asset";
+        private const string MaterialFolder = "Assets/Art/Cattle/Materials";
+        private const string UrpLitShaderName = "Universal Render Pipeline/Lit";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
@@ -67,6 +69,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                     new LOD(0.08f, lod2)
                 });
                 group.RecalculateBounds();
+                ConvertMaterialsToUrp(root);
 
                 var bounds = group.GetLODs().SelectMany(lod => lod.renderers)
                     .Where(renderer => renderer != null)
@@ -177,12 +180,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
 
             bool changed = importer.animationType != ModelImporterAnimationType.Generic ||
                 importer.importAnimation != importAnimations ||
-                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel ||
+                importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard;
             if (changed)
             {
                 importer.animationType = ModelImporterAnimationType.Generic;
                 importer.importAnimation = importAnimations;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 importer.SaveAndReimport();
             }
 
@@ -274,6 +279,150 @@ namespace LivestockDynasty.UnityPrototype.Editor
             return groups.ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
         }
 
+
+        private static void ConvertMaterialsToUrp(GameObject root)
+        {
+            Shader urpLit = Shader.Find(UrpLitShaderName);
+            if (urpLit == null)
+                throw new InvalidOperationException("URP Lit shader is unavailable. Verify the URP package is resolved.");
+
+            EnsureFolder(MaterialFolder);
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var sourceMaterials = renderer.sharedMaterials;
+                if (sourceMaterials == null || sourceMaterials.Length == 0)
+                    throw new InvalidOperationException("Cattle renderer has no source materials: " + renderer.name);
+
+                var convertedMaterials = new Material[sourceMaterials.Length];
+                for (int index = 0; index < sourceMaterials.Length; index++)
+                {
+                    var source = sourceMaterials[index];
+                    if (source == null)
+                        throw new InvalidOperationException("Cattle renderer has a missing source material: " + renderer.name);
+
+                    string assetName = "LD_Cattle_" + SanitizeAssetName(renderer.gameObject.name) +
+                        "_" + SanitizeAssetName(source.name) + "_" + index;
+                    string assetPath = MaterialFolder + "/" + assetName + ".mat";
+                    var target = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+                    if (target == null)
+                    {
+                        target = new Material(urpLit);
+                        target.name = assetName;
+                        AssetDatabase.CreateAsset(target, assetPath);
+                    }
+                    else
+                    {
+                        target.shader = urpLit;
+                    }
+
+                    CopySourceMaterialToUrp(source, target);
+                    convertedMaterials[index] = target;
+                }
+
+                renderer.sharedMaterials = convertedMaterials;
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void CopySourceMaterialToUrp(Material source, Material target)
+        {
+            string baseProperty = FindTextureProperty(source, "_BaseMap", "_MainTex");
+            if (baseProperty == null)
+                throw new InvalidOperationException("Source cattle material has no base-colour texture: " + source.name);
+
+            CopyTextureProperty(source, target, baseProperty, "_BaseMap");
+            target.SetColor("_BaseColor", GetColorProperty(source, Color.white, "_BaseColor", "_Color"));
+
+            string normalProperty = FindTextureProperty(source, "_BumpMap", "_NormalMap");
+            if (normalProperty != null)
+            {
+                CopyTextureProperty(source, target, normalProperty, "_BumpMap");
+                target.EnableKeyword("_NORMALMAP");
+            }
+            else
+            {
+                target.SetTexture("_BumpMap", null);
+                target.DisableKeyword("_NORMALMAP");
+            }
+
+            string metallicProperty = FindTextureProperty(source, "_MetallicGlossMap");
+            if (metallicProperty != null)
+            {
+                CopyTextureProperty(source, target, metallicProperty, "_MetallicGlossMap");
+                target.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            else
+            {
+                target.SetTexture("_MetallicGlossMap", null);
+                target.DisableKeyword("_METALLICSPECGLOSSMAP");
+            }
+
+            string occlusionProperty = FindTextureProperty(source, "_OcclusionMap");
+            if (occlusionProperty != null)
+            {
+                CopyTextureProperty(source, target, occlusionProperty, "_OcclusionMap");
+                target.EnableKeyword("_OCCLUSIONMAP");
+            }
+
+            string emissionProperty = FindTextureProperty(source, "_EmissionMap");
+            if (emissionProperty != null)
+            {
+                CopyTextureProperty(source, target, emissionProperty, "_EmissionMap");
+                target.SetColor("_EmissionColor",
+                    GetColorProperty(source, Color.white, "_EmissionColor"));
+                target.EnableKeyword("_EMISSION");
+            }
+
+            target.SetFloat("_Metallic", GetFloatProperty(source, target.GetFloat("_Metallic"), "_Metallic"));
+            target.SetFloat("_Smoothness", GetFloatProperty(source,
+                GetFloatProperty(source, target.GetFloat("_Smoothness"), "_Glossiness"), "_Smoothness"));
+            target.SetFloat("_BumpScale", GetFloatProperty(source, target.GetFloat("_BumpScale"), "_BumpScale"));
+            target.SetFloat("_OcclusionStrength",
+                GetFloatProperty(source, target.GetFloat("_OcclusionStrength"), "_OcclusionStrength"));
+            EditorUtility.SetDirty(target);
+        }
+
+        private static void CopyTextureProperty(Material source, Material target,
+            string sourceProperty, string targetProperty)
+        {
+            Texture texture = source.GetTexture(sourceProperty);
+            target.SetTexture(targetProperty, texture);
+            target.SetTextureScale(targetProperty, source.GetTextureScale(sourceProperty));
+            target.SetTextureOffset(targetProperty, source.GetTextureOffset(sourceProperty));
+        }
+
+        private static string FindTextureProperty(Material material, params string[] candidates)
+        {
+            foreach (string candidate in candidates)
+                if (material.HasProperty(candidate) && material.GetTexture(candidate) != null)
+                    return candidate;
+            return null;
+        }
+
+        private static Color GetColorProperty(Material material, Color fallback, params string[] candidates)
+        {
+            foreach (string candidate in candidates)
+                if (material.HasProperty(candidate))
+                    return material.GetColor(candidate);
+            return fallback;
+        }
+
+        private static float GetFloatProperty(Material material, float fallback, params string[] candidates)
+        {
+            foreach (string candidate in candidates)
+                if (material.HasProperty(candidate))
+                    return material.GetFloat(candidate);
+            return fallback;
+        }
+
+        private static string SanitizeAssetName(string value)
+        {
+            var characters = value.Select(character =>
+                char.IsLetterOrDigit(character) || character == '_' || character == '-'
+                    ? character : '_').ToArray();
+            return new string(characters);
+        }
+
         private static void ValidateSavedPrefab()
         {
             GameObject prefab = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -308,8 +457,17 @@ namespace LivestockDynasty.UnityPrototype.Editor
                         throw new InvalidOperationException("Every cattle LOD must contain at least one renderer.");
                     foreach (var renderer in lod.renderers)
                     {
-                        if (renderer == null || renderer.sharedMaterials.Any(material => material == null))
+                        if (renderer == null || renderer.sharedMaterials == null ||
+                            renderer.sharedMaterials.Length == 0 ||
+                            renderer.sharedMaterials.Any(material => material == null))
                             throw new InvalidOperationException("Saved cattle LOD contains a missing renderer or material.");
+                        foreach (var material in renderer.sharedMaterials)
+                        {
+                            if (material.shader == null || material.shader.name != UrpLitShaderName)
+                                throw new InvalidOperationException("Cattle material is not using URP/Lit: " + material.name);
+                            if (!material.HasProperty("_BaseMap") || material.GetTexture("_BaseMap") == null)
+                                throw new InvalidOperationException("Cattle URP material lost its base-colour texture: " + material.name);
+                        }
                         var skinned = renderer as SkinnedMeshRenderer;
                         if (skinned == null || skinned.sharedMesh == null || skinned.bones.Length == 0)
                             throw new InvalidOperationException("Every cattle LOD renderer must have a valid skinned mesh.");
@@ -319,6 +477,12 @@ namespace LivestockDynasty.UnityPrototype.Editor
                             throw new InvalidOperationException("A cattle LOD root bone is outside the shared hero skeleton.");
                     }
                 }
+
+                bool heroHasNormalMap = lods[0].renderers
+                    .SelectMany(renderer => renderer.sharedMaterials)
+                    .Any(material => material.HasProperty("_BumpMap") && material.GetTexture("_BumpMap") != null);
+                if (!heroHasNormalMap)
+                    throw new InvalidOperationException("Cattle hero LOD0 lost its normal map during URP material conversion.");
 
                 var controller = animators[0].runtimeAnimatorController as AnimatorController;
                 if (controller == null)

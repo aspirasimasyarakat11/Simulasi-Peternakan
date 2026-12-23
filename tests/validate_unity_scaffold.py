@@ -451,3 +451,17 @@ assert "GraphicsSettings.defaultRenderPipeline = pipeline;" in urp_builder
 assert "QualitySettings.renderPipeline = pipeline;" in urp_builder
 assert "Setup URP Rendering" in urp_builder
 assert "requires the configured URP asset" in urp_builder
+
+
+# Cattle PBR materials must be converted to URP/Lit and retain hero maps.
+urp_builder = (ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs").read_text(encoding="utf-8")
+assert "ConvertMaterialsToUrp(root);" in urp_builder
+assert 'Shader.Find(UrpLitShaderName)' in urp_builder
+assert 'FindTextureProperty(source, "_BaseMap", "_MainTex")' in urp_builder
+assert 'target.SetTexture("_BumpMap", null)' in urp_builder
+assert 'target.EnableKeyword("_NORMALMAP")' in urp_builder
+assert "Cattle material is not using URP/Lit" in urp_builder
+assert "lost its base-colour texture" in urp_builder
+assert "lost its normal map" in urp_builder
+
+assert "ModelImporterMaterialImportMode.ImportStandard" in urp_builder
