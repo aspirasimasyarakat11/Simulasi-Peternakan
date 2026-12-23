@@ -85,6 +85,7 @@ namespace LivestockDynasty.Species
         public SimulationTime CurrentPeriodEnd { get; }
         public SimulationTime PreviousPeriodStart { get; }
         public SimulationTime PreviousPeriodEnd { get; }
+        public bool HasFullCurrentPeriod { get; }
         public bool HasFullPreviousPeriod { get; }
         public HorseTrainingLoadSummary CurrentPeriod { get; }
         public HorseTrainingLoadSummary PreviousPeriod { get; }
@@ -102,6 +103,7 @@ namespace LivestockDynasty.Species
             CurrentPeriodEnd = currentPeriodEnd;
             PreviousPeriodStart = previousPeriodStart;
             PreviousPeriodEnd = previousPeriodEnd;
+            HasFullCurrentPeriod = currentPeriodEnd.TotalHours - currentPeriodStart.TotalHours >= periodHours;
             HasFullPreviousPeriod = hasFullPreviousPeriod;
             CurrentPeriod = currentPeriod;
             PreviousPeriod = previousPeriod;
