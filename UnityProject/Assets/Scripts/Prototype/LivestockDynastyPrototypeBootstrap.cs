@@ -365,10 +365,12 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
+            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady;
             if (GUILayout.Button("Save farm"))
                 SaveCurrentFarm();
             if (GUILayout.Button("Load saved farm"))
                 LoadSavedFarm();
+            GUI.enabled = true;
             if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
                 _feedWorkbench.Toggle();
