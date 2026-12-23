@@ -555,7 +555,7 @@ namespace LivestockDynasty.UnityPrototype
                 // scene sidecar with its exact creation time. A crash between these writes
                 // leaves a detectable mismatch instead of silently mixing two farm states.
                 SaveSlotInfo slot = await _databaseBootstrap.SaveSlots.SaveUnderExclusiveLeaseAsync(
-                    "main", "Main Farm");
+                    "main", "Main Farm", exclusiveLease);
                 snapshot.saveSlotCreatedAtUtc = slot.CreatedAtUtc.ToString("O");
                 UnityPrototypeSaveService.Save(snapshot);
                 _clockSaveElapsed = 0f;
@@ -620,7 +620,7 @@ namespace LivestockDynasty.UnityPrototype
                 // Lifecycle callbacks and periodic writes are blocked until restore completes.
                 await PersistWorldClockAsync(allowDuringFarmIo: true);
                 using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
-                await _databaseBootstrap.SaveSlots.RestoreUnderExclusiveLeaseAsync("main");
+                await _databaseBootstrap.SaveSlots.RestoreUnderExclusiveLeaseAsync("main", exclusiveLease);
 
                 if (_selectionController != null) _selectionController.ClearSelection();
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
