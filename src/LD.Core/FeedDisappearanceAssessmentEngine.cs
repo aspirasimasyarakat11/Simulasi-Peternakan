@@ -10,6 +10,17 @@ namespace LivestockDynasty.Core
     /// </summary>
     public sealed class FeedDisappearanceAssessmentEngine
     {
+        /// <summary>
+        /// Assesses measured losses against the exact immutable ration snapshot that was offered.
+        /// Animal identity, simulation time, and ingredient quantities are taken from that event.
+        /// </summary>
+        public FeedDisappearanceRecord Assess(FeedConsumptionRecord offeredEvent,
+            IEnumerable<FeedDisappearanceMeasurement> measurements)
+        {
+            if (offeredEvent == null) throw new ArgumentNullException(nameof(offeredEvent));
+            return Assess(offeredEvent.AnimalId, offeredEvent.RecordedAt, offeredEvent.Ration, measurements);
+        }
+
         public FeedDisappearanceRecord Assess(string animalId, SimulationTime recordedAt,
             IEnumerable<RationLine> offeredRation,
             IEnumerable<FeedDisappearanceMeasurement> measurements)
