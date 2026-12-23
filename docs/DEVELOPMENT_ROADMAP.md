@@ -182,3 +182,10 @@ No milestone is called finished solely because its design document exists. Each 
 - Farm save and load operations now share an explicit in-progress guard. The prototype disables the save/load controls while either operation is active and rejects overlapping calls.
 - Periodic world-clock persistence is suspended during the operation and its elapsed accumulator is reset after completion, preventing an autosave from racing with a snapshot or immediately overwriting a restored clock.
 - Static CI verifies the guard; Unity Editor Play Mode interruption testing remains pending.
+
+
+### Farm persistence concurrency milestone (2026-12-23)
+- Shared per-database operation coordination is implemented and integrated into named SQLite save-slot save/restore plus the active feed, registration, breeding/birth, avian production/hatchery, horse training/staff, genetics, and Astra care write workflows.
+- Save/restore waits for active mutation leases to drain; queued exclusive operations prevent new guarded mutations from starting.
+- Domain CI and integration tests pass. This milestone does not establish universal coverage of all current/future persistence writes. Continue auditing store/workbench write paths and keep every new durable mutation inside a lease.
+- Unity Editor Play Mode stress and interruption testing remain a separate release gate.
