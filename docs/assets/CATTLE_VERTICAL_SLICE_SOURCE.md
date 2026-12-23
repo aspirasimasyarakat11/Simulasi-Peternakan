@@ -54,3 +54,7 @@ The source GLB stores compressed images inside BIN bufferViews. Before import, t
 
 
 The PBR gate now verifies that connected base-colour and hero-LOD normal images actually decoded into non-empty Blender image buffers, not merely that image nodes exist. Per-image diagnostics include dimensions, file format, packed state, and load status. The studio preview is retained as a visual cross-check.
+
+
+### FBX texture payload optimization (2026-12-23)
+The pinned source decodes PBR maps into OpenEXR image buffers. To avoid embedding tens of megabytes of EXR data per LOD, the Blender ingestion creates packed PNG copies of the imported material images for FBX embedding. Source GLBs and their recorded SHA-256 hashes remain unchanged. The manifest records source/output format, dimensions, packed state, byte size, color space, and SHA-256 for each converted map. PNG uses lossless compression, while conversion to the standard 8-bit PNG representation may quantize higher-precision source buffers; the studio render and subsequent Unity material review remain required visual acceptance gates.
