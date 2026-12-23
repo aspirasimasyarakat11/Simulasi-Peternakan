@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download the pinned CC0 dairy-cattle source, validate its rig/LODs, and export Unity FBX files.
 
-Run with Blender 4.x:
+Run with Blender 5.3 or newer (meshopt and KTX2/BasisU glTF support required):
   blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .
 
 The source is intentionally marked breed-unassigned. This script does not infer a breed.
