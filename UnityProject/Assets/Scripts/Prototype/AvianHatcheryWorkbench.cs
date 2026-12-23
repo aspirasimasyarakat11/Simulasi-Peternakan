@@ -336,6 +336,7 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _selectedEggId = item.EggId.ToString("D");
                     _selectedSireId = null;
+                    _incubationHours = item.SpeciesCode == "duck" ? "672" : "504";
                 }
             }
 
@@ -379,7 +380,9 @@ namespace LivestockDynasty.UnityPrototype
                 }
                 else if (selected.Status == AvianEggStatus.Fertilized)
                 {
-                    GUILayout.Label("Evidence-based default durations: chicken 504 h (21 days), standard domestic duck 672 h (28 days).");
+                    GUILayout.Label("Reference durations: chicken 504 h (21 days), standard domestic duck 672 h (28 days), Muscovy duck 840 h (35 days).");
+                    if (_currentTime.TotalHours - selected.LaidAt.TotalHours > 72)
+                        GUILayout.Label("Storage note: this egg is over 3 days old. Fresh setting is preferred; hatchability may decline with storage time.", GUI.skin.textArea);
                     _incubationHours = GUILayout.TextField(_incubationHours);
                     if (GUILayout.Button("Start incubation with this duration")) StartIncubation();
                 }
