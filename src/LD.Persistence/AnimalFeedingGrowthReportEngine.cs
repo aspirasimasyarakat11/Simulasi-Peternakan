@@ -52,9 +52,6 @@ namespace LivestockDynasty.Persistence
                 double.IsNaN(x.TotalApparentDisappearanceKgAsFed) || double.IsInfinity(x.TotalApparentDisappearanceKgAsFed)))
                 throw new InvalidOperationException("Feed-disappearance history contains invalid measured quantities.");
 
-            var feedEventIds = new HashSet<string>(feed.Select(x => x.EventId), StringComparer.Ordinal);
-            if (disappearance.Any(x => !feedEventIds.Contains(x.ReferenceCode)))
-                throw new InvalidOperationException("Every disappearance record must reference an offered feeding event in the supplied history.");
 
             var windowFeed = feed.Where(x => x.SimulationHour >= startHour && x.SimulationHour <= endHour).ToArray();
             var windowDisappearance = disappearance
