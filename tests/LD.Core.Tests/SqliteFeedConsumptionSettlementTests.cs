@@ -21,6 +21,12 @@ namespace LivestockDynasty.Tests
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0001_core_schema.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0002_farm_feed_stock.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0003_farm_finance_ledger.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0004_animal_production_records.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0005_animal_health_history.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0006_animal_genetics.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0007_horse_career_results.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0008_building_blueprints.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0009_animal_ownership.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0014_animal_feed_consumption_history.sql"))
                 });
                 var database = new SqliteDatabase("Data Source=" + path);
@@ -108,6 +114,12 @@ namespace LivestockDynasty.Tests
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0001_core_schema.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0002_farm_feed_stock.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0003_farm_finance_ledger.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0004_animal_production_records.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0005_animal_health_history.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0006_animal_genetics.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0007_horse_career_results.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0008_building_blueprints.sql")),
+                    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0009_animal_ownership.sql")),
                     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0014_animal_feed_consumption_history.sql"))
                 });
                 var database = new SqliteDatabase("Data Source=" + path);
