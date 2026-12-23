@@ -481,3 +481,14 @@ assert "LIVESTOCK_DYNASTY_CATTLE_LOOKDEV_VALIDATION:PASS" in lookdev_builder
 # Lookdev scene generation must not close or replace the developer's open scenes.
 assert "NewSceneMode.Additive" in lookdev_builder
 assert "EditorSceneManager.SetActiveScene(scene);" in lookdev_builder
+
+
+# Unified Unity Editor batch validation entry point.
+batch_validator = (ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSliceBatchValidator.cs").read_text(encoding="utf-8")
+assert "CattleVerticalSlicePrefabBuilder.Build();" in batch_validator
+assert "CattleUrpLookDevSceneBuilder.Build();" in batch_validator
+assert "BuildAndValidateForBatchMode()" in batch_validator
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:PASS" in batch_validator
+assert "exactly three LOD levels" in batch_validator
+assert "has no base-colour texture" in batch_validator
+assert "lookdev scene is not the active saved scene" in batch_validator
