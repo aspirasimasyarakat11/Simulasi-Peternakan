@@ -382,6 +382,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
                     _databaseBootstrap.AnimalProductionStore == null)
                     throw new InvalidOperationException("Persistent production records are not ready.");
+                using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();
 
                 if (!double.TryParse(_milkQuantityInput, NumberStyles.Float,
                     CultureInfo.InvariantCulture, out double quantityLitres) ||
@@ -424,6 +425,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
                     _databaseBootstrap.ProductionInventoryStore == null)
                     throw new InvalidOperationException("Persistent production inventory is not ready.");
+                using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();
 
                 if (!decimal.TryParse(_milkPriceInput, NumberStyles.Number,
                     CultureInfo.InvariantCulture, out decimal unitPrice) || unitPrice <= 0)
@@ -468,6 +470,7 @@ namespace LivestockDynasty.UnityPrototype
             {
                 if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
                 {
+                    using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();
                     SimulationTime transactionTime = _clock.CurrentTime;
                     await PersistWorldClockAsync();
                     var building = await _databaseBootstrap.PrototypeBuildings.PlacePurchasedBarnAsync(
@@ -514,6 +517,7 @@ namespace LivestockDynasty.UnityPrototype
             try
             {
                 await PersistWorldClockAsync(allowDuringFarmIo: true);
+                using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
                 var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
                 var snapshot = new UnityPrototypeSaveService.FarmSnapshot
                 {
@@ -550,7 +554,7 @@ namespace LivestockDynasty.UnityPrototype
                 // Capture the authoritative SQLite generation first, then stamp the
                 // scene sidecar with its exact creation time. A crash between these writes
                 // leaves a detectable mismatch instead of silently mixing two farm states.
-                SaveSlotInfo slot = await _databaseBootstrap.SaveSlots.SaveAsync(
+                SaveSlotInfo slot = await _databaseBootstrap.SaveSlots.SaveUnderExclusiveLeaseAsync(
                     "main", "Main Farm");
                 snapshot.saveSlotCreatedAtUtc = slot.CreatedAtUtc.ToString("O");
                 UnityPrototypeSaveService.Save(snapshot);
@@ -605,7 +609,8 @@ namespace LivestockDynasty.UnityPrototype
                 // Drain any clock write that began before the operation guard was set.
                 // Lifecycle callbacks and periodic writes are blocked until restore completes.
                 await PersistWorldClockAsync(allowDuringFarmIo: true);
-                await _databaseBootstrap.SaveSlots.RestoreAsync("main");
+                using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
+                await _databaseBootstrap.SaveSlots.RestoreUnderExclusiveLeaseAsync("main");
 
                 if (_selectionController != null) _selectionController.ClearSelection();
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
