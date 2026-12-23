@@ -44,6 +44,8 @@ namespace LivestockDynasty.UnityPrototype
             if (!_paused && _clock != null)
                 _clock.AdvanceRealSeconds(Time.deltaTime);
             if (_finance != null) _cash = (long)_finance.Balance;
+            if (_feedWorkbench != null && _clock != null)
+                _feedWorkbench.SetSimulationTime(_clock.CurrentTime);
         }
 
         private void BuildFarm()

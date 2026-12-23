@@ -20,6 +20,7 @@ namespace LivestockDynasty.UnityPrototype
         private readonly List<RationLine> _ration = new List<RationLine>();
         private readonly IndividualFeedConsumptionService _feeding = new IndividualFeedConsumptionService();
         private FarmFinanceLedger _finance;
+        private SimulationTime _currentTime = new SimulationTime(0);
         private bool _visible = true;
         private string _animalId = "animal-001";
         private string _ingredientId = "";
@@ -43,6 +44,7 @@ namespace LivestockDynasty.UnityPrototype
             _finance = finance ?? throw new ArgumentNullException(nameof(finance));
         }
 
+        public void SetSimulationTime(SimulationTime currentTime) => _currentTime = currentTime;
         public void SetVisible(bool visible) => _visible = visible;
         public void Toggle() => _visible = !_visible;
 
@@ -167,8 +169,7 @@ namespace LivestockDynasty.UnityPrototype
             }
             try
             {
-                var hour = new SimulationTime(Math.Max(0, (long)(Time.time / 60f)));
-                var record = _feeding.RecordFeeding(_animalId.Trim(), hour, _ration,
+                var record = _feeding.RecordFeeding(_animalId.Trim(), _currentTime, _ration,
                     _inventory, _finance, "unity-feed-" + (++_eventNumber).ToString(CultureInfo.InvariantCulture));
                 _status = "Fed " + record.AnimalId + ": " +
                     record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
