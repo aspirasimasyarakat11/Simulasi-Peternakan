@@ -66,5 +66,17 @@ namespace LivestockDynasty.Tests
             Assert.Equal(1400L, cycle.DueAt.TotalHours);
             Assert.Equal("cattle", cycle.SpeciesCode);
         }
+        [Fact]
+        public void MammalianServiceRejectsParentsWithUnknownBirthTime()
+        {
+            var dam = new AnimalIdentity(AnimalId.NewId(), "cattle", "breed", "farm",
+                AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
+            var sire = Parent(AnimalSex.Male);
+            var profile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
+                100, 100, 900, 200, 1, 1);
+
+            Assert.Throws<InvalidOperationException>(() => new ReproductionService().Begin(
+                Candidate(dam), Candidate(sire), profile, new SimulationTime(500), Guid.NewGuid()));
+        }
     }
 }
