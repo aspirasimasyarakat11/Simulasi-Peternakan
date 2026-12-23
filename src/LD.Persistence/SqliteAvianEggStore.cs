@@ -269,6 +269,8 @@ namespace LivestockDynasty.Persistence
             if (egg == null) throw new ArgumentNullException(nameof(egg));
             if (hatchling == null) throw new ArgumentNullException(nameof(hatchling));
             if (egg.Status != AvianEggStatus.Hatched || !egg.HatchlingId.HasValue ||
+                !egg.DueAt.HasValue || !egg.SireId.HasValue ||
+                !hatchling.DamId.HasValue || !hatchling.SireId.HasValue ||
                 egg.HatchlingId.Value != hatchling.Id ||
                 hatchling.SpeciesCode != egg.SpeciesCode ||
                 hatchling.FarmId != farmId.Trim() ||
