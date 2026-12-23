@@ -116,7 +116,11 @@ assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
-assert "FinanceStore.RecordAsync" in bootstrap
+assert "AnimalProductionStore.AppendAsync" in bootstrap
+assert "ProductionInventoryStore.SellLotAsync" in bootstrap
+assert "RecordMeasuredMilk()" in bootstrap
+assert "Demo milk-lot sale" not in bootstrap
+assert "manual_measurement" in bootstrap
 assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
 assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
 assert "SemaphoreSlim" in bootstrap
@@ -152,6 +156,10 @@ assert "PlacePurchasedBarnAsync" in building_store
 assert "FinanceTransactionType.Construction" in building_store
 assert "await transaction.CommitAsync" in building_store
 assert "birth_time_known" in repository
+assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
+assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
+assert "AnimalSex.Female" in database_bootstrap
+assert "actor.Species == " + '"cattle"' + " ? AnimalSex.Female" in database_bootstrap
 
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
