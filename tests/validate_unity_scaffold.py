@@ -93,7 +93,7 @@ assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
 assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "feed inventory and transaction history remain separate" in bootstrap
+assert "feed inventory and history remain in SQLite" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
 
@@ -133,5 +133,5 @@ assert "_settlementStore.RecordFeedingAsync" in feed_workbench
 assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
 assert "birth_time_known" in repository
 
-print("Unity scaffold validation passed: Unity 6 packages, animal inspection, permanent animal IDs, unknown birth-time semantics, prototype scene save, SQLite bootstrap and persistent world clock.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
