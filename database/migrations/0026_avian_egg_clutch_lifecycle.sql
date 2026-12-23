@@ -33,11 +33,13 @@ CREATE TABLE IF NOT EXISTS avian_eggs (
     created_at_utc TEXT NOT NULL,
     updated_at_utc TEXT NOT NULL,
     CHECK (status_code NOT IN (1, 3, 4, 5) OR sire_id IS NOT NULL),
-    CHECK (status_code NOT IN (2, 5) OR length(trim(outcome_reason)) > 0),
+    CHECK (status_code NOT IN (2, 5) OR length(trim(COALESCE(outcome_reason, ''))) > 0),
     CHECK (status_code NOT IN (3, 4, 5) OR
         (incubation_started_hour IS NOT NULL AND due_hour IS NOT NULL AND due_hour > incubation_started_hour)),
     CHECK (status_code != 4 OR hatchling_id IS NOT NULL),
     CHECK (status_code != 3 OR last_embryo_viability IS NULL OR last_embryo_viability = 1),
+    CHECK (last_embryo_viability IS NULL OR last_candled_hour IS NOT NULL),
+    CHECK (last_candled_hour IS NULL OR last_embryo_viability IS NOT NULL),
     CHECK (last_candled_hour IS NULL OR
         (incubation_started_hour IS NOT NULL AND last_candled_hour >= incubation_started_hour
          AND due_hour IS NOT NULL AND last_candled_hour <= due_hour)),
