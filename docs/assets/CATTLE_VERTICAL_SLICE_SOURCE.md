@@ -17,7 +17,7 @@ Install Blender 4.x, then run from the repository root:
 blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .
 ```
 
-The script downloads pinned GLB files, validates the GLB header, checks that all three LODs have matching armature bone names and animation action sets, exports FBX files to Unity's Art/Cattle/Imported folder, and writes a SHA-256/source report under tools/blender/generated.
+The script downloads pinned GLB files, validates the GLB header, requires matching armature bone names across all LODs, verifies idle/graze/trot/walk clips on LOD0, exports FBX files to Unity's Art/Cattle/Imported folder, and writes a SHA-256/source report under tools/blender/generated.
 
 The script deliberately fails rather than silently accepting mismatched LOD skeletons or animation sets. The generated FBX files and report are local build artifacts; they are not committed to the repository by this source-only change.
 
