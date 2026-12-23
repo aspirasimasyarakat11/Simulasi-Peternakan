@@ -185,7 +185,7 @@ No milestone is called finished solely because its design document exists. Each 
 
 
 ### Farm persistence concurrency milestone (2026-12-23)
-- Shared per-database operation coordination is implemented and integrated into named SQLite save-slot save/restore plus the active feed, registration, breeding/birth, avian production/hatchery, horse training/staff, genetics, and Astra care write workflows.
+- Shared per-database operation coordination is implemented and integrated into named SQLite save-slot save/restore plus the active feed, registration, breeding/birth, avian production/hatchery, measured poultry condition observations, horse training/staff, genetics, and Astra care write workflows.
 - Save/restore waits for active mutation leases to drain; queued exclusive operations prevent new guarded mutations from starting.
 - Domain CI and integration tests pass. This milestone does not establish universal coverage of all current/future persistence writes. Continue auditing store/workbench write paths and keep every new durable mutation inside a lease.
 - Unity Editor Play Mode stress and interruption testing remain a separate release gate.
