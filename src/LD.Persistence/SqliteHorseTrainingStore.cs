@@ -51,15 +51,22 @@ namespace LivestockDynasty.Persistence
         public long SimulationHour { get; }
         public double WorkUnits { get; }
         public double HoursUsed { get; }
+        public double? StaffSkillLevel { get; }
+        public double? EfficiencyMultiplier { get; }
+        public double? BaseWorkUnitsPerHour { get; }
 
         internal PersistedHorseTrainingStaffWork(Guid assignmentId, Guid trainingRecordId,
-            long simulationHour, double workUnits, double hoursUsed)
+            long simulationHour, double workUnits, double hoursUsed,
+            double? staffSkillLevel, double? efficiencyMultiplier, double? baseWorkUnitsPerHour)
         {
             AssignmentId = assignmentId;
             TrainingRecordId = trainingRecordId;
             SimulationHour = simulationHour;
             WorkUnits = workUnits;
             HoursUsed = hoursUsed;
+            StaffSkillLevel = staffSkillLevel;
+            EfficiencyMultiplier = efficiencyMultiplier;
+            BaseWorkUnitsPerHour = baseWorkUnitsPerHour;
         }
     }
 
@@ -155,6 +162,23 @@ namespace LivestockDynasty.Persistence
                 (endedHour.HasValue && endedHour.Value < record.EndedAt.TotalHours))
                 throw new InvalidOperationException("The training session must fit inside the staff assignment period.");
 
+            double staffSkillLevel;
+            await using (var skillCheck = connection.CreateCommand())
+            {
+                skillCheck.Transaction = (SqliteTransaction)transaction;
+                skillCheck.CommandText = @"SELECT skill_level FROM farm_staff_history
+                    WHERE staff_id = $staff AND simulation_hour <= $hour
+                    ORDER BY simulation_hour DESC LIMIT 1";
+                skillCheck.Parameters.AddWithValue("$staff", assignedStaffId.ToString("D"));
+                skillCheck.Parameters.AddWithValue("$hour", record.EndedAt.TotalHours);
+                object skillValue = await skillCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (skillValue == null || skillValue == DBNull.Value)
+                    throw new InvalidOperationException("Historical trainer skill is not available for the session time.");
+                staffSkillLevel = Convert.ToDouble(skillValue, System.Globalization.CultureInfo.InvariantCulture);
+            }
+            double efficiencyMultiplier = StaffWorkEstimate.EfficiencyFromSkill(staffSkillLevel);
+            const double baseWorkUnitsPerHour = 60d;
+
             await using (var capacityCheck = connection.CreateCommand())
             {
                 capacityCheck.Transaction = (SqliteTransaction)transaction;
@@ -198,13 +222,19 @@ namespace LivestockDynasty.Persistence
             {
                 work.Transaction = (SqliteTransaction)transaction;
                 work.CommandText = @"INSERT INTO horse_training_staff_work
-                    (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used)
-                    VALUES ($assignment, $record, $hour, 'horse_training', $units, $hours)";
+                    (assignment_id, training_record_id, simulation_hour, task_code, work_units, hours_used,
+                     staff_skill_level, efficiency_multiplier, base_work_units_per_hour)
+                    VALUES ($assignment, $record, $hour, 'horse_training', $units, $hours,
+                            $skill, $efficiency, $baseRate)";
                 work.Parameters.AddWithValue("$assignment", staffAssignmentId.ToString("D"));
                 work.Parameters.AddWithValue("$record", record.RecordId.ToString("D"));
                 work.Parameters.AddWithValue("$hour", record.EndedAt.TotalHours);
-                work.Parameters.AddWithValue("$units", record.DurationMinutes);
                 work.Parameters.AddWithValue("$hours", record.DurationMinutes / 60d);
+                work.Parameters.AddWithValue("$units", (record.DurationMinutes / 60d) *
+                    baseWorkUnitsPerHour * efficiencyMultiplier);
+                work.Parameters.AddWithValue("$skill", staffSkillLevel);
+                work.Parameters.AddWithValue("$efficiency", efficiencyMultiplier);
+                work.Parameters.AddWithValue("$baseRate", baseWorkUnitsPerHour);
                 await work.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -217,14 +247,18 @@ namespace LivestockDynasty.Persistence
             var results = new List<PersistedHorseTrainingStaffWork>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = @"SELECT assignment_id, training_record_id, simulation_hour, work_units, hours_used
+            command.CommandText = @"SELECT assignment_id, training_record_id, simulation_hour, work_units, hours_used,
+                staff_skill_level, efficiency_multiplier, base_work_units_per_hour
                 FROM horse_training_staff_work WHERE assignment_id = $assignment
                 ORDER BY simulation_hour, training_record_id";
             command.Parameters.AddWithValue("$assignment", assignmentId.ToString("D"));
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 results.Add(new PersistedHorseTrainingStaffWork(Guid.Parse(reader.GetString(0)),
-                    Guid.Parse(reader.GetString(1)), reader.GetInt64(2), reader.GetDouble(3), reader.GetDouble(4)));
+                    Guid.Parse(reader.GetString(1)), reader.GetInt64(2), reader.GetDouble(3), reader.GetDouble(4),
+                    reader.IsDBNull(5) ? (double?)null : reader.GetDouble(5),
+                    reader.IsDBNull(6) ? (double?)null : reader.GetDouble(6),
+                    reader.IsDBNull(7) ? (double?)null : reader.GetDouble(7)));
             return results.AsReadOnly();
         }
 

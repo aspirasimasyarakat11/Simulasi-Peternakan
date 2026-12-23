@@ -11,6 +11,8 @@ namespace LivestockDynasty.UnityPrototype
         private PrototypeAnimalActor _selected;
         private string _message = "Click an animal to inspect it.";
 
+        public PrototypeAnimalActor SelectedAnimal => _selected;
+
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -20,7 +22,7 @@ namespace LivestockDynasty.UnityPrototype
                 return;
             }
 
-            if (!Input.GetMouseButtonDown(0) || Camera.main == null)
+            if (!Input.GetMouseButtonDown(0) || Camera.main == null || IsPointerOverPrototypeGui())
                 return;
 
             var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -38,6 +40,20 @@ namespace LivestockDynasty.UnityPrototype
             _message = "No animal selected. Click an animal to inspect it.";
         }
 
+        private static bool IsPointerOverPrototypeGui()
+        {
+            float guiY = Screen.height - Input.mousePosition.y;
+            if (Input.mousePosition.x <= 496 && guiY <= 626) return true;
+            if (Input.mousePosition.x <= 386 && guiY >= Screen.height - 240) return true;
+            if (Input.mousePosition.x >= Screen.width - 430)
+            {
+                var feed = FindFirstObjectByType<FeedManagementWorkbench>();
+                var training = FindFirstObjectByType<HorseTrainingWorkbench>();
+                return (feed != null && feed.IsVisible) || (training != null && training.IsVisible);
+            }
+            return false;
+        }
+
         private void Select(PrototypeAnimalActor actor)
         {
             if (_selected != null && _selected != actor)
@@ -48,7 +64,7 @@ namespace LivestockDynasty.UnityPrototype
             _message = "Selected " + actor.Species + ".";
         }
 
-        private void ClearSelection()
+        public void ClearSelection()
         {
             if (_selected != null)
                 _selected.SetSelected(false);
@@ -57,7 +73,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(16, 480, 370, 220), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, Screen.height - 240, 370, 220), GUI.skin.box);
             GUILayout.Label("ANIMAL INSPECTION");
             if (_selected == null)
             {

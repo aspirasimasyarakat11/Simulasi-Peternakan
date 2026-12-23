@@ -21,6 +21,8 @@ namespace LivestockDynasty.UnityPrototype
         private FarmFinanceLedger _finance;
         private FeedManagementWorkbench _feedWorkbench;
         private UnityFarmDatabaseBootstrap _databaseBootstrap;
+        private PrototypeAnimalSelectionController _selectionController;
+        private HorseTrainingWorkbench _horseTrainingWorkbench;
         private bool _clockPersistenceReady;
         private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
@@ -38,7 +40,7 @@ namespace LivestockDynasty.UnityPrototype
             _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
             _feedWorkbench.Initialize(_finance);
             _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
-            gameObject.AddComponent<PrototypeAnimalSelectionController>();
+            _selectionController = gameObject.AddComponent<PrototypeAnimalSelectionController>();
             BuildFarm();
             SpawnSpecies();
             InitializePersistentDatabaseAsync();
@@ -60,6 +62,8 @@ namespace LivestockDynasty.UnityPrototype
             if (_finance != null) _cash = (long)_finance.Balance;
             if (_feedWorkbench != null && _clock != null)
                 _feedWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_horseTrainingWorkbench != null && _clock != null)
+                _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_clockPersistenceReady)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
@@ -239,6 +243,10 @@ namespace LivestockDynasty.UnityPrototype
                     .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
                 _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
+                _horseTrainingWorkbench = gameObject.AddComponent<HorseTrainingWorkbench>();
+                _horseTrainingWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -497,6 +505,7 @@ namespace LivestockDynasty.UnityPrototype
 
                 await _databaseBootstrap.SaveSlots.RestoreAsync("main");
 
+                if (_selectionController != null) _selectionController.ClearSelection();
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
                 {
                     actor.gameObject.SetActive(false);
@@ -526,6 +535,8 @@ namespace LivestockDynasty.UnityPrototype
                     : savedClock.Restore(30.0);
 
                 await _databaseBootstrap.RegisterSceneAnimalsAsync();
+                if (_horseTrainingWorkbench != null)
+                    await _horseTrainingWorkbench.RefreshAsync();
                 if (_feedWorkbench != null) Destroy(_feedWorkbench);
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
                 _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
@@ -578,8 +589,19 @@ namespace LivestockDynasty.UnityPrototype
             if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
                 _feedWorkbench.Toggle();
+                if (_feedWorkbench.IsVisible && _horseTrainingWorkbench != null)
+                    _horseTrainingWorkbench.SetVisible(false);
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
+            GUI.enabled = _horseTrainingWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
+            if (GUILayout.Button(_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible
+                ? "Horse training workbench is open" : "Open horse training workbench"))
+            {
+                if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                if (_horseTrainingWorkbench != null && !_horseTrainingWorkbench.IsVisible)
+                    _horseTrainingWorkbench.Toggle();
+            }
+            GUI.enabled = true;
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _databaseBootstrap.AnimalProductionStore != null;
             GUILayout.Label("Measured milk output (litres):");

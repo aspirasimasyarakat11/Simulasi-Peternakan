@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 22
+assert len(source_migrations) >= 23
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -80,6 +80,8 @@ assert "ClearSelection();" in selection_controller
 assert "Close inspection" in selection_controller
 assert "Permanent Animal ID:" in selection_controller
 assert "Birth time:" in selection_controller
+assert "SelectedAnimal => _selected" in selection_controller
+assert "IsPointerOverPrototypeGui()" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
 bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
@@ -104,7 +106,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length != 22" in database_bootstrap
+assert "migrationFiles.Length < 23" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
@@ -116,6 +118,10 @@ assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
+assert "_horseTrainingWorkbench.InitializePersistent" in bootstrap
+assert "_horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open horse training workbench" in bootstrap
+assert "_selectionController.ClearSelection()" in bootstrap
 assert "AnimalProductionStore.AppendAsync" in bootstrap
 assert "ProductionInventoryStore.SellLotAsync" in bootstrap
 assert "RecordMeasuredMilk()" in bootstrap
@@ -149,6 +155,13 @@ assert "_inventoryStore.ReceiveAsync" in feed_workbench
 assert "_settlementStore.RecordFeedingAsync" in feed_workbench
 assert "public async Task RefreshPersistentStateAsync()" in feed_workbench
 assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
+horse_training_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "HorseTrainingWorkbench.cs").read_text(encoding="utf-8")
+assert "SqliteHorseTrainingStore" in horse_training_workbench
+assert "AppendWithStaffWorkAsync" in horse_training_workbench
+assert "Record completed training session" in horse_training_workbench
+assert "GUILayout.BeginScrollView" in horse_training_workbench
+assert "HireAndAssignTrainer" in horse_training_workbench
+assert "RefreshSelectedHorseAsync" in horse_training_workbench
 finance_store = (ROOT / "src" / "LD.Persistence" / "SqliteFarmFinanceStore.cs").read_text(encoding="utf-8")
 building_store = (ROOT / "src" / "LD.Persistence" / "SqlitePrototypeSceneBuildingStore.cs").read_text(encoding="utf-8")
 assert "public async Task<PersistedFinanceTransaction> RecordAsync" in finance_store
@@ -164,5 +177,6 @@ assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstra
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
 assert "0022_horse_training_staff_work.sql" in [path.name for path in source_migrations]
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training and staff-work migration integration.")
+assert "0023_horse_training_staff_skill_audit.sql" in [path.name for path in source_migrations]
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, staff-work, and player workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
