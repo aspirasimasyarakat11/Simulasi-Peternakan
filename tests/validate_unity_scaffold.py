@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 17
+assert len(source_migrations) == 18
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -93,7 +93,7 @@ assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
 assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "feed inventory and transaction history remain separate" in bootstrap
+assert "feed inventory and history remain in SQLite" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
 
@@ -101,7 +101,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length != 17" in database_bootstrap
+assert "migrationFiles.Length != 18" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
@@ -110,6 +110,7 @@ assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
 assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
+assert "_feedWorkbench.InitializePersistent" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
 assert "_clockSaveElapsed >= 15f" in bootstrap
@@ -123,7 +124,14 @@ identity = (ROOT / "src" / "LD.Core" / "AnimalIdentity.cs").read_text(encoding="
 repository = (ROOT / "src" / "LD.Persistence" / "SqliteAnimalRepository.cs").read_text(encoding="utf-8")
 assert "BirthTimeKnown" in identity
 assert "TryGetAgeHours" in identity
+feed_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "FeedManagementWorkbench.cs").read_text(encoding="utf-8")
+assert "InitializePersistent" in feed_workbench
+assert "SqliteFeedIngredientStore" in feed_workbench
+assert "_ingredientStore.UpsertAsync" in feed_workbench
+assert "_inventoryStore.ReceiveAsync" in feed_workbench
+assert "_settlementStore.RecordFeedingAsync" in feed_workbench
+assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
 assert "birth_time_known" in repository
 
-print("Unity scaffold validation passed: Unity 6 packages, animal inspection, permanent animal IDs, unknown birth-time semantics, prototype scene save, SQLite bootstrap and persistent world clock.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")

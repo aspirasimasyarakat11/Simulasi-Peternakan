@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using LivestockDynasty.Core;
 using UnityEngine;
 
@@ -213,6 +214,10 @@ namespace LivestockDynasty.UnityPrototype
                     await _databaseBootstrap.WorldClockStore.SaveAsync(
                         WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow));
 
+                var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
+                    .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
+                _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR");
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -338,8 +343,14 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.Initialize(_finance);
                 _cash = snapshot.cash;
                 if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                {
                     await _databaseBootstrap.RegisterSceneAnimalsAsync();
-                _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and transaction history remain separate.";
+                    var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
+                        .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
+                    _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                        UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR");
+                }
+                _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and history remain in SQLite.";
             }
             catch (System.Exception exception)
             {
@@ -353,11 +364,11 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
-            GUILayout.Label("Cash: Rp " + _cash.ToString("N0"));
+            GUILayout.Label("Prototype cash: Rp " + _cash.ToString("N0"));
             GUILayout.Label("SQLite: " + (_databaseBootstrap == null ? "not started" : _databaseBootstrap.Status));
-            if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
-                GUILayout.Label("Persisted opening/ledger balance: Rp " +
-                    _databaseBootstrap.PersistedBalance.ToString("N0") + " (prototype HUD still in-memory)");
+            if (_databaseBootstrap != null && _databaseBootstrap.IsReady && _feedWorkbench != null && _feedWorkbench.IsPersistent)
+                GUILayout.Label("Persistent cash: Rp " + _feedWorkbench.Balance.ToString("N0") +
+                    " (feed settlement is durable; other buttons remain prototype-only)");
             GUILayout.Label("Animals: 7 species / 7 visual placeholders");
             GUILayout.Label("Buildings: " + _barns.Count + " barn");
             GUILayout.Space(8);
