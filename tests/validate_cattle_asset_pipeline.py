@@ -10,6 +10,7 @@ MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
 README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
 PREFAB_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs"
 BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "cattle-asset-build.yml"
+PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish-cattle-assets.yml"
 
 source = SCRIPT.read_text(encoding="utf-8")
 ast.parse(source, filename=str(SCRIPT))
@@ -17,6 +18,7 @@ manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 readme = README.read_text(encoding="utf-8")
 prefab_builder = PREFAB_BUILDER.read_text(encoding="utf-8")
 workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
+publish_workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
 
 assert manifest["source"]["license"] == "CC0-1.0"
 assert manifest["source"]["version"] == "v2"
@@ -39,6 +41,11 @@ assert "breed_id\": None" in source
 assert "RuntimeError" in source
 assert "Blender 5.3 or newer" in source
 assert "workflow_dispatch" in workflow
+assert "push:" in workflow
+assert "workflow_run:" in publish_workflow
+assert "actions/download-artifact@v4" in publish_workflow
+assert "git push origin HEAD:main" in publish_workflow
+assert "docs/assets/generated/cattle_asset_manifest.json" in publish_workflow
 assert "Blender 5.3.0" in workflow
 assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
