@@ -63,6 +63,49 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void Ross308AsHatchedReferenceRetainsAllDailyWeightsThroughDay56()
+        {
+            var reference = Ross308GrowthReferenceFactory.CreateAsHatched();
+
+            Assert.Equal("chicken", reference.SpeciesCode);
+            Assert.Equal("ross-308", reference.BreedId);
+            Assert.Equal("As-hatched", reference.SexScope);
+            Assert.Equal(57, reference.Points.Count);
+            Assert.Equal(0.044, reference.FindBenchmark(0).MeanWeightKg);
+            Assert.Equal(1.616, reference.FindBenchmark(28).MeanWeightKg);
+            Assert.Equal(4.318, reference.FindBenchmark(56).MeanWeightKg);
+            Assert.Null(reference.FindBenchmark(57));
+            Assert.Equal(BiologicalEvidenceGrade.IndustryReference, reference.EvidenceGrade);
+            Assert.Contains("not a local-breed target", reference.PopulationScope.ToLowerInvariant());
+        }
+
+        [Theory]
+        [InlineData("Spring", 0.246, 3.216)]
+        [InlineData("Summer", 0.264, 3.082)]
+        [InlineData("Autumn", 0.238, 3.241)]
+        [InlineData("Winter", 0.245, 3.331)]
+        public void PekinDuckGrowthReferencesRetainSeasonSpecificExactTargets(
+            string season, double daySevenWeightKg, double dayFortyTwoWeightKg)
+        {
+            var reference = season switch
+            {
+                "Spring" => PekinDuckGrowthReferenceFactory.CreateSpring(),
+                "Summer" => PekinDuckGrowthReferenceFactory.CreateSummer(),
+                "Autumn" => PekinDuckGrowthReferenceFactory.CreateAutumn(),
+                _ => PekinDuckGrowthReferenceFactory.CreateWinter()
+            };
+
+            Assert.Equal("duck", reference.SpeciesCode);
+            Assert.Equal("pekin", reference.BreedId);
+            Assert.Equal(season + " seasonal mean", reference.SexScope);
+            Assert.Equal(daySevenWeightKg, reference.FindBenchmark(7).MeanWeightKg);
+            Assert.Equal(dayFortyTwoWeightKg, reference.FindBenchmark(42).MeanWeightKg);
+            Assert.Null(reference.FindBenchmark(6));
+            Assert.Null(reference.FindBenchmark(40));
+            Assert.Equal(BiologicalEvidenceGrade.IndustryReference, reference.EvidenceGrade);
+        }
+
+        [Fact]
         public void GarutSheepBenchmarksRetainExactAgePointsWithoutInventedInterpolation()
         {
             var reference = GarutSheepGrowthReferenceFactory.Create();
