@@ -22,7 +22,8 @@ namespace LivestockDynasty.UnityPrototype
 
         public SqliteDatabase Database { get; private set; }
         public SqliteFarmFinanceStore FinanceStore { get; private set; }
-        public SqliteWorldClockStore WorldClockStore { get; private set; }
+        public SqlitePrototypeSceneBuildingStore PrototypeBuildings { get; private set; }
+        public SqliteWorldClockStore WorldClockStore { get; private set;}
         public SqliteSaveSlotManager SaveSlots { get; private set; }
         public bool IsReady { get; private set; }
         public decimal PersistedBalance { get; private set; }
@@ -132,6 +133,9 @@ namespace LivestockDynasty.UnityPrototype
                 }
 
                 PersistedBalance = await FinanceStore.GetBalanceAsync(PlayerFarmId);
+                PrototypeBuildings = new SqlitePrototypeSceneBuildingStore(Database);
+                await PrototypeBuildings.EnsureStarterBarnAsync(PlayerFarmId,
+                    -12, 0, 8, 0, new SimulationTime(0));
                 await RegisterPrototypeAnimalsAsync();
                 WorldClockStore = new SqliteWorldClockStore(Database);
                 SaveSlots = new SqliteSaveSlotManager(Database,
