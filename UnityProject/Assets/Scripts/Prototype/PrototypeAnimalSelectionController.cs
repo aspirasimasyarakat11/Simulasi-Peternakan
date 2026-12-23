@@ -85,6 +85,13 @@ namespace LivestockDynasty.UnityPrototype
             _message = "Selected " + actor.Species + ".";
         }
 
+        private void PreviewActivity(AnimalPresentationActivity activity)
+        {
+            if (_selected == null) return;
+            _selected.SetPresentationActivity(activity);
+            _message = "Animation preview: " + activity + ". This does not change simulation behaviour.";
+        }
+
         public void ClearSelection()
         {
             if (_selected != null)
@@ -110,6 +117,19 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label("Birth time: " + (_selected.BirthTimeKnown ? "Recorded" : "Unknown — age not calculated"));
                 GUILayout.Label("Care flag: " + (_selected.NeedsAttention ? "Needs attention" : "No flag"));
                 GUILayout.Label("Breed and health: not assessed in this blockout.");
+
+                if (_selected.HasPresentationAnimator)
+                {
+                    GUILayout.Label("ANIMATION PREVIEW — presentation only");
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Idle")) PreviewActivity(AnimalPresentationActivity.Idle);
+                    if (GUILayout.Button("Graze")) PreviewActivity(AnimalPresentationActivity.Graze);
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Walk")) PreviewActivity(AnimalPresentationActivity.Walk);
+                    if (GUILayout.Button("Trot")) PreviewActivity(AnimalPresentationActivity.Trot);
+                    GUILayout.EndHorizontal();
+                }
 
                 if (_selected.NeedsAttention)
                 {
