@@ -354,3 +354,16 @@ assert "persisted training session into a false failure" in horse_training_prese
 assert "_horseTrainingWorkbench.TrainingSessionRecorded += _selectionController.OnHorseTrainingSessionRecorded" in bootstrap
 assert "public void OnHorseTrainingSessionRecorded(string horseId)" in selection_controller
 assert "no gait animation is inferred from the training log" in selection_controller
+
+
+save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
+assert "PlayableSpecies.Contains(animal.species.Trim())" in save_service
+assert "prototypeIds.Add(animal.prototypeId.Trim())" in save_service
+assert "permanentAnimalIds.Add(animal.persistentAnimalId.Trim())" in save_service
+assert "IsFinite(animal.position)" in save_service
+assert "IsValidRotation(animal.rotation)" in save_service
+assert "Saved prototype animal IDs must be unique" in save_service
+assert "A permanent AnimalId cannot be assigned to multiple saved animals" in save_service
+assert "foreach (BuildingSnapshot barn in snapshot.barns)" in save_service
+assert "IsFinite(barn.position)" in save_service
+assert "magnitudeSquared > 0.000001f" in save_service
