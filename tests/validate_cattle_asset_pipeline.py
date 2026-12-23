@@ -38,6 +38,11 @@ assert "normalize_root_to_ground" in source
 assert "calculate_evaluated_world_bounds" in source
 assert "mesh_transform_diagnostics" in source
 assert "material_names" in source
+assert "def optimize_textures_for_fbx(meshes, texture_dir):" in source
+assert "converted.file_format = \"PNG\"" in source
+assert "converted.pack()" in source
+assert "texture_optimization" in source
+assert "packed_for_fbx" in source
 assert "def inspect_materials(meshes):" in source
 assert "def render_studio_preview(source_path, preview_path):" in source
 assert "import_ktx_texture=True" in source
