@@ -60,8 +60,6 @@ namespace LivestockDynasty.Core
                 throw new ArgumentException("Persisted incubation window does not match egg lifecycle state.");
             if ((status == AvianEggStatus.Hatched) != hatchlingId.HasValue)
                 throw new ArgumentException("Persisted hatchling identity does not match egg lifecycle state.");
-            if (status == AvianEggStatus.Failed && lastEmbryoViability == true)
-                throw new ArgumentException("A failed egg cannot have a last viable candling observation.");
 
             var egg = new AvianEgg(eggId, damId, speciesCode, laidAt);
             egg.SireId = sireId;
