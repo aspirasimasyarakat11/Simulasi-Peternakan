@@ -106,7 +106,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length < 26" in database_bootstrap
+assert "migrationFiles.Length < 27" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
