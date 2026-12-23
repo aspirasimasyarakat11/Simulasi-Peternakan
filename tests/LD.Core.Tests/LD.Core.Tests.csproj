@@ -48,5 +48,6 @@
     <None Include="../../database/migrations/0029_mammalian_reproductive_cycles.sql" Link="0029_mammalian_reproductive_cycles.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0030_mammalian_breeding_policy_snapshots.sql" Link="0030_mammalian_breeding_policy_snapshots.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0031_cattle_neonatal_records.sql" Link="0031_cattle_neonatal_records.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0032_astra_care_assessment_history.sql" Link="0032_astra_care_assessment_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
