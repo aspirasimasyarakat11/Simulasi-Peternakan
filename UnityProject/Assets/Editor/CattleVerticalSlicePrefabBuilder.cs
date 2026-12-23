@@ -17,7 +17,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string Lod0Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx";
         private const string Lod1Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx";
         private const string Lod2Path = "Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx";
-        private const string PrefabPath = "Assets/Art/Cattle/Prefabs/LD_cattle_dairy_unassigned.prefab";
+        private const string PrefabPath = "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
@@ -68,7 +68,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 collider.height = Mathf.Max(0.1f, bounds.size.y);
                 collider.radius = Mathf.Max(0.1f, Mathf.Max(bounds.size.x, bounds.size.z) * 0.28f);
 
-                EnsureFolder("Assets/Art/Cattle/Prefabs");
+                EnsureFolder("Assets/Resources/Animals/Cattle");
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Debug.Log("Built cattle vertical-slice prefab: " + PrefabPath);
             }
