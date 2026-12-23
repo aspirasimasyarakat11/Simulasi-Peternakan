@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #590: Release/net8.0 and netstandard2.1 builds clean; 233 automated tests passed; SQLite and Unity scaffold validators passed
+- [x] Latest verified CI run #682: 288 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed. The net8.0 test build has two xUnit analyzer warnings and no errors
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -27,6 +27,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] One-active-task staff assignment, optional species/building targets, skill-efficiency projection, and immutable assignment history
 - [x] Unity-compatible .NET Standard 2.1 persistence target, explicitly built in CI
 - [x] Immutable per-animal offered-feed event and ingredient-level ration snapshots persisted in SQLite; history and ration details survive backup/restore
+- [x] Unity runtime persists and restores world clock checkpoints, permanent AnimalIds, feed ingredient profiles/stock, and atomic individual feed settlement
+- [x] Unity prototype cash HUD reads the SQLite ledger; demo milk-sale income and prototype barn placements/construction debits persist atomically
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
 
 ## Milestone 1 — Genetic identity and breeding
@@ -107,7 +109,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Complete farm-state save/load and migration upgrades, performance profiling, accessibility, and packaging
 
 ## Current implementation limits
-- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Animal models in the prototype are temporary primitive blockouts, not final realistic breed assets.
+- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring now covers the clock, permanent animal IDs, feed workbench/inventory/settlement, demo income, cash HUD, and prototype barn placements; demo milk-sale income is not yet linked to a measured production record. Animal models in the prototype are temporary primitive blockouts, not final realistic breed assets.
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
