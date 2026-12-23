@@ -60,12 +60,16 @@ namespace LivestockDynasty.Species
             int lactationNumber, GoatMilkingSession session, double quantityLitres,
             double qualityScore, string lotId, string notes = null)
         {
+            if (goat == null) throw new ArgumentNullException(nameof(goat));
+            if (ledger == null) throw new ArgumentNullException(nameof(ledger));
             if (!Enum.IsDefined(typeof(GoatMilkingSession), session))
                 throw new ArgumentOutOfRangeException(nameof(session));
+            if (measuredAt < kiddingAt)
+                throw new ArgumentException("Milk measurement cannot precede kidding.", nameof(measuredAt));
             if (lactationNumber < 1)
                 throw new ArgumentOutOfRangeException(nameof(lactationNumber));
-            return RecordMeasuredMilk(goat, ledger, kiddingAt, measuredAt, lactationNumber,
-                quantityLitres, qualityScore, lotId,
+            return RecordMeasuredMilk(goat, ledger, measuredAt, quantityLitres,
+                qualityScore, lotId,
                 "goat_lactation_" + lactationNumber + "_" + session.ToString().ToLowerInvariant(),
                 notes ?? session.ToString().ToLowerInvariant());
         }
