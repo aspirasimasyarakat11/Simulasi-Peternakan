@@ -773,7 +773,7 @@ namespace LivestockDynasty.Tests
                 await restoreService.ValidateIntegrityAsync();
                 Assert.Equal(164150m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-test"));
                 var restoredStaff = await new SqliteFarmStaffStore(restoredDatabase).GetByFarmAsync("farm-test");
-                Assert.Equal(2, restoredStaff.Count);
+                Assert.Equal(3, restoredStaff.Count);
                 Assert.Equal(48, restoredStaff.Single(x => x.StaffId == caretakerId).LastPaidHour);
                 Assert.Equal(2, (await new SqliteFarmStaffStore(restoredDatabase)
                     .ReadPayrollHistoryAsync(caretakerId)).Count);
@@ -781,6 +781,10 @@ namespace LivestockDynasty.Tests
                     .GetByFarmAsync("farm-other")).Count);
                 Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadActiveByFarmAsync("farm-test"));
+                var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
+                    .ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
+                Assert.Single(restoredHorseTrainingWork);
+                Assert.Equal(staffLinkedTraining.RecordId, restoredHorseTrainingWork[0].TrainingRecordId);
                 Assert.Equal(2, (await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadHistoryAsync(caretakerAssignmentId)).Count);
                 Assert.Equal(25000m, await new SqliteFarmFinanceStore(restoredDatabase).GetBalanceAsync("farm-other"));
