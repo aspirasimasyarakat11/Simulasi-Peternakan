@@ -21,6 +21,7 @@ FEED_HISTORY_MIGRATION = ROOT / "database" / "migrations" / "0014_animal_feed_co
 FEED_DISAPPEARANCE_MIGRATION = ROOT / "database" / "migrations" / "0015_animal_feed_disappearance_history.sql"
 TREATMENT_MIGRATION = ROOT / "database" / "migrations" / "0016_animal_treatment_cost_history.sql"
 BIRTH_TIME_MIGRATION = ROOT / "database" / "migrations" / "0017_animal_birth_time_confidence.sql"
+FEED_INGREDIENT_MIGRATION = ROOT / "database" / "migrations" / "0018_farm_feed_ingredient_profiles.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -369,10 +370,14 @@ def main():
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(FEED_INGREDIENT_MIGRATION.read_text(encoding="utf-8"))
     assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-1'").fetchone()[0] == 1
     connection.execute("UPDATE animals SET birth_time_known = 0 WHERE animal_id = 'animal-2'")
     assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-2'").fetchone()[0] == 0
     expect_integrity_error(connection, "UPDATE animals SET birth_time_known = 2 WHERE animal_id = 'animal-2'")
+    connection.execute("INSERT INTO farm_feed_ingredient_profiles (farm_id, ingredient_id, dry_matter_fraction, metabolizable_energy_mj_per_kg_dm, crude_protein_grams_per_kg_dm, crude_fiber_grams_per_kg_dm, calcium_grams_per_kg_dm, phosphorus_grams_per_kg_dm, cost_per_kg_as_fed_decimal, currency_code, source_reference, updated_at_utc) VALUES ('farm-1', 'hay', 0.9, 8.0, 120, 250, 4, 2, '1000', 'IDR', 'Feed label HAY-01', '2026-12-23T00:00:00Z')")
+    assert connection.execute("SELECT source_reference FROM farm_feed_ingredient_profiles WHERE farm_id='farm-1' AND ingredient_id='hay'").fetchone()[0] == "Feed label HAY-01"
+    expect_integrity_error(connection, "INSERT INTO farm_feed_ingredient_profiles (farm_id, ingredient_id, dry_matter_fraction, metabolizable_energy_mj_per_kg_dm, crude_protein_grams_per_kg_dm, crude_fiber_grams_per_kg_dm, calcium_grams_per_kg_dm, phosphorus_grams_per_kg_dm, cost_per_kg_as_fed_decimal, currency_code, source_reference, updated_at_utc) VALUES ('farm-1', 'bad-feed', 0, 8, 120, 250, 4, 2, '1000', 'IDR', 'missing dry matter', '2026-12-23T00:00:00Z')")
     connection.execute("""INSERT INTO farm_staff_assignments
         (assignment_id, staff_id, farm_id, building_instance_id, species_code,
          task_code, assigned_hour, ended_hour, last_updated_hour)
@@ -461,7 +466,7 @@ def main():
     expect_integrity_error(connection, """DELETE FROM animal_treatment_events
         WHERE treatment_id='treatment-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history, and explicit unknown birth-time state.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history, explicit unknown birth-time state, and sourced farm feed ingredient profiles.")
     connection.close()
 
 if __name__ == "__main__":
