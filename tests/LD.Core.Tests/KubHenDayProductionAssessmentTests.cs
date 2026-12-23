@@ -51,7 +51,7 @@ namespace LivestockDynasty.Tests
             var hen = Hen(3);
             var records = new List<AnimalProductionRecord>();
             for (int i = 0; i < (int)percent; i++)
-                records.Add(Egg(hen.Id, 24L * (i % 30)));
+                records.Add(Egg(hen.Id, 24L * i));
 
             var result = new KubHenDayProductionAssessmentEngine().Assess(
                 new[] { hen }, records, 100, new SimulationTime(0),
