@@ -340,6 +340,8 @@ namespace LivestockDynasty.UnityPrototype
             int offspringMax = checked((int)ParseLong(_offspringMaximum, "Expected offspring maximum", offspringMin));
             if (offspringMax < offspringMin)
                 throw new ArgumentException("Expected offspring maximum must be at least the minimum.");
+            if (offspringMax > 50 || offspringMax - offspringMin > 49)
+                throw new ArgumentException("Prototype offspring-count selection is limited to 50 per gestation.");
 
             switch (species)
             {

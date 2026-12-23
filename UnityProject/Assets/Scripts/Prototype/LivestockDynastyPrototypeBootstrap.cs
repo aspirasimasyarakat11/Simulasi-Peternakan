@@ -29,6 +29,7 @@ namespace LivestockDynasty.UnityPrototype
         private AnimalRegistrationWorkbench _animalRegistrationWorkbench;
         private MammalianBreedingWorkbench _mammalianBreedingWorkbench;
         private AnimalGeneticsWorkbench _animalGeneticsWorkbench;
+        private MammalianBirthWorkbench _mammalianBirthWorkbench;
         private bool _clockPersistenceReady;
         private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
@@ -80,6 +81,8 @@ namespace LivestockDynasty.UnityPrototype
                 _animalRegistrationWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_mammalianBreedingWorkbench != null && _clock != null)
                 _mammalianBreedingWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_mammalianBirthWorkbench != null && _clock != null)
+                _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_clockPersistenceReady)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
@@ -300,6 +303,10 @@ namespace LivestockDynasty.UnityPrototype
                 _mammalianBreedingWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _animalGeneticsWorkbench = gameObject.AddComponent<AnimalGeneticsWorkbench>();
                 _animalGeneticsWorkbench.InitializePersistent(_databaseBootstrap.Database, _selectionController);
+                _mammalianBirthWorkbench = gameObject.AddComponent<MammalianBirthWorkbench>();
+                _mammalianBirthWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -673,6 +680,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                     if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = true;
@@ -776,6 +784,25 @@ namespace LivestockDynasty.UnityPrototype
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                }
+            }
+            GUI.enabled = true;
+            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _mammalianBirthWorkbench != null;
+            if (GUILayout.Button(_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible
+                ? "Hide mammalian birth delivery" : "Open mammalian birth delivery"))
+            {
+                if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.Toggle();
+                if (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = true;

@@ -30,4 +30,15 @@ These durations are reference adapters, not guarantees for each breed or individ
 
 ## Explicit limitations
 
-The persistence/domain layer and a Unity mammalian breeding workbench are implemented. The workbench requires measured condition records for both parents and explicit farm policy inputs for breeding ages, health threshold, kinship limit, recovery and expected offspring range; it then checks eligibility and persists a gestation. These policy values are not silently defaulted or saved as universal species constants. The atomic mammalian birth store is available, and the animal genetics workbench now records user-provided allele pairs for inheritance. Its entries are explicitly unverified and do not create trait effects. The player-facing delivery UI remains open. Delivery requires persisted genotype records for both parents and an explicit offspring sex list; it does not invent offspring identities, sex, genotype or birth time. Avian reproduction must continue using the separate individual-egg lifecycle.
+The persistence/domain layer and a Unity mammalian breeding workbench are implemented. The workbench requires measured condition records for both parents and explicit farm policy inputs for breeding ages, health threshold, kinship limit, recovery and expected offspring range; it then checks eligibility and persists a gestation. These policy values are not silently defaulted or saved as universal species constants. The atomic mammalian birth store and Unity delivery workbench are now available. The animal genetics workbench records user-provided allele pairs for inheritance; these entries are explicitly unverified and do not create trait effects. The delivery UI requires a due cycle, both persisted parent genotype records, an explicit registered offspring breed/line, observed litter/foal count and observed sex for every offspring. It uses deterministic Mendelian sampling and commits all offspring identities, parentage, genotype loci, ownership and cycle completion together. Scene blockouts are spawned after the database transaction; if scene spawning fails, the persisted birth remains valid and needs a scene refresh. Avian reproduction must continue using the separate individual-egg lifecycle.
+
+
+## Player delivery workflow
+
+1. Record genotype entries for the dam and sire using the Animal Genetics workbench. These records are unverified user inputs and are used for inheritance only.
+2. Wait until the gestation due hour.
+3. Open Mammalian Birth Delivery and select the due cycle.
+4. Choose a registered offspring breed/line, select the observed litter/foal count, and record the observed sex of each offspring.
+5. Deliver. The database transaction creates each offspring with a permanent ID, dam/sire parentage, known birth hour, farm ownership and inherited genotype, then completes the gestation and sets the postpartum next-eligible hour.
+
+The prototype requires sex to be observed and selected; it does not silently assign an unknown sex. Delivery is blocked if either parent lacks a persisted genotype record.
