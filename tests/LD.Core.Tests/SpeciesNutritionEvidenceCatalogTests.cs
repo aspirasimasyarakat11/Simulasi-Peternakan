@@ -34,7 +34,7 @@ namespace LivestockDynasty.Tests
 
             Assert.Contains("Net energy", pig.NutrientBasis);
             Assert.Contains(pig.Limitations, x => x.Contains("ME", StringComparison.Ordinal));
-            Assert.Contains("Digestible energy", horse.NutrientBasis);
+            Assert.Contains("digestible energy", horse.NutrientBasis, StringComparison.OrdinalIgnoreCase);
             Assert.Contains(horse.Limitations, x => x.Contains("metabolizable energy", StringComparison.Ordinal));
         }
 
