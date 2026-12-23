@@ -79,7 +79,8 @@ factory = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "AnimalP
 assert "Resources.Load<GameObject>" in factory
 assert "Animals/Cattle/LD_cattle_dairy_unassigned" in factory
 assert "Object.Instantiate(productionCattle" in factory
-assert "initialSex == AnimalSex.Female" in factory
+assert "if (species == \"cattle\" && initialSex == AnimalSex.Female)" in factory
+assert "initialSex ?? AnimalSex.Female" not in factory
 assert "productionActor.SetPersistentAnimalId" in factory
 actor = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
 assert "SetPresentationActivity" in actor
