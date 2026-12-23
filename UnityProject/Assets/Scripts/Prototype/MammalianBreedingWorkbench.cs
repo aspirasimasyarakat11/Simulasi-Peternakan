@@ -122,6 +122,7 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.BeginArea(new Rect(Screen.width - 440, 16, 420, Screen.height - 32), GUI.skin.box);
             GUILayout.BeginHorizontal();
             GUILayout.Label("MAMMAL BREEDING  |  GESTATION CONTROL");
+            if (GUILayout.Button("Refresh", GUILayout.Width(64))) _ = RefreshAsync();
             if (GUILayout.Button("Close", GUILayout.Width(64))) _visible = false;
             GUILayout.EndHorizontal();
 
@@ -176,6 +177,7 @@ namespace LivestockDynasty.UnityPrototype
             _offspringMaximum = Field("Expected offspring maximum", _offspringMaximum);
 
             GUILayout.Label("Gestation duration is sourced by species; minimum/maximum breeding ages, health threshold, kinship limit, recovery and offspring range are farm policy inputs.");
+            GUILayout.Label("Incomplete pedigrees treat unknown ancestors as founders and can underestimate relatedness.");
             GUI.enabled = !_busy && dams.Length > 0 && sires.Length > 0;
             if (GUILayout.Button("Check pair eligibility"))
                 CheckEligibility();
@@ -234,7 +236,7 @@ namespace LivestockDynasty.UnityPrototype
 
                 var damCandidate = await BuildCandidateAsync(dams[_damIndex], true);
                 var sireCandidate = await BuildCandidateAsync(sires[_sireIndex], false);
-                var pedigree = new PedigreeAnalyzer().Analyze(_farmAnimals);
+                var pedigree = new PedigreeAnalyzer().Analyze(_farmAnimals.Where(x => x.BirthTimeKnown).ToArray());
                 _assessment = new BreedingEligibilityEngine().Assess(
                     damCandidate, sireCandidate, policy, _currentTime, pedigree);
                 _status = _assessment.Explanation;
