@@ -626,12 +626,14 @@ namespace LivestockDynasty.UnityPrototype
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _avianProductionWorkbench != null;
             if (GUILayout.Button(_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible
-                ? "Poultry production workbench is open" : "Open poultry production workbench"))
+                ? "Hide poultry production workbench" : "Open poultry production workbench"))
             {
-                if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
-                if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
-                if (_avianProductionWorkbench != null && !_avianProductionWorkbench.IsVisible)
-                    _avianProductionWorkbench.Toggle();
+                if (_avianProductionWorkbench != null) _avianProductionWorkbench.Toggle();
+                if (_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                }
             }
             GUI.enabled = true;
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
