@@ -92,7 +92,10 @@ jobs:
               raise SystemExit("Every cattle LOD must retain a base-colour texture.")
           if not report.get("validation", {}).get("lod0_has_normal_textures"):
               raise SystemExit("Hero LOD0 must retain its normal texture for close inspection.")
+          max_fbx_bytes = {"LOD0": 10_000_000, "LOD1": 3_000_000, "LOD2": 1_000_000}
           for lod, values in report.get("lods", {}).items():
+              if values.get("export_bytes", 0) > max_fbx_bytes[lod]:
+                  raise SystemExit(lod + " FBX exceeds the compact asset budget: " + str(values.get("export_bytes")))
               textures = values.get("texture_optimization", [])
               if not textures or any(item.get("output_format") != "PNG" or not item.get("packed_for_fbx") for item in textures):
                   raise SystemExit(lod + " contains an unconverted or unpacked texture; expected actual packed PNG images.")
