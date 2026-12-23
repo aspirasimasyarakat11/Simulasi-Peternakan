@@ -76,3 +76,17 @@ WHEN OLD.status <> 1 OR NEW.status NOT IN (2, 3)
 BEGIN
     SELECT RAISE(ABORT, 'only an in-progress gestation can transition to completed or aborted');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mammalian_cycle_terminal_details_immutable
+BEFORE UPDATE OF outcome_reason, ended_hour, next_eligible_hour
+ON mammalian_reproductive_cycles
+WHEN OLD.status <> 1
+BEGIN
+    SELECT RAISE(ABORT, 'terminal mammalian reproductive cycle details are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mammalian_cycle_no_delete
+BEFORE DELETE ON mammalian_reproductive_cycles
+BEGIN
+    SELECT RAISE(ABORT, 'mammalian reproductive cycle history is append-only');
+END;
