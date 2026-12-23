@@ -99,7 +99,7 @@ namespace LivestockDynasty.UnityPrototype
                         _paternalAlleles[index] = locus.PaternalAllele;
                         index++;
                     }
-                    _status = "Existing genotype loaded. Genotype records are immutable in this prototype.";
+                    _status = "Existing genotype loaded: " + _existingGenotype.Loci.Count + " locus/loci. Genotype records are immutable in this prototype." + (_existingGenotype.Loci.Count > LocusRowCount ? " First eight loci shown." : "");
                 }
                 else
                 {
