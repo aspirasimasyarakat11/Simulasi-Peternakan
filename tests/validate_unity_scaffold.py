@@ -80,6 +80,7 @@ assert "ClearSelection();" in selection_controller
 assert "Close inspection" in selection_controller
 assert "Permanent Animal ID:" in selection_controller
 assert "Birth time:" in selection_controller
+assert "SelectedAnimal => _selected" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
 bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
@@ -116,6 +117,10 @@ assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
+assert "_horseTrainingWorkbench.InitializePersistent" in bootstrap
+assert "_horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open horse training workbench" in bootstrap
+assert "_selectionController.ClearSelection()" in bootstrap
 assert "AnimalProductionStore.AppendAsync" in bootstrap
 assert "ProductionInventoryStore.SellLotAsync" in bootstrap
 assert "RecordMeasuredMilk()" in bootstrap
@@ -149,6 +154,12 @@ assert "_inventoryStore.ReceiveAsync" in feed_workbench
 assert "_settlementStore.RecordFeedingAsync" in feed_workbench
 assert "public async Task RefreshPersistentStateAsync()" in feed_workbench
 assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
+horse_training_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "HorseTrainingWorkbench.cs").read_text(encoding="utf-8")
+assert "SqliteHorseTrainingStore" in horse_training_workbench
+assert "AppendWithStaffWorkAsync" in horse_training_workbench
+assert "Record completed training session" in horse_training_workbench
+assert "HireAndAssignTrainer" in horse_training_workbench
+assert "RefreshSelectedHorseAsync" in horse_training_workbench
 finance_store = (ROOT / "src" / "LD.Persistence" / "SqliteFarmFinanceStore.cs").read_text(encoding="utf-8")
 building_store = (ROOT / "src" / "LD.Persistence" / "SqlitePrototypeSceneBuildingStore.cs").read_text(encoding="utf-8")
 assert "public async Task<PersistedFinanceTransaction> RecordAsync" in finance_store
@@ -164,5 +175,5 @@ assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstra
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
 assert "0022_horse_training_staff_work.sql" in [path.name for path in source_migrations]
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training and staff-work migration integration.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, staff-work, and player workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
