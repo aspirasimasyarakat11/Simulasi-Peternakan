@@ -60,7 +60,7 @@ jobs:
               materials = record.get("material_diagnostics", {})
               assert materials.get("material_count", 0) > 0, lod + " has no materials"
               assert materials.get("all_have_principled_bsdf") is True, lod + " has a non-PBR material"
-              assert materials.get("base_color_texture_count", 0) > 0, lod + " has no base-colour texture"
+              assert materials.get("base_color_texture_loaded_count", 0) > 0, lod + " has no base-colour texture"
               path = pathlib.PurePosixPath(record["export_path"])
               assert not path.is_absolute() and ".." not in path.parts
           PY
