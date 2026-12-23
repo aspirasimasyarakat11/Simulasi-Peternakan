@@ -176,3 +176,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Prototype sidecar identity follow-up
 - Scene snapshots now store the actor's sex code alongside species and permanent AnimalId. This prevents a restored rooster/drake from being reconstructed as sex-unknown and then being assigned a different permanent identity.
 - Schema-2 sidecars are upgraded with sex left unknown, preserving legacy AnimalIds without inventing biological facts. Unity Editor Play Mode round-trip remains a verification gate.
+
+
+### Save/restore concurrency guard
+- Farm save and load operations now share an explicit in-progress guard. The prototype disables the save/load controls while either operation is active and rejects overlapping calls.
+- Periodic world-clock persistence is suspended during the operation and its elapsed accumulator is reset after completion, preventing an autosave from racing with a snapshot or immediately overwriting a restored clock.
+- Static CI verifies the guard; Unity Editor Play Mode interruption testing remains pending.
