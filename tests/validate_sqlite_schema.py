@@ -678,6 +678,7 @@ def main():
 
     connection.executescript((ROOT / "database" / "migrations" / "0029_mammalian_reproductive_cycles.sql").read_text(encoding="utf-8"))
     connection.executescript((ROOT / "database" / "migrations" / "0030_mammalian_breeding_policy_snapshots.sql").read_text(encoding="utf-8"))
+    connection.executescript((ROOT / "database" / "migrations" / "0031_cattle_neonatal_records.sql").read_text(encoding="utf-8"))
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('cattle-dam', 'cattle', 'bali', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
@@ -761,8 +762,42 @@ def main():
     expect_integrity_error(connection, "UPDATE mammalian_reproductive_cycles SET outcome_reason='tampered' WHERE cycle_id='gestation-1'")
     expect_integrity_error(connection, "DELETE FROM mammalian_reproductive_cycles WHERE cycle_id='gestation-1'")
 
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id,
+         birth_time_known, created_at_utc)
+        VALUES ('calf-neonatal-1', 'cattle', 'bali', 'farm-1', 2, 6892,
+                'cattle-dam', 'cattle-sire', 1, '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('calf-neonatal-1', 'farm-1')")
+    connection.execute("""INSERT INTO cattle_neonatal_records
+        (calf_id, farm_id, birth_hour, recorded_hour, birth_weight_kg,
+         vigor_observation_code, calving_assistance_code, first_standing_hour,
+         first_colostrum_hour, colostrum_volume_ml, colostrum_brix_percent,
+         notes, created_at_utc)
+        VALUES ('calf-neonatal-1', 'farm-1', 6892, 6893, 32.5,
+                'alert', 'none_reported', 6900, 6895, 2000, 24.5,
+                'Observed at birth; no clinical conclusion inferred.',
+                '2026-12-23T00:00:00Z')""")
+    assert connection.execute("""SELECT birth_weight_kg, vigor_observation_code,
+        first_standing_hour, first_colostrum_hour, colostrum_volume_ml,
+        colostrum_brix_percent FROM cattle_neonatal_records
+        WHERE calf_id='calf-neonatal-1'""").fetchone() == (
+            32.5, 'alert', 6900, 6895, 2000.0, 24.5)
+    expect_integrity_error(connection, """UPDATE cattle_neonatal_records
+        SET birth_weight_kg=99 WHERE calf_id='calf-neonatal-1'""")
+    expect_integrity_error(connection, "DELETE FROM cattle_neonatal_records WHERE calf_id='calf-neonatal-1'")
+    expect_integrity_error(connection, """INSERT INTO cattle_neonatal_records
+        (calf_id, farm_id, birth_hour, recorded_hour, vigor_observation_code,
+         calving_assistance_code, created_at_utc)
+        VALUES ('chicken-parent', 'farm-1', 0, 1, 'not_assessed',
+                'unknown', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO cattle_neonatal_records
+        (calf_id, farm_id, birth_hour, recorded_hour, vigor_observation_code,
+         calving_assistance_code, created_at_utc)
+        VALUES ('calf-neonatal-1', 'farm-1', 6892, 6891, 'not_assessed',
+                'unknown', '2026-12-23T00:00:00Z')""")
+
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history, durable mammalian gestation, immutable breeding eligibility policy snapshots and postpartum recovery history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, immutable avian egg clutch lifecycle events, and per-bird laying schedule/attempt history, immutable avian mating exposure history, durable mammalian gestation, immutable breeding eligibility policy snapshots, postpartum recovery history, and append-only measured cattle neonatal observations.")
     connection.close()
 
 if __name__ == "__main__":
