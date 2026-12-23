@@ -157,6 +157,22 @@ namespace LivestockDynasty.Persistence
                 if (alreadyUsed + hoursUsed.Value > availableHours + 0.0000001d)
                     throw new InvalidOperationException("Horse-training work exceeds the assignment's elapsed-hour capacity.");
 
+                await using var overlapCommand = connection.CreateCommand();
+                overlapCommand.Transaction = (SqliteTransaction)transaction;
+                overlapCommand.CommandText = @"SELECT COUNT(*)
+                    FROM farm_staff_horse_training_work w
+                    JOIN horse_training_sessions existing ON existing.record_id = w.training_record_id
+                    WHERE w.assignment_id = $assignment
+                      AND existing.started_hour < $endHour
+                      AND existing.ended_hour > $startHour";
+                overlapCommand.Parameters.AddWithValue("$assignment", staffAssignmentId.Value.ToString("D"));
+                overlapCommand.Parameters.AddWithValue("$startHour", record.StartedAt.TotalHours);
+                overlapCommand.Parameters.AddWithValue("$endHour", record.EndedAt.TotalHours);
+                var overlappingSessions = Convert.ToInt32(
+                    await overlapCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
+                if (overlappingSessions > 0)
+                    throw new InvalidOperationException("A trainer cannot be assigned to overlapping horse-training sessions.");
+
                 var efficiency = StaffWorkEstimate.EfficiencyFromSkill(skillLevel);
                 workUnits = hoursUsed.Value * staffBaseWorkUnitsPerHour.Value * efficiency;
                 if (double.IsNaN(workUnits.Value) || double.IsInfinity(workUnits.Value) || workUnits.Value <= 0)
