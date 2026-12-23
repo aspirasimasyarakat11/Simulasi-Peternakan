@@ -492,3 +492,13 @@ assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:PASS" in batch_valida
 assert "exactly three LOD levels" in batch_validator
 assert "has no base-colour texture" in batch_validator
 assert "lookdev scene is not the active saved scene" in batch_validator
+
+
+# Scene animal registration must participate in farm mutation/exclusive leases.
+database_bootstrap = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs").read_text(encoding="utf-8")
+prototype_bootstrap = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
+assert "using var initializationLease = await Database.Operations.EnterMutationAsync();" in database_bootstrap
+assert "using var mutationLease = await Database.Operations.EnterMutationAsync();" in database_bootstrap
+assert "RegisterSceneAnimalsUnderExclusiveLeaseAsync(IDisposable exclusiveLease)" in database_bootstrap
+assert "IsActiveExclusiveLease(exclusiveLease)" in database_bootstrap
+assert "RegisterSceneAnimalsUnderExclusiveLeaseAsync(exclusiveLease)" in prototype_bootstrap
