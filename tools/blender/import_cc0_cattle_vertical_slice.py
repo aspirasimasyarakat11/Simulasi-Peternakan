@@ -282,11 +282,11 @@ def mesh_transform_diagnostics(meshes):
 
 
 
-def upstream_image_names(socket):
-    """Trace a material input through shader utility nodes to source image textures."""
+def upstream_image_details(socket):
+    """Trace a material input and report whether each source image decoded successfully."""
     pending = [link.from_node for link in socket.links]
     visited = set()
-    images = set()
+    images = {}
     while pending:
         node = pending.pop()
         pointer = node.as_pointer()
@@ -294,10 +294,25 @@ def upstream_image_names(socket):
             continue
         visited.add(pointer)
         if node.type == "TEX_IMAGE" and node.image is not None:
-            images.add(node.image.name)
+            image = node.image
+            width = int(image.size[0])
+            height = int(image.size[1])
+            has_data = bool(image.has_data)
+            packed = getattr(image, "packed_file", None) is not None
+            images[image.name] = {
+                "name": image.name,
+                "source": image.source,
+                "file_format": image.file_format,
+                "width": width,
+                "height": height,
+                "has_data": has_data,
+                "packed": packed,
+                "loaded": has_data and width > 0 and height > 0,
+                "filepath": image.filepath,
+            }
         for input_socket in node.inputs:
             pending.extend(link.from_node for link in input_socket.links)
-    return sorted(images)
+    return [images[name] for name in sorted(images)]
 
 
 def inspect_materials(meshes):
@@ -321,6 +336,14 @@ def inspect_materials(meshes):
                 "normal_texture_images": [],
                 "metallic_texture_images": [],
                 "roughness_texture_images": [],
+                "base_color_texture_details": [],
+                "normal_texture_details": [],
+                "metallic_texture_details": [],
+                "roughness_texture_details": [],
+                "base_color_texture_loaded_count": 0,
+                "normal_texture_loaded_count": 0,
+                "metallic_texture_loaded_count": 0,
+                "roughness_texture_loaded_count": 0,
                 "base_color_factor": None,
                 "metallic_factor": None,
                 "roughness_factor": None,
@@ -338,7 +361,12 @@ def inspect_materials(meshes):
                     ):
                         socket = principled.inputs.get(socket_name)
                         if socket is not None:
-                            record[key] = upstream_image_names(socket)
+                            details = upstream_image_details(socket)
+                            record[key] = [item["name"] for item in details]
+                            detail_key = key.replace("_images", "_details")
+                            loaded_key = key.replace("_images", "_loaded_count")
+                            record[detail_key] = details
+                            record[loaded_key] = sum(1 for item in details if item["loaded"])
                             if socket_name == "Base Color":
                                 record["base_color_factor"] = list(socket.default_value)
                             elif socket_name == "Metallic":
@@ -354,12 +382,20 @@ def inspect_materials(meshes):
             all(item["principled_bsdf"] for item in material_records),
         "base_color_texture_count": sum(bool(item["base_color_texture_images"])
                                           for item in material_records),
+        "base_color_texture_loaded_count": sum(item["base_color_texture_loaded_count"] > 0
+                                                 for item in material_records),
         "normal_texture_count": sum(bool(item["normal_texture_images"])
                                       for item in material_records),
+        "normal_texture_loaded_count": sum(item["normal_texture_loaded_count"] > 0
+                                             for item in material_records),
         "metallic_texture_count": sum(bool(item["metallic_texture_images"])
                                         for item in material_records),
+        "metallic_texture_loaded_count": sum(item["metallic_texture_loaded_count"] > 0
+                                               for item in material_records),
         "roughness_texture_count": sum(bool(item["roughness_texture_images"])
                                          for item in material_records),
+        "roughness_texture_loaded_count": sum(item["roughness_texture_loaded_count"] > 0
+                                                for item in material_records),
         "materials": material_records,
     }
 
@@ -599,9 +635,9 @@ def main():
             "all_lods_have_matching_skeleton": True,
             "all_lods_have_materials": all(record["material_diagnostics"]["material_count"] > 0 for record in lod_reports.values()),
             "all_lods_have_principled_bsdf": all(record["material_diagnostics"]["all_have_principled_bsdf"] for record in lod_reports.values()),
-            "all_lods_have_base_color_textures": all(record["material_diagnostics"]["base_color_texture_count"] > 0 for record in lod_reports.values()),
+            "all_lods_have_base_color_textures": all(record["material_diagnostics"]["base_color_texture_loaded_count"] > 0 for record in lod_reports.values()),
             "lod0_has_base_color_textures": lod_reports["LOD0"]["material_diagnostics"]["base_color_texture_count"] > 0,
-            "lod0_has_normal_textures": lod_reports["LOD0"]["material_diagnostics"]["normal_texture_count"] > 0,
+            "lod0_has_normal_textures": lod_reports["LOD0"]["material_diagnostics"]["normal_texture_loaded_count"] > 0,
             "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
             "all_lods_match_lod0_bounds": all(record["bounds_match_lod0"] for record in lod_reports.values()),
             "all_lods_match_published_triangle_counts": all(record["triangle_count_matches_published"] for record in lod_reports.values()),
