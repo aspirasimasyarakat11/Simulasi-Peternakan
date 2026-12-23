@@ -26,6 +26,7 @@ namespace LivestockDynasty.UnityPrototype
             _finance = new FarmFinanceLedger("IDR", 25000m, new SimulationTime(0));
             _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
             _feedWorkbench.Initialize(_finance);
+            gameObject.AddComponent<PrototypeAnimalSelectionController>();
             BuildFarm();
             SpawnSpecies();
             if (Camera.main == null)
