@@ -1,0 +1,174 @@
+{
+  "asset_id": "cattle-dairy-source-unassigned-v2",
+  "source_page": "https://tevy.dev/models/dairy-cow",
+  "source_version": "v2",
+  "license": "CC0-1.0",
+  "breed_id": null,
+  "blender_version": "5.3.0",
+  "downloads": {
+    "LOD0": {
+      "url": "https://tevy.dev/models/dairy-cow/v2/lod0.glb",
+      "sha256": "d2788dd56c326be88149bc1b08f15365e94c6a91f2f719c4c1bd981c4601f4bf",
+      "bytes": 2066640
+    },
+    "LOD1": {
+      "url": "https://tevy.dev/models/dairy-cow/v2/lod1.glb",
+      "sha256": "4dd5e3d6770f7c262fbe775a8c0a9e83112d9978d2349f82938fba1de58dc8db",
+      "bytes": 712912
+    },
+    "LOD2": {
+      "url": "https://tevy.dev/models/dairy-cow/v2/lod2.glb",
+      "sha256": "8f18d6d4b7c9c49ba5292f4c7096589d8a50832e71bab4d9ab863f0b9d9920c0",
+      "bytes": 222088
+    }
+  },
+  "lods": {
+    "LOD0": {
+      "triangle_count_imported": 24560,
+      "pivot": {
+        "dimensions_m": [
+          1.9021157026290894,
+          2.5176185369491577,
+          2.491652488708496
+        ],
+        "source_bounds_min": [
+          -0.9510578513145447,
+          -1.4617524147033691,
+          -1.0
+        ],
+        "root_offset_m": [
+          -0.0,
+          1.4617524147033691,
+          -0.24582624435424805
+        ],
+        "ground_plane_y_after_offset": 0.0
+      },
+      "published_triangle_count": 24480,
+      "triangle_count_matches_published": false,
+      "armature_name": "skeleton",
+      "bone_count": 29,
+      "action_names": [
+        "graze",
+        "idle",
+        "trot",
+        "walk"
+      ],
+      "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
+      "export_sha256": "b165320a9922d688a1b9d7c789577c5557a3569d95c2128634ceeae1469373ac",
+      "export_bytes": 3839692
+    },
+    "LOD1": {
+      "triangle_count_imported": 7160,
+      "pivot": {
+        "dimensions_m": [
+          1.9021157026290894,
+          3.9235488176345825,
+          2.737273693084717
+        ],
+        "source_bounds_min": [
+          -0.9510578513145447,
+          -1.4617964029312134,
+          -1.245826244354248
+        ],
+        "root_offset_m": [
+          -0.0,
+          1.4617964029312134,
+          -0.12281060218811035
+        ],
+        "ground_plane_y_after_offset": 0.0
+      },
+      "published_triangle_count": 7000,
+      "triangle_count_matches_published": false,
+      "armature_name": "skeleton",
+      "bone_count": 29,
+      "action_names": [
+        "graze",
+        "idle",
+        "trot",
+        "walk"
+      ],
+      "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
+      "export_sha256": "e70532666c4ebaa7514e16b8e09dea12d7c594048fc24d29476c5b49515f6cbf",
+      "export_bytes": 876460
+    },
+    "LOD2": {
+      "triangle_count_imported": 1140,
+      "pivot": {
+        "dimensions_m": [
+          1.9021157026290894,
+          3.923960566520691,
+          2.7389053106307983
+        ],
+        "source_bounds_min": [
+          -0.9510578513145447,
+          -1.462164282798767,
+          -1.245826244354248
+        ],
+        "root_offset_m": [
+          -0.0,
+          1.462164282798767,
+          -0.12362641096115112
+        ],
+        "ground_plane_y_after_offset": 0.0
+      },
+      "published_triangle_count": 900,
+      "triangle_count_matches_published": false,
+      "armature_name": "skeleton",
+      "bone_count": 29,
+      "action_names": [
+        "graze",
+        "idle",
+        "trot",
+        "walk"
+      ],
+      "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
+      "export_sha256": "09f279aa31ac8c0b0c5d9174e7b497f66febfc1dd82afc4e4019075f300583b2",
+      "export_bytes": 219436
+    }
+  },
+  "animation_actions": [
+    "graze",
+    "idle",
+    "trot",
+    "walk"
+  ],
+  "skeleton_bones": [
+    "chest",
+    "ear_L",
+    "ear_R",
+    "forearm_L",
+    "forearm_R",
+    "front_cannon_L",
+    "front_cannon_R",
+    "front_hoof_L",
+    "front_hoof_R",
+    "head",
+    "hind_cannon_L",
+    "hind_cannon_R",
+    "hind_hoof_L",
+    "hind_hoof_R",
+    "hips",
+    "jaw",
+    "neck",
+    "neck1",
+    "shin_L",
+    "shin_R",
+    "shoulder_L",
+    "shoulder_R",
+    "spine",
+    "spine1",
+    "tail",
+    "thigh_L",
+    "thigh_R",
+    "upperarm_L",
+    "upperarm_R"
+  ],
+  "validation": {
+    "all_lods_have_matching_skeleton": true,
+    "all_lods_centered_on_ground_origin": true,
+    "lod0_has_required_animation_actions": true,
+    "unity_editor_import_verified": false,
+    "visual_review_verified": false
+  },
+  "note": "A successful Blender export is not Unity Editor or visual-review acceptance."
+}
