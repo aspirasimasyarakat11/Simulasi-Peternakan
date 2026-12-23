@@ -26,6 +26,7 @@ BEGIN
           AND a.task_code = 'horse_training'
           AND a.ended_hour IS NULL
           AND (a.species_code IS NULL OR a.species_code = 'horse')
+          AND a.building_instance_id IS NULL
           AND a.farm_id = t.farm_id
           AND a.staff_id = t.trainer_staff_id
           AND t.started_hour > a.assigned_hour
@@ -34,7 +35,7 @@ BEGIN
 
     SELECT CASE WHEN (
         COALESCE((SELECT SUM(hours_used) FROM farm_staff_horse_training_work
-                  WHERE assignment_id = NEW.assignment_id), 0) + NEW.hours_used
+                  WHERE assignment_id = NEW.assignment_id AND simulation_hour <= NEW.simulation_hour), 0) + NEW.hours_used
         ) > (
             NEW.simulation_hour - (SELECT assigned_hour FROM farm_staff_assignments
                                    WHERE assignment_id = NEW.assignment_id) + 0.0000001
