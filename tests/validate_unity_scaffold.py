@@ -105,7 +105,7 @@ assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
 assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "SaveSlots.SaveAsync(" in bootstrap
+assert "SaveSlots.SaveUnderExclusiveLeaseAsync(" in bootstrap
 assert "SaveSlots.ListSlotsAsync()" in bootstrap
 assert "saveSlotCreatedAtUtc" in bootstrap
 assert "Main Farm save files do not match" in bootstrap
@@ -415,7 +415,19 @@ coordinated_workbench_writes = {
     "HorseTrainingWorkbench.cs": 2,
     "AnimalGeneticsWorkbench.cs": 1,
     "AstraCareWorkbench.cs": 2,
+    "PoultryPerformanceWorkbench.cs": 1,
 }
 for filename, expected_leases in coordinated_workbench_writes.items():
     source = (UNITY / "Assets" / "Scripts" / "Prototype" / filename).read_text(encoding="utf-8")
     assert source.count("using var mutationLease = await _database.Operations.EnterMutationAsync();") == expected_leases, filename
+
+
+# Full Unity save/restore lease scope and bootstrap mutation coverage.
+assert save_slots.count("SaveUnderExclusiveLeaseAsync") >= 2
+assert save_slots.count("RestoreUnderExclusiveLeaseAsync") >= 2
+assert "EnsureExclusiveOperationActive(exclusiveLease);" in save_slots
+assert "IsActiveExclusiveLease" in coordinator
+assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();") == 2
+assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
+assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
+assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
