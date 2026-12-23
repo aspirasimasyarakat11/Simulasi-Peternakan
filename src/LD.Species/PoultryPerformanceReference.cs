@@ -144,7 +144,7 @@ namespace LivestockDynasty.Species
     public static class Ross308BroilerPerformanceFactory
     {
         private const string SourceTitle = "ROSS 308/308 FF BROILER: Performance Objectives (2022)";
-        private const string SourceUri = "https://appec-h.com/wp-content/uploads/2024/07/RossxRoss308-BroilerPerformanceObjectives2022-EN-1.pdf";
+        private const string SourceUri = "https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308-BroilerPerformanceObjectives2022-EN.pdf";
         private const string PopulationScope = "Ross 308 / Ross 308 FF as-hatched performance objectives under good management and recommended nutrient levels. On-farm body weight includes feed in the intestinal tract; feed consumption is per living bird; FCR includes placement weight and excludes mortality.";
 
         public static PoultryPerformanceReference CreateAsHatched()

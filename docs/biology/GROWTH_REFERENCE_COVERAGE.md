@@ -11,7 +11,7 @@ This document records the current evidence-backed growth-reference layer. A refe
 | Goat | Kacang kids (male/female); Peranakan Etawah females | Birth and ~3-mo weaning; PE age bands 0.5–4 y | Live weight, SD where reported | Peer-reviewed / Indonesian National Standard |
 | Sheep | Garut sheep | 6, 9 and 12 mo | Live weight | Peer-reviewed Indonesian population |
 | Pig | US commercial-genetics weaned pigs | 6–26 weeks, two-week intervals | Live weight, daily gain, daily feed intake, FCR | University extension reference |
-| Domestic duck | Pekin, Cherry Valley and Orvia seasonal targets | Day 0, 7, 14, 21, 28, 32, 35 and 42 | Mean live weight across seasonal targets plus observed seasonal min/max | Industry / extension reference |
+| Domestic duck | Pekin; Cherry Valley and Orvia averaged together | Day 0, 7, 14, 21, 28, 32, 35 and 42 | Mean live weight plus observed seasonal minimum and maximum; seasonal spread is not a statistical standard deviation | Industry / extension reference |
 | Horse | Thoroughbred colts and fillies from a Brazilian farm population | Birth, 6, 12 and 18 mo | Live weight and withers height, sex-specific mean and SD | Peer-reviewed study |
 
 ## Source register and scope notes
@@ -21,7 +21,7 @@ This document records the current evidence-backed growth-reference layer. A refe
 - Regional source populations are kept separate. Where a source reports a range, the current curve stores its midpoint and explicitly documents that it is not an individual prediction.
 
 ### Chicken — Ross 308
-- Source: [Aviagen, Ross 308 / 308 FF Broiler Performance Objectives (2022)](https://appec-h.com/wp-content/uploads/2024/07/RossxRoss308-BroilerPerformanceObjectives2022-EN-1.pdf).
+- Source: [Aviagen, Ross 308 / 308 FF Broiler Performance Objectives (2022)](https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/RossxRoss308-BroilerPerformanceObjectives2022-EN.pdf).
 - The as-hatched reference preserves daily values from placement through day 56. The source describes performance objectives under good management and recommended nutrient levels. On-farm body weight includes feed in the intestinal tract; cumulative feed is per living bird; FCR includes placement weight and excludes mortality.
 - The source itself warns that climate, feed ingredients, nutrient density and management can reduce achieved performance. It is a target reference, not a guaranteed farm result.
 
@@ -40,7 +40,7 @@ This document records the current evidence-backed growth-reference layer. A refe
 
 ### Domestic duck — Pekin
 - Source: [Netzwerk Fokus Tierwohl, Peking Duck Fattening — Weight Development Over the Year](https://www.fokus-tierwohl.de/en/gefluegel/fachinformationen-wassergefluegel/01-pekingentenmast/druckversion).
-- The cited table reports seasonal target weights averaged for Cherry Valley and Orvia strains (Duck-Tec Brüterei GmbH data, May 2023). The game reference calculates a four-season mean and retains the observed seasonal minimum and maximum. It does not mislabel the seasonal spread as a statistical standard deviation.
+- The cited table reports seasonal target weights averaged for Cherry Valley and Orvia strains (Duck-Tec Brüterei GmbH data, May 2023). `PekinDuckGrowthReferenceFactory` stores the mean of the four seasonal curves and preserves the published seasonal minimum and maximum at the eight exact reported ages. The seasonal spread is not mislabeled as a statistical standard deviation.
 
 ### Horse — Thoroughbred
 - Source: [Dias de Castro et al. (2021), Body Development from Birth to 18 Months of Age of Thoroughbred Foals in Brazil](https://doi.org/10.26502/ijpaes.202110).
