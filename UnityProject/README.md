@@ -21,6 +21,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
 - A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
 - A persistent player farm record, unknown-evidence prototype breed placeholders, and an opening IDR cash ledger.
+- The Unity world clock restores from SQLite on startup and checkpoints its simulation time, fractional-hour accumulator and speed every 15 real seconds, on manual save, and on application pause.
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - Temporary prototype buttons for pausing, advancing time, feeding, selling a milk lot and placing another barn.
 
@@ -31,7 +32,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Feed stock, ration history and finance transaction history are not included in the prototype snapshot; loading rebuilds the cash balance and resets the temporary feed workbench session.
 - Prototype cash/feed/sales buttons are temporary in-memory demonstrations and are not connected to SQLite.
 - SQLite is initialized in Unity through the local LD.Persistence package and NuGetForUnity; the actual Unity Editor import/native SQLite loading and PC player runtime still require verification.
-- The prototype HUD, feed workbench, milk-sale button, barn construction button and JSON save/load still use the temporary in-memory/JSON prototype state. They are not yet wired to the SQLite database or SQLite save slots.
+- The feed workbench, milk-sale button, barn construction button and JSON scene save/load still use the temporary in-memory/JSON prototype state. They are not yet wired to the SQLite database or SQLite save slots. The world clock is the first live gameplay state restored from SQLite.
 - Initial animal blockouts are not yet assigned permanent AnimalId records in the Unity scene.
 - Animal selection is session-only; the care-check flag is included in the local prototype snapshot but is still only a manual annotation, not a persisted health assessment or biological health simulation.
 - No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
