@@ -400,10 +400,11 @@ assert "No new periodic write can start while _farmIoInProgress is true." not in
 coordinator = (ROOT / "src" / "LD.Persistence" / "FarmPersistenceCoordinator.cs").read_text(encoding="utf-8")
 database_source = (ROOT / "src" / "LD.Persistence" / "SqliteDatabase.cs").read_text(encoding="utf-8")
 save_slots = (ROOT / "src" / "LD.Persistence" / "SqliteSaveSlotManager.cs").read_text(encoding="utf-8")
+persistence_coordination_tests = (ROOT / "tests" / "LD.Core.Tests" / "FarmPersistenceCoordinationIntegrationTests.cs").read_text(encoding="utf-8")
 assert "public FarmPersistenceCoordinator Operations { get; }" in database_source
 assert "EnterMutationAsync" in coordinator
 assert "EnterExclusiveAsync" in coordinator
-assert save_slots.count("EnterExclusiveAsync(cancellationToken)") == 2
+assert save_slots.count("EnterExclusiveAsync(cancellationToken)") == 3
 
 coordinated_workbench_writes = {
     "FeedManagementWorkbench.cs": 3,
@@ -431,3 +432,10 @@ assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Data
 assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
 assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
 assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
+
+
+# Save-slot deletion shares the exclusive farm-operation boundary.
+assert "public async Task DeleteAsync" in save_slots
+assert "EnterExclusiveAsync(cancellationToken)" in save_slots
+assert "DeleteWaitsForActiveFarmMutations" in persistence_coordination_tests
+assert "ExpiredExclusiveLeaseCannotBeReusedForSnapshotOperations" in persistence_coordination_tests

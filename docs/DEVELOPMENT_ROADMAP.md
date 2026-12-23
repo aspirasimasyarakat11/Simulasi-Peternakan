@@ -196,3 +196,8 @@ No milestone is called finished solely because its design document exists. Each 
 - Measured milk recording, milk-lot sales, and purchased barn placement join the guarded mutation workflows.
 - Save-slot standalone APIs remain coordinated; explicit under-existing-lease APIs support whole-scene orchestration without attempting nested exclusive acquisition.
 - Remaining persistence write paths still require ongoing audit; Unity Editor Play Mode stress/interruption verification remains open.
+
+
+### Save-slot lifecycle operations
+- Save, restore, and delete all use the exclusive farm-operation coordinator.
+- Read-only slot listing remains available for UI/metadata inspection; destructive deletion waits for active farm mutations and other exclusive operations.
