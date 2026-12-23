@@ -78,7 +78,7 @@ namespace LivestockDynasty.Tests
             var dairy = CattleDairyBiologyProfileFactory.Create();
 
             Assert.Throws<InvalidOperationException>(() => engine.AssessBeefCow(
-                Cow(AnimalSex.Male), 5, beef));
+                Cow("bali", AnimalSex.Male), 5, beef));
             Assert.Throws<InvalidOperationException>(() => engine.AssessLactatingDairyCow(
                 new AnimalIdentity(AnimalId.NewId(), "goat", "kacang", "farm-1",
                     AnimalSex.Female, new SimulationTime(100)), 2.75, dairy));
