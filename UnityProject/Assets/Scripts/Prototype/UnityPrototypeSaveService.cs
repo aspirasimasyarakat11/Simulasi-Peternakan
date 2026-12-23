@@ -11,7 +11,7 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public static class UnityPrototypeSaveService
     {
-        private const int CurrentSchemaVersion = 1;
+        private const int CurrentSchemaVersion = 2;
         private const string SaveFileName = "livestock-dynasty-prototype.json";
 
         [Serializable]
@@ -20,6 +20,7 @@ namespace LivestockDynasty.UnityPrototype
             public int schemaVersion = CurrentSchemaVersion;
             public float simulationHours;
             public long cash;
+            public string saveSlotCreatedAtUtc;
             public AnimalSnapshot[] animals = Array.Empty<AnimalSnapshot>();
             public BuildingSnapshot[] barns = Array.Empty<BuildingSnapshot>();
         }
@@ -86,6 +87,10 @@ namespace LivestockDynasty.UnityPrototype
                 throw new InvalidDataException("Saved simulation time is invalid.");
             if (snapshot.cash < 0)
                 throw new InvalidDataException("Saved farm cash cannot be negative.");
+            if (string.IsNullOrWhiteSpace(snapshot.saveSlotCreatedAtUtc) ||
+                !DateTimeOffset.TryParse(snapshot.saveSlotCreatedAtUtc, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out _))
+                throw new InvalidDataException("Saved scene snapshot is missing its SQLite slot generation.");
             if (snapshot.animals == null || snapshot.barns == null)
                 throw new InvalidDataException("Saved farm collections are missing.");
             foreach (AnimalSnapshot animal in snapshot.animals)

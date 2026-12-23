@@ -93,7 +93,10 @@ assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
 assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "feed inventory and history remain in SQLite" in bootstrap
+assert "SaveSlots.SaveAsync(" in bootstrap
+assert "SaveSlots.ListSlotsAsync()" in bootstrap
+assert "saveSlotCreatedAtUtc" in bootstrap
+assert "Main Farm save files do not match" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
 

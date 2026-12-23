@@ -342,17 +342,25 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private void SaveCurrentFarm()
+        private async void SaveCurrentFarm()
         {
-            _ = PersistWorldClockAsync();
+            if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
+                _databaseBootstrap.SaveSlots == null)
+            {
+                _lastAction = "Save unavailable: persistent SQLite is not ready.";
+                return;
+            }
+
+            bool wasPaused = _paused;
+            _paused = true;
             try
             {
+                await PersistWorldClockAsync();
                 var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
                 var snapshot = new UnityPrototypeSaveService.FarmSnapshot
                 {
                     simulationHours = (float)_clock.CurrentTime.TotalHours,
-                    cash = (long)(_feedWorkbench != null && _feedWorkbench.IsPersistentReady
-                        ? _feedWorkbench.Balance : _finance.Balance),
+                    cash = (long)_feedWorkbench.Balance,
                     animals = new UnityPrototypeSaveService.AnimalSnapshot[actors.Length],
                     barns = new UnityPrototypeSaveService.BuildingSnapshot[_barns.Count]
                 };
@@ -380,20 +388,55 @@ namespace LivestockDynasty.UnityPrototype
                     };
                 }
 
+                // Capture the authoritative SQLite generation first, then stamp the
+                // scene sidecar with its exact creation time. A crash between these writes
+                // leaves a detectable mismatch instead of silently mixing two farm states.
+                SaveSlotInfo slot = await _databaseBootstrap.SaveSlots.SaveAsync(
+                    "main", "Main Farm");
+                snapshot.saveSlotCreatedAtUtc = slot.CreatedAtUtc.ToString("O");
                 UnityPrototypeSaveService.Save(snapshot);
-                _lastAction = "Farm saved locally: " + UnityPrototypeSaveService.SavePath;
+                _lastAction = "Main Farm saved — SQLite slot verified (" +
+                    slot.SchemaMigrationCount + " migrations) and scene snapshot paired.";
             }
-            catch (System.Exception exception)
+            catch (Exception exception)
             {
-                _lastAction = "Save failed: " + exception.Message;
+                _lastAction = "Farm save failed: " + exception.Message;
+            }
+            finally
+            {
+                _paused = wasPaused;
             }
         }
 
         private async void LoadSavedFarm()
         {
+            if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
+                _databaseBootstrap.SaveSlots == null)
+            {
+                _lastAction = "Load unavailable: persistent SQLite is not ready.";
+                return;
+            }
+
+            bool wasPaused = _paused;
+            _paused = true;
             try
             {
+                // Verify that the scene sidecar belongs to the exact SQLite slot
+                // generation before mutating the active database or visible scene.
+                var slots = await _databaseBootstrap.SaveSlots.ListSlotsAsync();
+                SaveSlotInfo mainSlot = slots.FirstOrDefault(slot => slot.SlotId == "main");
+                if (mainSlot == null)
+                    throw new FileNotFoundException("The Main Farm SQLite save slot does not exist.");
                 var snapshot = UnityPrototypeSaveService.Load();
+                DateTimeOffset sidecarGeneration = DateTimeOffset.Parse(
+                    snapshot.saveSlotCreatedAtUtc, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None);
+                if (sidecarGeneration != mainSlot.CreatedAtUtc)
+                    throw new InvalidDataException(
+                        "Main Farm save files do not match. Save again before loading to create a consistent pair.");
+
+                await _databaseBootstrap.SaveSlots.RestoreAsync("main");
+
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
                 {
                     actor.gameObject.SetActive(false);
@@ -411,40 +454,39 @@ namespace LivestockDynasty.UnityPrototype
                     restored.transform.rotation = animal.rotation;
                 }
 
-                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
-                {
-                    var persistedBuildings = await _databaseBootstrap.PrototypeBuildings.ReadByFarmAsync(
-                        UnityFarmDatabaseBootstrap.PlayerFarmId);
-                    foreach (var building in persistedBuildings)
-                        CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
-                            (float)building.PositionZ), (float)building.RotationDegrees);
-                }
-                else
-                {
-                    foreach (var barn in snapshot.barns)
-                        CreateBarn(barn.position, barn.rotation.eulerAngles.y);
-                }
+                var persistedBuildings = await _databaseBootstrap.PrototypeBuildings.ReadByFarmAsync(
+                    UnityFarmDatabaseBootstrap.PlayerFarmId);
+                foreach (var building in persistedBuildings)
+                    CreateBarn(new Vector3((float)building.PositionX, (float)building.PositionY,
+                        (float)building.PositionZ), (float)building.RotationDegrees);
 
-                _clock = new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0);
-                _ = PersistWorldClockAsync();
+                WorldClockSnapshot savedClock = await _databaseBootstrap.WorldClockStore.LoadAsync();
+                _clock = savedClock == null
+                    ? new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0)
+                    : savedClock.Restore(30.0);
+
+                await _databaseBootstrap.RegisterSceneAnimalsAsync();
                 if (_feedWorkbench != null) Destroy(_feedWorkbench);
-                _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
+                _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
                 _feedWorkbench.Initialize(_finance);
-                _cash = snapshot.cash;
-                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
-                {
-                    await _databaseBootstrap.RegisterSceneAnimalsAsync();
-                    var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
-                        .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
-                    _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
-                        UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
-                }
-                _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and history remain in SQLite.";
+                var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
+                    .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
+                _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId,
+                    "IDR", PersistWorldClockAsync);
+                await _feedWorkbench.RefreshPersistentStateAsync();
+                _cash = (long)_feedWorkbench.Balance;
+                _clockPersistenceReady = true;
+                _lastAction = "Main Farm restored from named SQLite save slot; scene, clock, cash and feed state reloaded.";
             }
-            catch (System.Exception exception)
+            catch (Exception exception)
             {
-                _lastAction = "Load failed: " + exception.Message;
+                _lastAction = "Farm load failed: " + exception.Message;
+            }
+            finally
+            {
+                _paused = wasPaused;
             }
         }
 
@@ -487,7 +529,7 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
             GUILayout.Label("WASD + right mouse: move / look");
-            GUILayout.Label("Save includes scene animals, care flags, barns, cash and clock.");
+            GUILayout.Label("Named SQLite slot: Main Farm. Scene transforms use a prototype sidecar.");
             GUILayout.Label("Feed stock, milk-sale ledger and prototype barn placements are stored in SQLite.");
             GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
             GUILayout.EndArea();
