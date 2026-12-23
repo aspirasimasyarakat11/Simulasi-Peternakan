@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using LivestockDynasty.Core;
 using UnityEngine;
@@ -12,6 +13,9 @@ namespace LivestockDynasty.UnityPrototype
     public static class UnityPrototypeSaveService
     {
         private const int CurrentSchemaVersion = 2;
+        private static readonly HashSet<string> PlayableSpecies = new HashSet<string>(
+            new[] { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" },
+            StringComparer.OrdinalIgnoreCase);
         private const string SaveFileName = "livestock-dynasty-prototype.json";
 
         [Serializable]
@@ -93,17 +97,55 @@ namespace LivestockDynasty.UnityPrototype
                 throw new InvalidDataException("Saved scene snapshot is missing its SQLite slot generation.");
             if (snapshot.animals == null || snapshot.barns == null)
                 throw new InvalidDataException("Saved farm collections are missing.");
+            var prototypeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var permanentAnimalIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (AnimalSnapshot animal in snapshot.animals)
             {
                 if (animal == null || string.IsNullOrWhiteSpace(animal.species) ||
                     string.IsNullOrWhiteSpace(animal.prototypeId))
                     throw new InvalidDataException("A saved animal is missing its species or prototype identity.");
-                if (!string.IsNullOrWhiteSpace(animal.persistentAnimalId) &&
-                    !AnimalId.TryParse(animal.persistentAnimalId, out _))
-                    throw new InvalidDataException("A saved animal has an invalid permanent AnimalId.");
+                if (!PlayableSpecies.Contains(animal.species.Trim()))
+                    throw new InvalidDataException("A saved animal uses an unsupported species code.");
+                if (!prototypeIds.Add(animal.prototypeId.Trim()))
+                    throw new InvalidDataException("Saved prototype animal IDs must be unique.");
+                if (!IsFinite(animal.position) || !IsValidRotation(animal.rotation))
+                    throw new InvalidDataException("A saved animal has an invalid transform.");
+                if (!string.IsNullOrWhiteSpace(animal.persistentAnimalId))
+                {
+                    if (!AnimalId.TryParse(animal.persistentAnimalId, out _))
+                        throw new InvalidDataException("A saved animal has an invalid permanent AnimalId.");
+                    if (!permanentAnimalIds.Add(animal.persistentAnimalId.Trim()))
+                        throw new InvalidDataException("A permanent AnimalId cannot be assigned to multiple saved animals.");
+                }
                 if (animal.birthTimeKnown && string.IsNullOrWhiteSpace(animal.persistentAnimalId))
                     throw new InvalidDataException("A known birth time requires a permanent animal identity.");
             }
+
+            foreach (BuildingSnapshot barn in snapshot.barns)
+            {
+                if (barn == null || !IsFinite(barn.position) || !IsValidRotation(barn.rotation))
+                    throw new InvalidDataException("A saved building has an invalid transform.");
+            }
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+        }
+
+        private static bool IsValidRotation(Quaternion value)
+        {
+            if (!IsFinite(value.x) || !IsFinite(value.y) ||
+                !IsFinite(value.z) || !IsFinite(value.w))
+                return false;
+            float magnitudeSquared = value.x * value.x + value.y * value.y +
+                value.z * value.z + value.w * value.w;
+            return IsFinite(magnitudeSquared) && magnitudeSquared > 0.000001f;
         }
     }
 }

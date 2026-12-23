@@ -110,3 +110,11 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - The inspection controller routes the event to the matching actor and reports the saved session when that horse is selected.
 - Training discipline/intensity are not treated as proof of a particular gait; no Walk/Trot animation is inferred from a completed-session record.
 - Presentation-listener failures are isolated from the persisted training transaction. Unity Editor Play Mode verification remains pending.
+
+
+## Prototype save snapshot validation update
+
+- The JSON scene sidecar is validated before SQLite restore or scene mutation.
+- Validation now rejects unsupported species, duplicate scene IDs, duplicate permanent AnimalIds, non-finite positions, invalid/zero quaternions, and invalid building transforms.
+- These checks prevent malformed or internally inconsistent sidecar data from being used to rebuild the visible farm. The SQLite save slot remains authoritative for persisted domain records.
+- Static CI validation covers the guard clauses; actual Unity runtime load testing remains pending.
