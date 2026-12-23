@@ -38,15 +38,15 @@ namespace LivestockDynasty.Tests
             Assert.Equal(44, result.ReferenceMinimumPercent);
             Assert.Equal(70, result.ReferenceMaximumPercent);
             Assert.Equal(50, result.ReferenceAveragePercent);
-            Assert.Equal(ChickenFirstLayBenchmarkStatus.WithinReference, result.Status);
+            Assert.Equal(KubHenDayProductionStatus.WithinReference, result.Status);
         }
 
         [Theory]
-        [InlineData(20, ChickenFirstLayBenchmarkStatus.BelowReference)]
-        [InlineData(50, ChickenFirstLayBenchmarkStatus.WithinReference)]
-        [InlineData(80, ChickenFirstLayBenchmarkStatus.AboveReference)]
+        [InlineData(20, KubHenDayProductionStatus.BelowReference)]
+        [InlineData(50, KubHenDayProductionStatus.WithinReference)]
+        [InlineData(80, KubHenDayProductionStatus.AboveReference)]
         public void ClassifiesMeasuredFlockOutputAgainstKubRange(double percent,
-            ChickenFirstLayBenchmarkStatus expected)
+            KubHenDayProductionStatus expected)
         {
             var hen = Hen(3);
             var records = new List<AnimalProductionRecord>();
