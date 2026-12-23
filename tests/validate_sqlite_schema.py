@@ -81,6 +81,13 @@ def main():
     connection.execute("""INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('chicken-parent', 'chicken', 'kampung', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('chicken-rooster', 'chicken', 'kampung', 'farm-1', 2, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
+        VALUES ('chicken-hatchling', 'chicken', 'kampung', 'farm-1', 1, 526,
+                'chicken-parent', 'chicken-rooster', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """INSERT INTO animals
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, created_at_utc)
         VALUES ('cross-species-offspring', 'cattle', 'bali', 'farm-1', 0, 2, 'chicken-parent', '2026-12-23T00:00:00Z')""")
@@ -579,8 +586,51 @@ def main():
     expect_integrity_error(connection, "UPDATE horse_training_recovery_observations SET heart_rate_bpm=90 WHERE observation_id='recovery-1'")
     expect_integrity_error(connection, "DELETE FROM horse_training_recovery_observations WHERE observation_id='recovery-1'")
 
+    connection.executescript((ROOT / "database" / "migrations" / "0026_avian_egg_clutch_lifecycle.sql").read_text(encoding="utf-8"))
+    connection.execute("""INSERT INTO avian_egg_clutches
+        (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
+        VALUES ('clutch-1', 'farm-1', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO avian_eggs
+        (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
+         last_event_hour, created_at_utc, updated_at_utc)
+        VALUES ('egg-hatched', 'farm-1', 'clutch-1', 'chicken-parent', 'chicken', 20, 0,
+                20, '2026-12-23T00:00:00Z', '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE avian_eggs SET sire_id='chicken-rooster', status_code=1,
+        last_event_hour=21, updated_at_utc='2026-12-23T00:00:00Z' WHERE egg_id='egg-hatched'""")
+    connection.execute("""UPDATE avian_eggs SET status_code=3, incubation_started_hour=22,
+        due_hour=526, last_event_hour=22, updated_at_utc='2026-12-23T00:00:00Z'
+        WHERE egg_id='egg-hatched'""")
+    connection.execute("""UPDATE avian_eggs SET last_candled_hour=100,
+        last_embryo_viability=1, last_event_hour=100, updated_at_utc='2026-12-23T00:00:00Z'
+        WHERE egg_id='egg-hatched'""")
+    connection.execute("""UPDATE avian_eggs SET status_code=4, hatchling_id='chicken-hatchling',
+        outcome_reason='Hatched', last_event_hour=526, updated_at_utc='2026-12-23T00:00:00Z'
+        WHERE egg_id='egg-hatched'""")
+    connection.execute("""INSERT INTO avian_eggs
+        (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
+         last_event_hour, created_at_utc, updated_at_utc)
+        VALUES ('egg-infertile', 'farm-1', 'clutch-1', 'chicken-parent', 'chicken', 21, 0,
+                21, '2026-12-23T00:00:00Z', '2026-12-23T00:00:00Z')""")
+    connection.execute("""UPDATE avian_eggs SET status_code=2, outcome_reason='No viable sperm',
+        last_event_hour=22, updated_at_utc='2026-12-23T00:00:00Z' WHERE egg_id='egg-infertile'""")
+    assert connection.execute("SELECT status_code FROM avian_eggs WHERE egg_id='egg-hatched'").fetchone()[0] == 4
+    assert connection.execute("SELECT status_code FROM avian_eggs WHERE egg_id='egg-infertile'").fetchone()[0] == 2
+    assert [row[0] for row in connection.execute(
+        "SELECT event_code FROM avian_egg_events WHERE egg_id='egg-hatched' ORDER BY rowid"
+    )] == ['laid', 'fertilized', 'incubation_started', 'candled', 'hatched']
+    expect_integrity_error(connection, """INSERT INTO avian_egg_clutches
+        (clutch_id, farm_id, dam_id, species_code, started_hour, created_at_utc)
+        VALUES ('bad-clutch-farm', 'farm-2', 'chicken-parent', 'chicken', 10, '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO avian_eggs
+        (egg_id, farm_id, clutch_id, dam_id, species_code, laid_hour, status_code,
+         last_event_hour, created_at_utc, updated_at_utc)
+        VALUES ('bad-egg-dam', 'farm-1', 'clutch-1', 'chicken-rooster', 'chicken', 23, 0,
+                23, '2026-12-23T00:00:00Z', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, "UPDATE avian_egg_events SET event_code='changed' WHERE egg_id='egg-hatched'")
+    expect_integrity_error(connection, "DELETE FROM avian_egg_events WHERE egg_id='egg-hatched'")
+
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, and append-only horse recovery observations.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career and training history, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, individual animal treatment-cost history, explicit unknown birth-time state, sourced farm feed ingredient profiles, prototype scene building placements, immutable horse-training staff work with historical skill audit, append-only horse recovery observations, and immutable avian egg clutch lifecycle events.")
     connection.close()
 
 if __name__ == "__main__":
