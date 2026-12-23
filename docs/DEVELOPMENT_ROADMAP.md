@@ -213,3 +213,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Convert FBX-imported material slots into dedicated URP/Lit assets while copying base-colour and normal textures plus available scalar/maps.
 - Gate the saved prefab on all LOD base-colour textures and a hero LOD0 normal map.
 - Next: run the licensed Unity Editor batch-mode builder and inspect the actual URP-lit cattle prefab under farm lighting. This runtime gate remains pending.
+
+
+### URP cattle look-development scene
+- Build a dedicated Unity scene that instantiates the production cattle prefab under neutral PBR lighting, reflection probe, and a close-up review camera.
+- Use it to verify actual FBX-to-URP material transfer and shadow response before moving to full farm environment art.
+- The scene builder is committed as an Editor workflow; it still needs a licensed Unity Editor run and visual review.
