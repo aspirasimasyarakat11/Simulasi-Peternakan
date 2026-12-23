@@ -28,6 +28,7 @@ namespace LivestockDynasty.UnityPrototype
         private readonly List<ProductionLotInventory> _eggLots = new List<ProductionLotInventory>();
         private PersistedAvianLayingSchedule _schedule;
         private AnimalIdentity _animal;
+        private AnimalConditionSnapshot _latestCondition;
         private string _farmId;
         private string _loadedAnimalId;
         private SimulationTime _currentTime = new SimulationTime(0);
@@ -91,6 +92,7 @@ namespace LivestockDynasty.UnityPrototype
                 if (actor == null || !AnimalId.TryParse(actor.PersistentAnimalId, out var animalId))
                 {
                     _animal = null;
+                    _latestCondition = null;
                     _schedule = null;
                     _loadedAnimalId = null;
                     _eggLots.Clear();
@@ -140,11 +142,18 @@ namespace LivestockDynasty.UnityPrototype
                 if (conditions.Count > 0)
                 {
                     var latest = conditions[conditions.Count - 1];
+                    _latestCondition = new AnimalConditionSnapshot(latest.AnimalId,
+                        latest.ObservedAt, latest.LiveWeightKg, latest.BodyConditionScore,
+                        latest.HealthScore, latest.HydrationScore, latest.StressScore);
                     _liveWeight = latest.LiveWeightKg.ToString("0.###", CultureInfo.InvariantCulture);
                     _bodyCondition = latest.BodyConditionScore.ToString("0.##", CultureInfo.InvariantCulture);
                     _healthScore = latest.HealthScore.ToString("0.##", CultureInfo.InvariantCulture);
                     _hydration = latest.HydrationScore.ToString("0.##", CultureInfo.InvariantCulture);
                     _stress = latest.StressScore.ToString("0.##", CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    _latestCondition = null;
                 }
 
                 _eggLots.Clear();
@@ -215,7 +224,40 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private async void RecordConditionAndProcess()
+        private async void RecordConditionObservation()
+        {
+            if (_busy || !_ready) return;
+            _busy = true;
+            try
+            {
+                if (_animal == null || _animal.Sex != AnimalSex.Female ||
+                    (_animal.SpeciesCode != "chicken" && _animal.SpeciesCode != "duck") ||
+                    !_animal.BirthTimeKnown)
+                    throw new InvalidOperationException("A known-age female chicken or domestic duck is required.");
+
+                double weight = ParsePositive(_liveWeight, "live weight");
+                double bcs = ParseRange(_bodyCondition, 0, 5, "body condition score");
+                double health = ParseRange(_healthScore, 0, 100, "health score");
+                double hydration = ParseRange(_hydration, 0, 100, "hydration score");
+                double stress = ParseRange(_stress, 0, 100, "stress score");
+                _latestCondition = new AnimalConditionSnapshot(_animal.Id, _currentTime,
+                    weight, bcs, health, hydration, stress);
+                await _health.AppendConditionAsync(_farmId, _latestCondition);
+                _status = "Condition observation saved at hour " + _currentTime.TotalHours +
+                    ". It can support due laying attempts at or after this observation while still fresh.";
+                await RefreshAsync();
+            }
+            catch (Exception exception)
+            {
+                _status = "Condition recording failed: " + exception.Message;
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+
+        private async void ProcessDueAttempts()
         {
             if (_busy || !_ready) return;
             _busy = true;
@@ -223,21 +265,16 @@ namespace LivestockDynasty.UnityPrototype
             {
                 if (_animal == null || _schedule == null)
                     throw new InvalidOperationException("Select an eligible bird and create its laying schedule first.");
-                double weight = ParsePositive(_liveWeight, "live weight");
-                double bcs = ParseRange(_bodyCondition, 0, 5, "body condition score");
-                double health = ParseRange(_healthScore, 0, 100, "health score");
-                double hydration = ParseRange(_hydration, 0, 100, "hydration score");
-                double stress = ParseRange(_stress, 0, 100, "stress score");
-
-                var condition = new AnimalConditionSnapshot(_animal.Id, _currentTime,
-                    weight, bcs, health, hydration, stress);
-                await _health.AppendConditionAsync(_farmId, condition);
+                if (_latestCondition == null)
+                    throw new InvalidOperationException("Record a condition observation before processing laying attempts.");
+                if (_currentTime < _schedule.Schedule.NextLayAt)
+                    throw new InvalidOperationException("The next laying attempt is not due yet.");
 
                 var profile = BuildProfile();
                 var clutch = new AvianEggClutch(Guid.NewGuid(), _animal.Id,
                     _animal.SpeciesCode, _schedule.Schedule.NextLayAt);
                 var result = _layingService.ProcessDue(_animal, AnimalLifecycleStatus.Alive,
-                    condition, profile, _schedule.Schedule, clutch, _currentTime);
+                    _latestCondition, profile, _schedule.Schedule, clutch, _currentTime);
 
                 Guid clutchId = Guid.Empty;
                 if (result.EggsLaid.Count > 0)
@@ -251,7 +288,7 @@ namespace LivestockDynasty.UnityPrototype
                     result.ProductionRecords);
 
                 _status = result.Attempts.Count == 0
-                    ? "Condition saved. No due laying attempt could be processed; check the next due hour and observation freshness."
+                    ? "No due attempt was processed. The saved condition must be at or before the scheduled hour and no older than the profile freshness window."
                     : "Processed " + result.Attempts.Count + " laying attempt(s): " +
                       result.EggsLaid.Count + " egg(s) laid, " + result.AttemptsSkipped +
                       " skipped. Egg records, production lots, and schedule were committed together.";
@@ -260,7 +297,7 @@ namespace LivestockDynasty.UnityPrototype
             catch (Exception exception)
             {
                 _status = "Laying processing failed: " + exception.Message +
-                    " Refresh the schedule before retrying if the in-memory attempt was advanced.";
+                    " Refresh the schedule before retrying if an attempt was advanced in memory.";
                 await RefreshAsync();
             }
             finally
@@ -367,8 +404,13 @@ namespace LivestockDynasty.UnityPrototype
                         _stress = Field("Stress score (0–100)", _stress);
                         GUILayout.Label("These are player-entered observations, not an automatic diagnosis or sensor reading.",
                             GUI.skin.textArea);
-                        GUI.enabled = !_busy && _currentTime >= _schedule.Schedule.NextLayAt;
-                        if (GUILayout.Button("Save condition & process due laying attempts")) RecordConditionAndProcess();
+                        if (_latestCondition != null)
+                            GUILayout.Label("Latest condition observation: hour " + _latestCondition.ObservedAt.TotalHours);
+                        GUI.enabled = !_busy;
+                        if (GUILayout.Button("Save condition observation")) RecordConditionObservation();
+                        GUI.enabled = !_busy && _latestCondition != null &&
+                            _currentTime >= _schedule.Schedule.NextLayAt;
+                        if (GUILayout.Button("Process due laying attempts")) ProcessDueAttempts();
                         GUI.enabled = true;
                     }
                 }
