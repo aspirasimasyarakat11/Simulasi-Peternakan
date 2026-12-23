@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #561: Release/net8.0 and netstandard2.1 builds clean; 212 automated tests passed; SQLite and Unity scaffold validators passed
+- [x] Latest verified CI run #590: Release/net8.0 and netstandard2.1 builds clean; 233 automated tests passed; SQLite and Unity scaffold validators passed
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -26,6 +26,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Farm staff roster, role/skill/wage contract history, accrued daily payroll, and atomic finance settlement
 - [x] One-active-task staff assignment, optional species/building targets, skill-efficiency projection, and immutable assignment history
 - [x] Unity-compatible .NET Standard 2.1 persistence target, explicitly built in CI
+- [x] Immutable per-animal offered-feed event and ingredient-level ration snapshots persisted in SQLite; history and ration details survive backup/restore
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
 
 ## Milestone 1 — Genetic identity and breeding
@@ -61,6 +62,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 ## Milestone 3 — Farm operations and economy
 - [x] Generic feed ingredient nutrient model, ration evaluation, feed stock, and atomic inventory consumption
 - [x] Durable feed inventory persistence with farm-scoped stock and atomic consumption
+- [x] Per-animal offered-feed history with read-back of ingredient quantities, dry matter, crude protein, metabolizable energy, and cost snapshots
 - [ ] Validated species / production-stage feed formulation and ration planning
 - [ ] Housing, welfare, capacity, sanitation, and environmental simulation
 - [x] Individual animal production output record primitive with lot and production-stage traceability
