@@ -11,10 +11,12 @@ namespace LivestockDynasty.Species
         private const string UnhUri = "https://extension.unh.edu/blog/2025/09/understanding-lactation-curve-dairy-cows";
         private const string MerckTitle = "Animal and Herd Productivity in Dairy Cattle";
         private const string MerckUri = "https://www.merckvetmanual.com/management-and-nutrition/preventive-health-care-and-husbandry-of-dairy-cattle/animal-and-herd-productivity-in-dairy-cattle";
+        private const string BcsTitle = "Body Condition Score in Dairy Cattle";
+        private const string BcsUri = "https://dairy.extension.wisc.edu/articles/body-condition-score-in-dairy-cattle/";
 
         public static SpeciesBiologyProfile Create()
         {
-            var profile = new SpeciesBiologyProfile("cattle", 1,
+            var profile = new SpeciesBiologyProfile("cattle", 2,
                 "reference-seeded-dairy-lactation-needs-breed-parity-and-system-validation");
 
             Add(profile, "dairy_lactation_reference_days", 305, "day", UnhTitle, UnhUri,
@@ -93,6 +95,19 @@ namespace LivestockDynasty.Species
             AddHolsteinInterval(profile, "holstein_parity2plus_yield_150_199_kg", 39.1, "second and later parity", "150–199");
             AddHolsteinInterval(profile, "holstein_parity2plus_yield_200_249_kg", 35.7, "second and later parity", "200–249");
             AddHolsteinInterval(profile, "holstein_parity2plus_yield_250_305_kg", 32.2, "second and later parity", "250–305");
+
+            Add(profile, "dairy_bcs_min_score", 1, "score", BcsTitle, BcsUri,
+                "University of Wisconsin–Madison Extension", "Dairy cows; 1–5 body condition scale",
+                "Scale minimum; visual/palpation estimate of body fat reserves.");
+            Add(profile, "dairy_bcs_max_score", 5, "score", BcsTitle, BcsUri,
+                "University of Wisconsin–Madison Extension", "Dairy cows; 1–5 body condition scale",
+                "Scale maximum; visual/palpation estimate of body fat reserves.");
+            Add(profile, "dairy_bcs_lactating_target_min_score", 2.5, "score", BcsTitle, BcsUri,
+                "University of Wisconsin–Madison Extension", "Lactating dairy cows",
+                "Lower end of the 2.5–3.0 lactating-cow target range; stage-specific management reference.");
+            Add(profile, "dairy_bcs_lactating_target_max_score", 3.0, "score", BcsTitle, BcsUri,
+                "University of Wisconsin–Madison Extension", "Lactating dairy cows",
+                "Upper end of the 2.5–3.0 lactating-cow target range; do not apply to other stages without validation.");
 
             return profile;
         }
