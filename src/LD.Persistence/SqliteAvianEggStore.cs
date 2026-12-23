@@ -297,6 +297,35 @@ namespace LivestockDynasty.Persistence
                 startedAt, createdAt, eggs.AsReadOnly());
         }
 
+        public async Task<IReadOnlyList<PersistedAvianEggClutch>> ReadClutchesByFarmAsync(
+            string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+
+            var clutchIds = new List<Guid>();
+            await using (var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = @"SELECT clutch_id FROM avian_egg_clutches
+                    WHERE farm_id=$farm ORDER BY started_hour, clutch_id";
+                command.Parameters.AddWithValue("$farm", farmId.Trim());
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    clutchIds.Add(Guid.Parse(reader.GetString(0)));
+            }
+
+            var clutches = new List<PersistedAvianEggClutch>(clutchIds.Count);
+            foreach (var clutchId in clutchIds)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var clutch = await ReadClutchAsync(clutchId, cancellationToken).ConfigureAwait(false);
+                if (clutch != null && string.Equals(clutch.FarmId, farmId.Trim(), StringComparison.Ordinal))
+                    clutches.Add(clutch);
+            }
+            return clutches.AsReadOnly();
+        }
+
         public async Task<IReadOnlyList<PersistedAvianEggEvent>> ReadEggEventsAsync(Guid eggId,
             CancellationToken cancellationToken = default)
         {
