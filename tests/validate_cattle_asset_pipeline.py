@@ -38,7 +38,7 @@ assert "breed_id\": None" in source
 assert "RuntimeError" in source
 assert "Blender 5.2 LTS" in source
 assert "workflow_dispatch" in workflow
-assert "Blender 5.2.5 LTS" in workflow
+assert "Blender 5.3.0" in workflow
 assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
 assert "cattle-vertical-slice-blender-build" in workflow
