@@ -34,5 +34,6 @@
     <None Include="../../database/migrations/0015_animal_feed_disappearance_history.sql" Link="0015_animal_feed_disappearance_history.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0016_animal_treatment_cost_history.sql" Link="0016_animal_treatment_cost_history.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0017_animal_birth_time_confidence.sql" Link="0017_animal_birth_time_confidence.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0018_farm_feed_ingredient_profiles.sql" Link="0018_farm_feed_ingredient_profiles.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
