@@ -18,7 +18,7 @@ namespace LivestockDynasty.Tests
             try
             {
                 var database = new SqliteDatabase($"Data Source={path}");
-                var migrationFiles = Directory.GetFiles(AppContext.BaseDirectory, "[0-9][0-9][0-9][0-9]_*.sql")
+                var migrationFiles = Directory.GetFiles(AppContext.BaseDirectory, "????_*.sql")
                     .OrderBy(x => x, StringComparer.Ordinal)
                     .ToArray();
                 Assert.NotEmpty(migrationFiles);
@@ -75,8 +75,7 @@ namespace LivestockDynasty.Tests
 
                 var persistedAnimal = await animals.GetAsync(hatchling.Identity.Id);
                 var persistedGenotype = await genetics.LoadGenotypeAsync(hatchling.Identity.Id);
-                var persistedEgg = Assert.Single((await eggs.ReadByFarmAsync("farm-hatch"))
-                    .Where(x => x.EggId == egg.EggId));
+                var persistedEgg = Assert.Single(await eggs.ReadByFarmAsync("farm-hatch"), x => x.EggId == egg.EggId);
 
                 Assert.NotNull(persistedAnimal);
                 Assert.Equal(damId, persistedAnimal.DamId.Value);
