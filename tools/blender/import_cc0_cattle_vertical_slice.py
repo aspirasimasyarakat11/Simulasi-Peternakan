@@ -73,7 +73,7 @@ def clear_scene():
 
 def import_glb(path):
     clear_scene()
-    bpy.ops.import_scene.gltf(filepath=str(path), import_ktx2_texture=True, import_pack_images=True)
+    bpy.ops.import_scene.gltf(filepath=str(path), import_ktx_texture=True, import_pack_images=True)
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     excluded_helpers = []
     for mesh in list(meshes):
