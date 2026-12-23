@@ -839,7 +839,8 @@ namespace LivestockDynasty.Tests
                 Assert.Single(firstLayingBatch.EggsLaid);
                 Assert.Single(firstLayingBatch.Attempts);
                 await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
-                    layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid);
+                    layingSchedule, firstLayingBatch.Attempts, firstLayingBatch.EggsLaid,
+                    firstLayingBatch.ProductionRecords);
 
                 var poorHenCondition = new AnimalConditionSnapshot(hen.Id,
                     new SimulationTime(5024), 1.8, 3.0, 20, 90, 10);
@@ -849,7 +850,8 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2, skippedLayingBatch.AttemptsSkipped);
                 Assert.Equal(2, skippedLayingBatch.Attempts.Count);
                 await layingStore.PersistAttemptsAsync("farm-test", clutch.ClutchId,
-                    layingSchedule, skippedLayingBatch.Attempts, skippedLayingBatch.EggsLaid);
+                    layingSchedule, skippedLayingBatch.Attempts, skippedLayingBatch.EggsLaid,
+                    skippedLayingBatch.ProductionRecords);
 
                 var persistedSchedule = await layingStore.ReadAsync("farm-test", hen.Id);
                 Assert.NotNull(persistedSchedule);
