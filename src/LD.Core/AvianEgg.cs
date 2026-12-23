@@ -32,6 +32,63 @@ namespace LivestockDynasty.Core
             Status = AvianEggStatus.Laid;
         }
 
+        /// <summary>Rehydrates a persisted egg while replaying and validating its lifecycle.</summary>
+        public static AvianEgg Restore(Guid eggId, AnimalId damId, string speciesCode,
+            SimulationTime laidAt, AvianEggStatus status, AnimalId? sireId,
+            SimulationTime? incubationStartedAt, SimulationTime? dueAt,
+            SimulationTime? lastCandledAt, bool? lastEmbryoViability,
+            AnimalId? hatchlingId, string outcomeReason, SimulationTime lastEventAt)
+        {
+            var egg = new AvianEgg(eggId, damId, speciesCode, laidAt);
+            switch (status)
+            {
+                case AvianEggStatus.Laid:
+                    if (sireId.HasValue || incubationStartedAt.HasValue || dueAt.HasValue ||
+                        lastCandledAt.HasValue || lastEmbryoViability.HasValue || hatchlingId.HasValue)
+                        throw new ArgumentException("Laid egg snapshot contains later lifecycle fields.");
+                    break;
+                case AvianEggStatus.Fertilized:
+                    egg.MarkFertilized(sireId ?? throw new ArgumentException("Fertilized egg requires a sire."));
+                    break;
+                case AvianEggStatus.Infertile:
+                    egg.MarkInfertile(outcomeReason);
+                    break;
+                case AvianEggStatus.Incubating:
+                case AvianEggStatus.Hatched:
+                case AvianEggStatus.Failed:
+                    egg.MarkFertilized(sireId ?? throw new ArgumentException("Incubating egg requires a sire."));
+                    if (!incubationStartedAt.HasValue || !dueAt.HasValue ||
+                        dueAt.Value <= incubationStartedAt.Value)
+                        throw new ArgumentException("Incubation snapshot requires a positive incubation interval.");
+                    egg.BeginIncubation(incubationStartedAt.Value,
+                        dueAt.Value.TotalHours - incubationStartedAt.Value.TotalHours);
+                    if (lastCandledAt.HasValue)
+                    {
+                        if (!lastEmbryoViability.HasValue)
+                            throw new ArgumentException("Candling time requires a viability result.");
+                        egg.RecordCandling(lastCandledAt.Value, lastEmbryoViability.Value);
+                    }
+                    else if (lastEmbryoViability.HasValue)
+                    {
+                        throw new ArgumentException("Candling viability requires a candling time.");
+                    }
+
+                    if (status == AvianEggStatus.Hatched)
+                        egg.Hatch(lastEventAt, hatchlingId ?? throw new ArgumentException("Hatched egg requires a hatchling."));
+                    else if (status == AvianEggStatus.Failed && egg.Status != AvianEggStatus.Failed)
+                        egg.Fail(outcomeReason);
+                    else if (status == AvianEggStatus.Incubating && egg.Status != AvianEggStatus.Incubating)
+                        throw new ArgumentException("Incubating snapshot cannot contain a failed candling result.");
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(status));
+            }
+
+            if (lastEventAt < laidAt)
+                throw new ArgumentOutOfRangeException(nameof(lastEventAt));
+            return egg;
+        }
+
         public void MarkFertilized(AnimalId sireId)
         {
             EnsureStatus(AvianEggStatus.Laid);
