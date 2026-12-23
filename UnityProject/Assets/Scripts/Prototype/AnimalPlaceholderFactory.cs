@@ -8,12 +8,17 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public static class AnimalPlaceholderFactory
     {
+        private static int _nextPrototypeSequence;
+
         public static GameObject Create(string species, Vector3 position)
         {
+            if (string.IsNullOrWhiteSpace(species))
+                throw new System.ArgumentException("Species is required.", nameof(species));
+
             var root = new GameObject(species + " visual blockout");
             root.transform.position = position;
             var actor = root.AddComponent<PrototypeAnimalActor>();
-            actor.Initialize(species, "LD-" + species.ToUpperInvariant() + "-001");
+            actor.Initialize(species, CreatePrototypeId(species));
             Color coat = CoatFor(species);
 
             Part(root.transform, PrimitiveType.Sphere, "Body", new Vector3(0, 0.95f, 0),
@@ -112,6 +117,12 @@ namespace LivestockDynasty.UnityPrototype
             text.anchor = TextAnchor.MiddleCenter;
             text.color = Color.white;
             return root;
+        }
+
+        private static string CreatePrototypeId(string species)
+        {
+            _nextPrototypeSequence++;
+            return "LD-" + species.ToUpperInvariant() + "-P" + _nextPrototypeSequence.ToString("D5");
         }
 
         private static Vector3 BodyScale(string species)
