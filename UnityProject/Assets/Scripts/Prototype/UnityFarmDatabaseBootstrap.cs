@@ -28,11 +28,6 @@ namespace LivestockDynasty.UnityPrototype
         public string DatabasePath { get; private set; }
         public string Status { get; private set; } = "SQLite database is initializing...";
 
-        private async void Start()
-        {
-            await InitializeAsync();
-        }
-
         public async Task InitializeAsync()
         {
             if (IsReady) return;
