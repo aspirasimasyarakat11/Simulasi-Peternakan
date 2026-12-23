@@ -104,6 +104,8 @@ assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_
 assert "migrationFiles.Length != 19" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
+assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
@@ -111,6 +113,9 @@ assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
+assert "FinanceStore.RecordAsync" in bootstrap
+assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
+assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
 assert "_clockSaveElapsed >= 15f" in bootstrap
@@ -130,7 +135,14 @@ assert "SqliteFeedIngredientStore" in feed_workbench
 assert "_ingredientStore.UpsertAsync" in feed_workbench
 assert "_inventoryStore.ReceiveAsync" in feed_workbench
 assert "_settlementStore.RecordFeedingAsync" in feed_workbench
+assert "public async Task RefreshPersistentStateAsync()" in feed_workbench
 assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
+finance_store = (ROOT / "src" / "LD.Persistence" / "SqliteFarmFinanceStore.cs").read_text(encoding="utf-8")
+building_store = (ROOT / "src" / "LD.Persistence" / "SqlitePrototypeSceneBuildingStore.cs").read_text(encoding="utf-8")
+assert "public async Task<PersistedFinanceTransaction> RecordAsync" in finance_store
+assert "PlacePurchasedBarnAsync" in building_store
+assert "FinanceTransactionType.Construction" in building_store
+assert "await transaction.CommitAsync" in building_store
 assert "birth_time_known" in repository
 
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
