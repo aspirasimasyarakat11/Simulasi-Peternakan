@@ -180,12 +180,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
 
             bool changed = importer.animationType != ModelImporterAnimationType.Generic ||
                 importer.importAnimation != importAnimations ||
-                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel ||
+                importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard;
             if (changed)
             {
                 importer.animationType = ModelImporterAnimationType.Generic;
                 importer.importAnimation = importAnimations;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 importer.SaveAndReimport();
             }
 
