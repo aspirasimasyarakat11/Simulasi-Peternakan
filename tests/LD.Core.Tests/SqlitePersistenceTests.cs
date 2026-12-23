@@ -591,6 +591,10 @@ namespace LivestockDynasty.Tests
                     .ReadByAnimalAsync(damId)).Count);
                 Assert.Equal(2, (await new SqliteAnimalHealthStore(restoredDatabase)
                     .ReadConditionsByAnimalAsync(damId)).Count);
+                var restoredGrowthTrends = await new SqliteAnimalHealthStore(restoredDatabase)
+                    .ReadGrowthTrendsByAnimalAsync(dam);
+                Assert.Single(restoredGrowthTrends);
+                Assert.Equal(1.5, restoredGrowthTrends[0].AverageDailyGainKg, 6);
                 Assert.Single(await new SqliteAnimalHealthStore(restoredDatabase)
                     .ReadObservationsByAnimalAsync(damId));
                 Assert.Equal(1, (await new SqliteHorseCareerStore(restoredDatabase)
