@@ -708,7 +708,7 @@ namespace LivestockDynasty.UnityPrototype
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _poultryPerformanceWorkbench != null;
             if (GUILayout.Button(_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible
-                ? "Hide poultry performance workbench" : "Open poultry growth workbench"))
+                ? "Hide animal condition workbench" : "Open animal condition workbench"))
             {
                 if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.Toggle();
                 if (_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible)
