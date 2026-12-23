@@ -592,8 +592,25 @@ namespace LivestockDynasty.UnityPrototype
             _paused = true;
             try
             {
-                // Verify that the scene sidecar belongs to the exact SQLite slot
-                // generation before mutating the active database or visible scene.
+                // Drain any clock write that began before the operation guard was set.
+                // Lifecycle callbacks and periodic writes are blocked until restore completes.
+                await PersistWorldClockAsync(allowDuringFarmIo: true);
+                // Hide workbenches immediately before acquiring exclusivity. Any operation
+                // already in flight is drained by the coordinator before the scene is touched.
+                if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
+                using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
+
+                // Validate the exact SQLite/sidecar generation while no farm mutation
+                // or save-slot replacement can race this check.
                 var slots = await _databaseBootstrap.SaveSlots.ListSlotsAsync();
                 SaveSlotInfo mainSlot = slots.FirstOrDefault(slot => slot.SlotId == "main");
                 if (mainSlot == null)
@@ -606,20 +623,6 @@ namespace LivestockDynasty.UnityPrototype
                     throw new InvalidDataException(
                         "Main Farm save files do not match. Save again before loading to create a consistent pair.");
 
-                // Drain any clock write that began before the operation guard was set.
-                // Lifecycle callbacks and periodic writes are blocked until restore completes.
-                await PersistWorldClockAsync(allowDuringFarmIo: true);
-            if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
-            if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
-            if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
-            if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
-            if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
-            if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
-            if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
-            if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
-            if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
-            if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
-                using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();
                 await _databaseBootstrap.SaveSlots.RestoreUnderExclusiveLeaseAsync("main", exclusiveLease);
 
                 if (_selectionController != null) _selectionController.ClearSelection();
