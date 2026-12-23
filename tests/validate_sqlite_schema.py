@@ -19,6 +19,7 @@ STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sq
 STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assignments.sql"
 FEED_HISTORY_MIGRATION = ROOT / "database" / "migrations" / "0014_animal_feed_consumption_history.sql"
 FEED_DISAPPEARANCE_MIGRATION = ROOT / "database" / "migrations" / "0015_animal_feed_disappearance_history.sql"
+TREATMENT_MIGRATION = ROOT / "database" / "migrations" / "0016_animal_treatment_cost_history.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -365,6 +366,7 @@ def main():
     connection.executescript(STAFF_ASSIGNMENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
     connection.execute("""INSERT INTO farm_staff_assignments
         (assignment_id, staff_id, farm_id, building_instance_id, species_code,
          task_code, assigned_hour, ended_hour, last_updated_hour)
@@ -436,8 +438,24 @@ def main():
         SET total_apparent_disappearance_kg_as_fed=2 WHERE disappearance_event_id='disappearance-1'""")
     expect_integrity_error(connection, """DELETE FROM animal_feed_disappearance_lines
         WHERE disappearance_event_id='disappearance-1'""")
+    connection.execute("""INSERT INTO animal_treatment_events
+        (treatment_id, farm_id, animal_id, simulation_hour, treatment_code, description,
+         medication_or_service, provider, cost, currency_code, outcome_code, notes, recorded_at_utc)
+        VALUES ('treatment-1', 'farm-1', 'animal-1', 100, 'vet-consult',
+                'Veterinary examination', 'Clinical examination', 'Local veterinarian',
+                '175000', 'IDR', 'follow-up', 'Recheck', '2026-12-23T00:00:00Z')""")
+    assert connection.execute("SELECT cost FROM animal_treatment_events WHERE treatment_id='treatment-1'").fetchone()[0] == '175000'
+    expect_integrity_error(connection, """INSERT INTO animal_treatment_events
+        (treatment_id, farm_id, animal_id, simulation_hour, treatment_code, description,
+         cost, currency_code, recorded_at_utc)
+        VALUES ('treatment-wrong-farm', 'farm-other', 'animal-1', 101, 'visit',
+                'Wrong farm', '1000', 'IDR', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_treatment_events
+        SET cost='0' WHERE treatment_id='treatment-1'""")
+    expect_integrity_error(connection, """DELETE FROM animal_treatment_events
+        WHERE treatment_id='treatment-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, and measured feed-disappearance history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history.")
     connection.close()
 
 if __name__ == "__main__":

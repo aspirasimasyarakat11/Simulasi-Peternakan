@@ -53,8 +53,10 @@ namespace LivestockDynasty.Tests
                 var feedingHistoryMigration = new SqliteMigration("0014_animal_feed_consumption_history", feedingHistorySchema);
                 var disappearanceHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0015_animal_feed_disappearance_history.sql"));
                 var disappearanceHistoryMigration = new SqliteMigration("0015_animal_feed_disappearance_history", disappearanceHistorySchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration };
-                Assert.Equal(15, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var treatmentHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0016_animal_treatment_cost_history.sql"));
+                var treatmentHistoryMigration = new SqliteMigration("0016_animal_treatment_cost_history", treatmentHistorySchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration };
+                Assert.Equal(16, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -345,6 +347,31 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     healthStore.AppendObservationAsync("farm-other",
                         new HealthObservation(damId, new SimulationTime(1302), "cough", 1)));
+
+                var treatmentStore = new SqliteAnimalTreatmentStore(database);
+                var treatment = new AnimalTreatmentRecord(damId, new SimulationTime(1303),
+                    "vet-consult", "Veterinary examination", 175000m, "IDR",
+                    "Clinical examination", "Local veterinarian", "follow-up", "Review after observation");
+                await treatmentStore.AppendAsync("farm-test", treatment);
+                var treatmentHistory = await treatmentStore.ReadByAnimalAsync(damId);
+                Assert.Single(treatmentHistory);
+                Assert.Equal(treatment.TreatmentId, treatmentHistory[0].TreatmentId);
+                Assert.Equal(175000m, treatmentHistory[0].Cost);
+                Assert.Equal("IDR", treatmentHistory[0].CurrencyCode);
+                Assert.Equal("Clinical examination", treatmentHistory[0].MedicationOrService);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    treatmentStore.AppendAsync("farm-other",
+                        new AnimalTreatmentRecord(damId, new SimulationTime(1304),
+                            "visit", "Wrong farm", 1m, "IDR")));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableTreatment = connection.CreateCommand();
+                    immutableTreatment.CommandText = @"UPDATE animal_treatment_events SET cost = '0'
+                        WHERE treatment_id = $id";
+                    immutableTreatment.Parameters.AddWithValue("$id", treatment.TreatmentId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => immutableTreatment.ExecuteNonQueryAsync());
+                }
 
                 var geneticsStore = new SqliteAnimalGeneticsStore(database);
                 var genotype = new GenotypeProfile(damId, "cattle", new[]
@@ -709,7 +736,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(15, slotInfo.SchemaMigrationCount);
+                Assert.Equal(16, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
