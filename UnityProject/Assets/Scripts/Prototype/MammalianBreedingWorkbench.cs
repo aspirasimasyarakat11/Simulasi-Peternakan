@@ -213,7 +213,7 @@ namespace LivestockDynasty.UnityPrototype
                     cycle.ExpectedOffspringMaximum);
             }
 
-            GUILayout.Label("Birth delivery is a separate step. Both parents need persisted genotype records for inherited genetics; otherwise the birth workflow must explicitly record genetics as unknown.");
+            GUILayout.Label("Birth delivery is a separate step. Both parents must have persisted genotype records before the current atomic birth-delivery workflow can create offspring.");
             GUILayout.Label(_status, GUI.skin.textArea);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
