@@ -27,6 +27,7 @@ namespace LivestockDynasty.UnityPrototype
         public SqliteProductionInventoryStore ProductionInventoryStore { get; private set; }
         public SqlitePrototypeSceneBuildingStore PrototypeBuildings { get; private set; }
         public SqliteWorldClockStore WorldClockStore { get; private set;}
+        public SqliteAstraCareAssessmentStore AstraCareAssessmentStore { get; private set; }
         public SqliteSaveSlotManager SaveSlots { get; private set; }
         public bool IsReady { get; private set; }
         public decimal PersistedBalance { get; private set; }
@@ -126,8 +127,8 @@ namespace LivestockDynasty.UnityPrototype
                 string[] migrationFiles = Directory.GetFiles(migrationDirectory, "*.sql")
                     .OrderBy(path => Path.GetFileName(path), StringComparer.Ordinal)
                     .ToArray();
-                if (migrationFiles.Length < 31)
-                    throw new InvalidDataException("Expected at least 31 versioned SQLite migrations; found " + migrationFiles.Length + ".");
+                if (migrationFiles.Length < 32)
+                    throw new InvalidDataException("Expected at least 32 versioned SQLite migrations; found " + migrationFiles.Length + ".");
 
                 var migrations = migrationFiles.Select(path => new SqliteMigration(
                     Path.GetFileNameWithoutExtension(path), File.ReadAllText(path))).ToArray();
@@ -165,6 +166,7 @@ namespace LivestockDynasty.UnityPrototype
                     -12, 0, 8, 0, new SimulationTime(0));
                 await RegisterPrototypeAnimalsAsync();
                 WorldClockStore = new SqliteWorldClockStore(Database);
+                AstraCareAssessmentStore = new SqliteAstraCareAssessmentStore(Database);
                 SaveSlots = new SqliteSaveSlotManager(Database,
                     Path.Combine(Application.persistentDataPath, "SaveSlots"));
                 IsReady = true;
