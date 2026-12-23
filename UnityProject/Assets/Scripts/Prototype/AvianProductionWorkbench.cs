@@ -43,6 +43,7 @@ namespace LivestockDynasty.UnityPrototype
         private string _layingIntervalHours = "48";
         private string _duckMinimumAgeDays = "172";
         private string _eggSalePrice = "2500";
+        private string _eggSaleQuantity = "1";
         private string _status = "Select a female chicken or domestic duck to inspect laying production.";
         private Vector2 _scrollPosition;
 
@@ -326,7 +327,11 @@ namespace LivestockDynasty.UnityPrototype
                     throw new ArgumentException("Enter a sale price greater than zero per egg.");
 
                 var lot = _eggLots[0];
-                decimal quantity = checked((decimal)lot.QuantityAvailable);
+                if (!decimal.TryParse(_eggSaleQuantity, NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out decimal quantity) ||
+                    quantity <= 0 || quantity != decimal.Truncate(quantity) ||
+                    quantity > (decimal)lot.QuantityAvailable)
+                    throw new ArgumentException("Egg sale quantity must be a whole number between 1 and the oldest lot's available stock.");
                 var sale = await _inventory.SellLotAsync(_farmId, lot.LotId,
                     quantity, unitPrice, "IDR", _currentTime,
                     "egg-sale-" + Guid.NewGuid().ToString("N"));
@@ -431,12 +436,15 @@ namespace LivestockDynasty.UnityPrototype
 
             GUILayout.Space(8);
             GUILayout.Label("Saleable egg inventory");
+            decimal totalEggsAvailable = _eggLots.Sum(lot => (decimal)lot.QuantityAvailable);
+            GUILayout.Label("Total available: " + totalEggsAvailable.ToString("0", CultureInfo.InvariantCulture) + " eggs");
             foreach (var lot in _eggLots)
                 GUILayout.Label(lot.LotId + "  |  " +
                     lot.QuantityAvailable.ToString("0.###", CultureInfo.InvariantCulture) + " eggs available");
+            _eggSaleQuantity = Field("Quantity to sell from oldest lot (whole eggs)", _eggSaleQuantity);
             _eggSalePrice = Field("Sale price (Rp per egg)", _eggSalePrice);
             GUI.enabled = !_busy && _eggLots.Count > 0;
-            if (GUILayout.Button("Sell oldest egg lot"))
+            if (GUILayout.Button("Sell selected quantity from oldest lot"))
                 SellOldestEggLot();
             GUI.enabled = true;
             GUILayout.Label(_status, GUI.skin.textArea);
