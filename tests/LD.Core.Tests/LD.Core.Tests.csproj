@@ -31,5 +31,6 @@
     <None Include="../../database/migrations/0012_farm_staff_payroll.sql" Link="0012_farm_staff_payroll.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0013_staff_assignments.sql" Link="0013_staff_assignments.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0014_animal_feed_consumption_history.sql" Link="0014_animal_feed_consumption_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0015_animal_feed_disappearance_history.sql" Link="0015_animal_feed_disappearance_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
