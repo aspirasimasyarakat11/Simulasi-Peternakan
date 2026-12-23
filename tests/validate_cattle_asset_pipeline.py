@@ -36,7 +36,7 @@ assert "ground_plane_y_after_offset" in source
 assert "all_lods_centered_on_ground_origin" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
-assert "Blender 5.2 LTS" in source
+assert "Blender 5.3 or newer" in source
 assert "workflow_dispatch" in workflow
 assert "Blender 5.3.0" in workflow
 assert "sha256sum --check --status" in workflow
