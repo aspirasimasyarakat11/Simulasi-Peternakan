@@ -1,0 +1,11 @@
+{
+  "name": "com.livestockdynasty.persistence",
+  "displayName": "Livestock Dynasty Persistence",
+  "version": "0.1.0",
+  "description": "SQLite persistence, save slots, migrations, and durable farm transactions.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.livestockdynasty.core": "0.1.0",
+    "com.livestockdynasty.species": "0.1.0"
+  }
+}

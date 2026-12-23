@@ -1,0 +1,17 @@
+{
+  "name": "LivestockDynasty.Persistence",
+  "rootNamespace": "LivestockDynasty.Persistence",
+  "references": [
+    "LivestockDynasty.Core",
+    "LivestockDynasty.Species"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

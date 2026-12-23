@@ -1,6 +1,17 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "OpenUPM",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.github-glitchenzo.nugetforunity"
+      ]
+    }
+  ],
   "dependencies": {
+    "com.github-glitchenzo.nugetforunity": "4.5.0",
     "com.livestockdynasty.core": "file:../src/LD.Core",
-    "com.livestockdynasty.species": "file:../src/LD.Species"
+    "com.livestockdynasty.species": "file:../src/LD.Species",
+    "com.livestockdynasty.persistence": "file:../src/LD.Persistence"
   }
 }

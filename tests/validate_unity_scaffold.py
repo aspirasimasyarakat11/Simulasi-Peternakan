@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static validation for the Unity 6 project scaffold (does not replace Unity Editor compilation)."""
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,7 @@ dependencies = manifest.get("dependencies", {})
 expected = {
     "com.livestockdynasty.core": ("../src/LD.Core", "LivestockDynasty.Core", "LD.Core.asmdef"),
     "com.livestockdynasty.species": ("../src/LD.Species", "LivestockDynasty.Species", "LD.Species.asmdef"),
+    "com.livestockdynasty.persistence": ("../src/LD.Persistence", "LivestockDynasty.Persistence", "LD.Persistence.asmdef"),
 }
 for package_name, (relative_path, assembly_name, assembly_file) in expected.items():
     assert dependencies.get(package_name) == "file:" + relative_path, package_name
@@ -25,6 +27,26 @@ for package_name, (relative_path, assembly_name, assembly_file) in expected.item
 
 species_package = read_json(ROOT / "src" / "LD.Species" / "package.json")
 assert species_package["dependencies"]["com.livestockdynasty.core"] == "0.1.0"
+persistence_package = read_json(ROOT / "src" / "LD.Persistence" / "package.json")
+assert persistence_package["dependencies"]["com.livestockdynasty.core"] == "0.1.0"
+assert persistence_package["dependencies"]["com.livestockdynasty.species"] == "0.1.0"
+assert dependencies["com.github-glitchenzo.nugetforunity"] == "4.5.0"
+assert any("com.github-glitchenzo.nugetforunity" in registry.get("scopes", [])
+           for registry in manifest.get("scopedRegistries", []))
+packages = ET.parse(UNITY / "Assets" / "packages.config").getroot()
+assert any(package.attrib == {"id": "Microsoft.Data.Sqlite", "version": "8.0.11"}
+           for package in packages.findall("package"))
+assert (UNITY / "Assets" / "NuGet.config").is_file()
+assert "Assets/Packages/" in (UNITY / ".gitignore").read_text(encoding="utf-8")
+
+migration_source = ROOT / "database" / "migrations"
+migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
+source_migrations = sorted(migration_source.glob("*.sql"))
+runtime_migrations = sorted(migration_runtime.glob("*.sql"))
+assert len(source_migrations) == 16
+assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
+for source, runtime in zip(source_migrations, runtime_migrations):
+    assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
 
 version = (UNITY / "ProjectSettings" / "ProjectVersion.txt").read_text(encoding="utf-8")
 assert "m_EditorVersion: 6000.0.0f1" in version
@@ -37,6 +59,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeCameraController.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -65,6 +88,16 @@ assert "SaveCurrentFarm()" in bootstrap and "LoadSavedFarm()" in bootstrap
 assert "prototypeId = actors[i].PrototypeId" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
 assert "Feed inventory and transaction history start fresh" in bootstrap
+assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
+assert "_databaseBootstrap.Status" in bootstrap
 
-print("Unity scaffold validation passed: Unity 6 metadata, local packages, animal inspection, and prototype save/load wiring.")
+database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs").read_text(encoding="utf-8")
+assert "Application.persistentDataPath" in database_bootstrap
+assert "Application.streamingAssetsPath" in database_bootstrap
+assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
+assert "migrationFiles.Length != 16" in database_bootstrap
+assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
+assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+
+print("Unity scaffold validation passed: Unity 6 metadata, local core/species/persistence packages, animal inspection, JSON prototype save/load, and SQLite runtime bootstrap.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
