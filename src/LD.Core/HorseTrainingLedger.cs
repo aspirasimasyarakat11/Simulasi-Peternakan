@@ -43,7 +43,7 @@ namespace LivestockDynasty.Core
             double? distanceKm = null, double? averageHeartRateBpm = null,
             Guid? trainerStaffId = null, string notes = null)
         {
-            Validate(startedAt, endedAt, discipline, intensity, distanceKm,
+            Validate(horseId, startedAt, endedAt, discipline, intensity, distanceKm,
                 averageHeartRateBpm, trainerStaffId);
             return new HorseTrainingSessionRecord(Guid.NewGuid(), horseId, startedAt,
                 endedAt, discipline, intensity, distanceKm, averageHeartRateBpm,
@@ -65,10 +65,12 @@ namespace LivestockDynasty.Core
                 trainerStaffId, NormalizeNotes(notes));
         }
 
-        private static void Validate(SimulationTime startedAt, SimulationTime endedAt,
+        private static void Validate(AnimalId horseId, SimulationTime startedAt, SimulationTime endedAt,
             HorseTrainingDiscipline discipline, HorseTrainingIntensity intensity,
             double? distanceKm, double? averageHeartRateBpm, Guid? trainerStaffId)
         {
+            if (horseId.Value == Guid.Empty)
+                throw new ArgumentException("Horse ID cannot be empty.", nameof(horseId));
             if (endedAt <= startedAt)
                 throw new ArgumentException("Training session end must follow its start.", nameof(endedAt));
             if (!Enum.IsDefined(typeof(HorseTrainingDiscipline), discipline))
@@ -119,6 +121,7 @@ namespace LivestockDynasty.Core
 
         public HorseTrainingLedger(AnimalId horseId)
         {
+            if (horseId.Value == Guid.Empty) throw new ArgumentException("Horse ID cannot be empty.", nameof(horseId));
             HorseId = horseId;
         }
 
