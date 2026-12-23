@@ -336,3 +336,11 @@ assert "AnimalId.TryParse(targetAnimalId" in feed_presentation
 assert "RecordFeedingAsync(_farmId,\n                        permanentId.ToString()" in feed_presentation
 assert "RecordFeeding(targetAnimalId" in feed_presentation
 assert "PublishFeedingRecorded(recordedAnimalId)" in feed_presentation
+
+assert "private bool _feedingInProgress" in feed_presentation
+assert "if (_feedingInProgress) return;" in feed_presentation
+assert "RationLine[] rationSnapshot = _ration.ToArray();" in feed_presentation
+assert "SimulationTime feedingAt = _currentTime;" in feed_presentation
+assert "feedingAt, rationSnapshot" in feed_presentation
+assert "foreach (var submittedLine in rationSnapshot)" in feed_presentation
+assert "finally\n            {\n                _feedingInProgress = false;" in feed_presentation
