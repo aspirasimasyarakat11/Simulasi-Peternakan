@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Static checks for the reproducible cattle asset ingestion pipeline (Blender is not required)."""
+import ast
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "blender" / "import_cc0_cattle_vertical_slice.py"
+MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
+README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
+
+source = SCRIPT.read_text(encoding="utf-8")
+ast.parse(source, filename=str(SCRIPT))
+manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+readme = README.read_text(encoding="utf-8")
+
+assert manifest["source"]["license"] == "CC0-1.0"
+assert manifest["source"]["version"] == "v2"
+assert manifest["breed_id"] is None
+assert manifest["integration_status"] == "source_registered_not_yet_imported_or_unity_validated"
+assert set(manifest["source"]["downloads"]) == {"lod0", "lod1", "lod2"}
+assert all("tevy.dev/models/dairy-cow/v2/" in url
+           for url in manifest["source"]["downloads"].values())
+assert "all three LODs have matching armature bone names" in readme
+assert "No Blender execution" in readme
+assert "all_lods_have_matching_skeleton" in source
+assert "all_lods_have_matching_action_sets" in source
+assert "sha256" in source
+assert "breed_id\": None" in source
+assert "RuntimeError" in source
+print("Cattle asset pipeline static validation passed.")
