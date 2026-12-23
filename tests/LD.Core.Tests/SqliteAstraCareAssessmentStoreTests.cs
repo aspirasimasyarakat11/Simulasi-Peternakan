@@ -11,6 +11,13 @@ namespace LivestockDynasty.Tests
 {
     public sealed class SqliteAstraCareAssessmentStoreTests
     {
+        private static async Task<SqliteConnection> OpenConnectionAsync(string path)
+        {
+            var connection = new SqliteConnection("Data Source=" + path);
+            await connection.OpenAsync();
+            return connection;
+        }
+
         [Fact]
         public async Task PersistsAssessmentQueueAndObservationProvenanceAppendOnly()
         {
@@ -28,7 +35,7 @@ namespace LivestockDynasty.Tests
 
                 await new SqliteFarmStore(database).EnsureExistsAsync(
                     "farm-astra", "Astra Test Farm", DateTimeOffset.UtcNow);
-                await using (var connection = await database.OpenConnectionAsync())
+                await using (var connection = await OpenConnectionAsync(path))
                 await using (var seed = connection.CreateCommand())
                 {
                     seed.CommandText = @"INSERT INTO breeds (breed_id, species_code, display_name)
@@ -53,7 +60,7 @@ namespace LivestockDynasty.Tests
                 Guid assessmentId = await store.AppendAsync("farm-astra", queueId,
                     assessment, 1, "astra-care-priority/1");
 
-                await using (var connection = await database.OpenConnectionAsync())
+                await using (var connection = await OpenConnectionAsync(path))
                 await using (var read = connection.CreateCommand())
                 {
                     read.CommandText = @"SELECT a.animal_id, a.species_code, a.action_code,
@@ -77,7 +84,7 @@ namespace LivestockDynasty.Tests
                     Assert.Equal(observation.ObservationId.ToString("D"), reader.GetString(9));
                 }
 
-                await using (var connection = await database.OpenConnectionAsync())
+                await using (var connection = await OpenConnectionAsync(path))
                 {
                     await using var update = connection.CreateCommand();
                     update.CommandText = "UPDATE astra_care_assessments SET welfare_risk = 0.9 WHERE assessment_id = $id";
