@@ -85,6 +85,37 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
+
+        /// <summary>
+        /// Stable Unity -executeMethod entry point for licensed Editor batch-mode validation.
+        /// Unity imports/compiles the project before invoking this method.
+        /// </summary>
+        public static void BuildForBatchMode()
+        {
+            try
+            {
+                Build();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                if (prefab == null)
+                    throw new InvalidOperationException("Batch-mode validation could not load the generated cattle prefab.");
+                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+                if (controller == null)
+                    throw new InvalidOperationException("Batch-mode validation could not load the generated Animator Controller.");
+
+                Debug.Log("LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:PASS");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                Debug.LogError("LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:FAIL");
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static GameObject LoadModel(string path, bool importAnimations)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
