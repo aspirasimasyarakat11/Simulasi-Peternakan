@@ -1,5 +1,17 @@
 {
   "asset_id": "cattle-dairy-source-unassigned-v2",
+  "preview": {
+    "path": "tools/blender/generated/cattle_lod0_studio_preview.png",
+    "sha256": "642e369eb8c296695829fdd0acf89f6c7539dafed30ad0093ff237170d230821",
+    "bytes": 1476443,
+    "resolution": [
+      1600,
+      900
+    ],
+    "render_engine": "CYCLES",
+    "animation_pose": "idle",
+    "source_lod": "LOD0"
+  },
   "source_page": "https://tevy.dev/models/dairy-cow",
   "source_version": "v2",
   "license": "CC0-1.0",
@@ -158,9 +170,13 @@
         "material_count": 1,
         "all_have_principled_bsdf": true,
         "base_color_texture_count": 1,
+        "base_color_texture_loaded_count": 1,
         "normal_texture_count": 1,
+        "normal_texture_loaded_count": 1,
         "metallic_texture_count": 1,
+        "metallic_texture_loaded_count": 1,
         "roughness_texture_count": 1,
+        "roughness_texture_loaded_count": 1,
         "materials": [
           {
             "name": "dairy-cow",
@@ -178,6 +194,62 @@
             "roughness_texture_images": [
               "dairy-cow_rough0"
             ],
+            "base_color_texture_details": [
+              {
+                "name": "dairy-cow_color",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 2048,
+                "height": 2048,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "normal_texture_details": [
+              {
+                "name": "dairy-cow_normal0",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 1024,
+                "height": 1024,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "metallic_texture_details": [
+              {
+                "name": "dairy-cow_rough0",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 512,
+                "height": 512,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "roughness_texture_details": [
+              {
+                "name": "dairy-cow_rough0",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 512,
+                "height": 512,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "base_color_texture_loaded_count": 1,
+            "normal_texture_loaded_count": 1,
+            "metallic_texture_loaded_count": 1,
+            "roughness_texture_loaded_count": 1,
             "base_color_factor": [
               0.800000011920929,
               0.800000011920929,
@@ -213,8 +285,8 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
-      "export_sha256": "f5215a09bf42caa49d93df2e7e86cf3ea632b2895c364f58e733f94da829fc52",
-      "export_bytes": 3839692
+      "export_sha256": "347522278a03829436ac18557f323f496678c8b092fe4f0c679ae38cd12e8d06",
+      "export_bytes": 86253708
     },
     "LOD1": {
       "triangle_count_imported": 7000,
@@ -351,9 +423,13 @@
         "material_count": 1,
         "all_have_principled_bsdf": true,
         "base_color_texture_count": 1,
+        "base_color_texture_loaded_count": 1,
         "normal_texture_count": 1,
+        "normal_texture_loaded_count": 1,
         "metallic_texture_count": 1,
+        "metallic_texture_loaded_count": 1,
         "roughness_texture_count": 1,
+        "roughness_texture_loaded_count": 1,
         "materials": [
           {
             "name": "dairy-cow_lod1",
@@ -371,6 +447,62 @@
             "roughness_texture_images": [
               "dairy-cow_rough1"
             ],
+            "base_color_texture_details": [
+              {
+                "name": "dairy-cow_color1",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 1024,
+                "height": 1024,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "normal_texture_details": [
+              {
+                "name": "dairy-cow_normal1",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 512,
+                "height": 512,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "metallic_texture_details": [
+              {
+                "name": "dairy-cow_rough1",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 256,
+                "height": 256,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "roughness_texture_details": [
+              {
+                "name": "dairy-cow_rough1",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 256,
+                "height": 256,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "base_color_texture_loaded_count": 1,
+            "normal_texture_loaded_count": 1,
+            "metallic_texture_loaded_count": 1,
+            "roughness_texture_loaded_count": 1,
             "base_color_factor": [
               0.800000011920929,
               0.800000011920929,
@@ -406,8 +538,8 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
-      "export_sha256": "33d40e3a51568cc5f1dd8770b183b01ff4a0016d144e5b475a320ec737989577",
-      "export_bytes": 876460
+      "export_sha256": "c7ab8ea40c5f645ff1637e3207aa9f80bbeb291667caa317a0dd6d5926c3b007",
+      "export_bytes": 21422876
     },
     "LOD2": {
       "triangle_count_imported": 900,
@@ -544,9 +676,13 @@
         "material_count": 1,
         "all_have_principled_bsdf": true,
         "base_color_texture_count": 1,
+        "base_color_texture_loaded_count": 1,
         "normal_texture_count": 0,
+        "normal_texture_loaded_count": 0,
         "metallic_texture_count": 1,
+        "metallic_texture_loaded_count": 1,
         "roughness_texture_count": 1,
+        "roughness_texture_loaded_count": 1,
         "materials": [
           {
             "name": "dairy-cow_lod2",
@@ -562,6 +698,50 @@
             "roughness_texture_images": [
               "dairy-cow_rough2"
             ],
+            "base_color_texture_details": [
+              {
+                "name": "dairy-cow_color2",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 512,
+                "height": 512,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "normal_texture_details": [],
+            "metallic_texture_details": [
+              {
+                "name": "dairy-cow_rough2",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 128,
+                "height": 128,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "roughness_texture_details": [
+              {
+                "name": "dairy-cow_rough2",
+                "source": "FILE",
+                "file_format": "OPEN_EXR",
+                "width": 128,
+                "height": 128,
+                "has_data": true,
+                "packed": true,
+                "loaded": true,
+                "filepath": ""
+              }
+            ],
+            "base_color_texture_loaded_count": 1,
+            "normal_texture_loaded_count": 0,
+            "metallic_texture_loaded_count": 1,
+            "roughness_texture_loaded_count": 1,
             "base_color_factor": [
               0.800000011920929,
               0.800000011920929,
@@ -597,8 +777,8 @@
         "walk"
       ],
       "export_path": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
-      "export_sha256": "258c2741edf42b6c4bb1fe68797ce41df0b77968f31e13efca457700d476eedc",
-      "export_bytes": 219436
+      "export_sha256": "79a455bc32704e9df7b3d1bab8233b9230a22fb714e63c8603febe8f7dada0fb",
+      "export_bytes": 4345452
     }
   },
   "animation_actions": [
