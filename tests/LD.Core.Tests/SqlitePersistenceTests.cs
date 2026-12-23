@@ -842,6 +842,15 @@ namespace LivestockDynasty.Tests
                     "farm-test", AnimalSex.Unknown, new SimulationTime(2507),
                     damId: hen.Id, sireId: rooster.Id);
                 hatcheryEgg.Hatch(new SimulationTime(2507), hatchling.Id);
+                var invalidHatchling = new AnimalIdentity(AnimalId.NewId(), "chicken",
+                    "missing-hatchling-breed", "farm-test", AnimalSex.Unknown,
+                    new SimulationTime(2507), damId: hen.Id, sireId: rooster.Id);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    avianEggStore.HatchWithHatchlingAsync("farm-test", hatcheryEgg,
+                        invalidHatchling, new SimulationTime(2507)));
+                Assert.False(await animals.ExistsAsync(invalidHatchling.Id));
+                var eggAfterRolledBackHatch = await avianEggStore.ReadClutchAsync(hatcheryClutch.ClutchId);
+                Assert.Equal(AvianEggStatus.Incubating, eggAfterRolledBackHatch.Eggs.Single().Status);
                 await avianEggStore.HatchWithHatchlingAsync("farm-test", hatcheryEgg,
                     hatchling, new SimulationTime(2507));
                 var persistedHatchling = await animals.GetAsync(hatchling.Id);
