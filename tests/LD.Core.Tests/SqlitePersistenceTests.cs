@@ -687,8 +687,9 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
                         managerAssignmentId));
-                Assert.Empty(await trainingStoreWithWork.ReadByHorseAsync(horse1.Id)
-                    .ContinueWith(task => task.Result.Where(x => x.RecordId == staffLinkedTraining.RecordId).ToArray()));
+                var afterRejectedStaffAssignment = await trainingStoreWithWork.ReadByHorseAsync(horse1.Id);
+                Assert.DoesNotContain(afterRejectedStaffAssignment,
+                    item => item.RecordId == staffLinkedTraining.RecordId);
                 await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
                     horseTrainingAssignmentId);
                 var trainerWork = await trainingStoreWithWork.ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
