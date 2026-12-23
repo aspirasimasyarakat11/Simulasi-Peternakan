@@ -73,8 +73,10 @@ namespace LivestockDynasty.Tests
                 var horseTrainingCapacityMigration = new SqliteMigration("0024_horse_training_staff_capacity", horseTrainingCapacitySchema);
                 var horseRecoverySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0025_horse_training_recovery_observations.sql"));
                 var horseRecoveryMigration = new SqliteMigration("0025_horse_training_recovery_observations", horseRecoverySchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration };
-                Assert.Equal(25, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var avianEggSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0026_avian_egg_clutch_lifecycle.sql"));
+                var avianEggMigration = new SqliteMigration("0026_avian_egg_clutch_lifecycle", avianEggSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration };
+                Assert.Equal(26, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -92,7 +94,9 @@ namespace LivestockDynasty.Tests
                         INSERT INTO breeds (breed_id, species_code, display_name)
                         VALUES ('thoroughbred-test', 'horse', 'Thoroughbred Test');
                         INSERT INTO breeds (breed_id, species_code, display_name)
-                        VALUES ('quarter-horse-test', 'horse', 'Quarter Horse Test');";
+                        VALUES ('quarter-horse-test', 'horse', 'Quarter Horse Test');
+                        INSERT INTO breeds (breed_id, species_code, display_name)
+                        VALUES ('layer-test', 'chicken', 'Layer Test');";
                     await seed.ExecuteNonQueryAsync();
                 }
 
@@ -110,6 +114,16 @@ namespace LivestockDynasty.Tests
                 Assert.NotNull(loaded);
                 Assert.Equal(damId, loaded.DamId.Value);
                 Assert.Equal(2, (await animals.GetByFarmAsync("farm-test")).Count);
+                var hen = new AnimalIdentity(AnimalId.NewId(), "chicken", "layer-test",
+                    "farm-test", AnimalSex.Female, new SimulationTime(1000));
+                var rooster = new AnimalIdentity(AnimalId.NewId(), "chicken", "layer-test",
+                    "farm-test", AnimalSex.Male, new SimulationTime(1000));
+                var chick = new AnimalIdentity(AnimalId.NewId(), "chicken", "layer-test",
+                    "farm-test", AnimalSex.Female, new SimulationTime(1507),
+                    damId: hen.Id, sireId: rooster.Id);
+                await animals.AddAsync(hen);
+                await animals.AddAsync(rooster);
+                await animals.AddAsync(chick);
 
                 var eventStore = new SqliteEventStore(database);
                 var first = new DomainEventEnvelope(Guid.NewGuid(), "AnimalRegistered", 1, "Animal",
@@ -580,7 +594,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("farm-other", transfer.NewOwnerFarmId);
                 Assert.Equal("farm-other", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
                 Assert.Single(await ownershipStore.ReadHistoryAsync(calf.Id));
-                Assert.Equal(3, (await animals.GetByFarmAsync("farm-test")).Count);
+                Assert.Equal(6, (await animals.GetByFarmAsync("farm-test")).Count);
                 Assert.Contains((await animals.GetByFarmAsync("farm-other")), x => x.Id == calf.Id);
                 Assert.Equal("farm-test", (await animals.GetAsync(calf.Id)).FarmId);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -766,6 +780,86 @@ namespace LivestockDynasty.Tests
                     await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteRecovery.ExecuteNonQueryAsync());
                 }
 
+                var avianEggStore = new SqliteAvianEggStore(database);
+                var clutch = new AvianEggClutch(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1000));
+                var hatchedEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1001));
+                var infertileEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1002));
+                var nonViableEgg = new AvianEgg(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1003));
+                clutch.AddEgg(hatchedEgg);
+                clutch.AddEgg(infertileEgg);
+                clutch.AddEgg(nonViableEgg);
+                await avianEggStore.CreateClutchAsync("farm-test", clutch);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, hatchedEgg);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, infertileEgg);
+                await avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, nonViableEgg);
+
+                hatchedEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1002));
+                hatchedEgg.BeginIncubation(new SimulationTime(1003), 504);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1003));
+                hatchedEgg.RecordCandling(new SimulationTime(1100), true);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1100));
+                hatchedEgg.Hatch(new SimulationTime(1507), chick.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", hatchedEgg, new SimulationTime(1507));
+
+                infertileEgg.MarkInfertile("No viable sperm observed");
+                await avianEggStore.SaveEggStateAsync("farm-test", infertileEgg, new SimulationTime(1003));
+
+                nonViableEgg.MarkFertilized(rooster.Id);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1004));
+                nonViableEgg.BeginIncubation(new SimulationTime(1005), 504);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1005));
+                nonViableEgg.RecordCandling(new SimulationTime(1100), false);
+                await avianEggStore.SaveEggStateAsync("farm-test", nonViableEgg, new SimulationTime(1100));
+
+                var persistedClutch = await avianEggStore.ReadClutchAsync(clutch.ClutchId);
+                Assert.NotNull(persistedClutch);
+                Assert.Equal(3, persistedClutch.Eggs.Count);
+                Assert.Equal(AvianEggStatus.Hatched, persistedClutch.Eggs[0].Status);
+                Assert.Equal(chick.Id, persistedClutch.Eggs[0].HatchlingId.Value);
+                Assert.Equal(AvianEggStatus.Infertile, persistedClutch.Eggs[1].Status);
+                Assert.Equal(AvianEggStatus.Failed, persistedClutch.Eggs[2].Status);
+                var eggEvents = await avianEggStore.ReadEggEventsAsync(hatchedEgg.EggId);
+                Assert.Equal(new[] { "laid", "fertilized", "incubation_started", "candled", "hatched" },
+                    eggEvents.Select(item => item.EventCode).ToArray());
+                Assert.Equal(5, eggEvents.Count);
+
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    avianEggStore.CreateClutchAsync("farm-other",
+                        new AvianEggClutch(Guid.NewGuid(), hen.Id, "chicken", new SimulationTime(1000))));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    avianEggStore.CreateClutchAsync("farm-test",
+                        new AvianEggClutch(Guid.NewGuid(), hen.Id, "duck", new SimulationTime(1000))));
+                var wrongDamEgg = new AvianEgg(Guid.NewGuid(), rooster.Id, "chicken", new SimulationTime(1004));
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    avianEggStore.AppendEggAsync("farm-test", clutch.ClutchId, wrongDamEgg));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    avianEggStore.SaveEggStateAsync("farm-other", hatchedEgg, new SimulationTime(1507)));
+                await using (var eggEventConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await eggEventConnection.OpenAsync();
+                    await using var updateEggEvent = eggEventConnection.CreateCommand();
+                    updateEggEvent.CommandText = "UPDATE avian_egg_events SET event_code='changed' WHERE egg_id=$egg";
+                    updateEggEvent.Parameters.AddWithValue("$egg", hatchedEgg.EggId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => updateEggEvent.ExecuteNonQueryAsync());
+                    await using var deleteEggEvent = eggEventConnection.CreateCommand();
+                    deleteEggEvent.CommandText = "DELETE FROM avian_egg_events WHERE egg_id=$egg";
+                    deleteEggEvent.Parameters.AddWithValue("$egg", hatchedEgg.EggId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteEggEvent.ExecuteNonQueryAsync());
+                    await using var deleteEgg = eggEventConnection.CreateCommand();
+                    deleteEgg.CommandText = "DELETE FROM avian_eggs WHERE egg_id=$egg";
+                    deleteEgg.Parameters.AddWithValue("$egg", hatchedEgg.EggId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteEgg.ExecuteNonQueryAsync());
+                    await using var updateClutch = eggEventConnection.CreateCommand();
+                    updateClutch.CommandText = "UPDATE avian_egg_clutches SET started_hour=11 WHERE clutch_id=$clutch";
+                    updateClutch.Parameters.AddWithValue("$clutch", clutch.ClutchId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => updateClutch.ExecuteNonQueryAsync());
+                    await using var deleteClutch = eggEventConnection.CreateCommand();
+                    deleteClutch.CommandText = "DELETE FROM avian_egg_clutches WHERE clutch_id=$clutch";
+                    deleteClutch.Parameters.AddWithValue("$clutch", clutch.ClutchId.ToString("D"));
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => deleteClutch.ExecuteNonQueryAsync());
+                }
+
                 await assignmentStore.EndAsync(horseTrainingAssignmentId, 1705);
                 await using (var staffWorkConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
                 {
@@ -847,6 +941,13 @@ namespace LivestockDynasty.Tests
                     .ReadPayrollHistoryAsync(caretakerId)).Count);
                 Assert.Equal(2, (await new SqliteFarmStaffStore(restoredDatabase)
                     .GetByFarmAsync("farm-other")).Count);
+                var restoredAvianClutch = await new SqliteAvianEggStore(restoredDatabase)
+                    .ReadClutchAsync(clutch.ClutchId);
+                Assert.NotNull(restoredAvianClutch);
+                Assert.Equal(3, restoredAvianClutch.Eggs.Count);
+                Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
+                Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
+                    .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
                 Assert.Empty(await new SqliteFarmStaffAssignmentStore(restoredDatabase)
                     .ReadActiveByFarmAsync("farm-test"));
                 var restoredHorseTrainingWork = await new SqliteHorseTrainingStore(restoredDatabase)
@@ -905,7 +1006,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(25, slotInfo.SchemaMigrationCount);
+                Assert.Equal(26, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");
