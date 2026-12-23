@@ -43,6 +43,8 @@ namespace LivestockDynasty.UnityPrototype
         private bool _visible;
         private bool _ready;
         private bool _busy;
+        private bool _refreshing;
+        private string _loadedEggId;
         private SimulationTime _currentTime = new SimulationTime(0);
         private long _worldSeed = 41027;
         private string _status = "Select a female chicken or domestic duck to record mating and manage eggs.";
@@ -82,7 +84,8 @@ namespace LivestockDynasty.UnityPrototype
 
         public async Task RefreshAsync()
         {
-            if (_animals == null) return;
+            if (_animals == null || _refreshing) return;
+            _refreshing = true;
             _ready = false;
             try
             {
@@ -106,6 +109,12 @@ namespace LivestockDynasty.UnityPrototype
                         .ToList();
 
                 _selectedEgg = _farmEggs.FirstOrDefault(x => x.EggId.ToString("D") == _selectedEggId);
+                if (!string.Equals(_loadedEggId, _selectedEggId, StringComparison.Ordinal))
+                {
+                    _damGenotypeInput = "";
+                    _sireGenotypeInput = "";
+                    _loadedEggId = _selectedEggId;
+                }
                 if (_selectedEgg == null && _farmEggs.Count > 0)
                 {
                     _selectedEgg = _farmEggs[0];
@@ -130,6 +139,7 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _ready = true;
+                _refreshing = false;
             }
         }
 
@@ -441,6 +451,7 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _selectedEggId = egg.EggId.ToString("D");
                     _selectedEgg = egg;
+                    _ = RefreshAsync();
                 }
             }
 
