@@ -12,7 +12,7 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 6. Use the menu item Livestock Dynasty → Create Prototype Scene.
 7. Open Assets/Scenes/FarmPrototype.unity and press Play.
 8. Use WASD to move and hold the right mouse button to look around.
-9. To prepare the cattle art slice, install Blender 4.x and run `blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .` from the repository root. The script downloads the pinned CC0 source and exports three FBX LODs.
+9. To prepare the cattle art slice, install Blender 5.2 LTS or newer and run `blender --background --python tools/blender/import_cc0_cattle_vertical_slice.py -- --output-root .` from the repository root. The script downloads the pinned CC0 source and exports three FBX LODs.
 10. After Unity imports the FBX files, run Livestock Dynasty → Build Cattle Vertical Slice Prefab to assemble the skinned LODGroup prefab.
 
 ## What the prototype demonstrates
