@@ -168,7 +168,9 @@ BEGIN
     SELECT CASE WHEN NEW.status_code = 5 AND (
         length(trim(COALESCE(NEW.outcome_reason, ''))) = 0
         OR NEW.incubation_started_hour IS NULL
-    ) THEN RAISE(ABORT, 'failed incubating egg requires a reason') END;
+        OR (NEW.last_embryo_viability = 0 AND
+            (NEW.last_candled_hour IS NULL OR NEW.last_event_hour != NEW.last_candled_hour))
+    ) THEN RAISE(ABORT, 'failed incubating egg requires a reason and consistent candling time') END;
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_avian_egg_event_after_insert
