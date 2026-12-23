@@ -33,6 +33,16 @@ BEGIN
           AND t.ended_hour = NEW.simulation_hour
     ) THEN RAISE(ABORT, 'horse training work must match an active horse-training assignment and its trainer') END;
 
+    SELECT CASE WHEN EXISTS (
+        SELECT 1
+        FROM farm_staff_horse_training_work w
+        JOIN horse_training_sessions existing ON existing.record_id = w.training_record_id
+        JOIN horse_training_sessions incoming ON incoming.record_id = NEW.training_record_id
+        WHERE w.assignment_id = NEW.assignment_id
+          AND existing.started_hour < incoming.ended_hour
+          AND existing.ended_hour > incoming.started_hour
+    ) THEN RAISE(ABORT, 'trainer cannot have overlapping horse-training sessions') END;
+
     SELECT CASE WHEN (
         COALESCE((SELECT SUM(hours_used) FROM farm_staff_horse_training_work
                   WHERE assignment_id = NEW.assignment_id AND simulation_hour <= NEW.simulation_hour), 0) + NEW.hours_used
