@@ -229,7 +229,7 @@ assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
 assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
 assert "AnimalSex.Female" in database_bootstrap
 assert "DefaultLivestockBreedCatalog.Create()" in database_bootstrap
-assert "SqliteBreedCatalogStore(Database).EnsureDefaultsAsync" in database_bootstrap
+assert "new SqliteBreedCatalogStore(Database).EnsureDefaultsAsync" in database_bootstrap
 animal_registration_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalRegistrationWorkbench.cs").read_text(encoding="utf-8")
 assert "DefaultLivestockBreedCatalog.Create()" in animal_registration_workbench
 assert "new AnimalIdentity" in animal_registration_workbench
