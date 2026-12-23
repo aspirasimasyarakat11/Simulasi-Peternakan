@@ -4,7 +4,7 @@ Last reviewed: 2026-12-23
 
 ## Scope
 
-Migration 0026 persists individual chicken and domestic-duck eggs, their clutch grouping, current lifecycle state, and immutable lifecycle events. It is a persistence layer for the existing domain lifecycle; it does not calculate laying frequency, fertility probability, incubation duration, or hatch probability.
+Migration 0026 persists individual chicken and domestic-duck eggs, their clutch grouping, current lifecycle state, and immutable lifecycle events. Migration 0028 adds farm-scoped immutable mating exposure history used by the player-facing fertility assessment. The domain layer supplies fertility probability and incubation duration as explicit profile inputs.
 
 ## Recorded lifecycle
 
@@ -31,11 +31,11 @@ The SQLite store writes the current egg state. Database triggers append a corres
 
 ## Current limitations
 
-- Laying schedules and due-attempt catch-up are not yet persisted.
-- The Unity prototype does not yet expose an avian egg/clutch workbench.
+- Per-bird laying schedules and due-attempt catch-up are persisted by migration 0027.
+- The Unity prototype now exposes mating exposure recording, fertility assessment, individual incubation start, and candling through the Avian Hatchery Workbench. It does not yet register hatched chicks/ducklings from this screen.
 - The persistence layer does not infer fertility, embryo viability, or hatch outcomes. Those are explicit player/system observations supplied to the domain lifecycle.
-- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema.
+- Species-specific incubation durations remain owned by the biological profile/service layer, not this schema. Hatchling creation requires recorded genotypes for both parents and a future atomic persistence operation for the new animal, inherited genotype, and egg hatch event.
 
 ## Verification
 
-The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable clutch/egg/event history, and backup/restore.
+The persistence tests cover a complete fertilized → incubating → candled → hatched path, an infertile path, a non-viable embryo failure path, wrong-farm/species/parentage rejection, immutable mating/clutch/egg/event history, farm-wide egg listing, validated domain restoration, and backup/restore.
