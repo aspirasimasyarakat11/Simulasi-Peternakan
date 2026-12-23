@@ -106,7 +106,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("farm-seller", await new SqliteAnimalOwnershipStore(database).GetCurrentOwnerAsync(animalId));
                 Assert.Equal(5000m, await finance.GetBalanceAsync("farm-buyer"));
                 Assert.Equal(1100m, await finance.GetBalanceAsync("farm-seller"));
-                Assert.Single(await new SqliteAnimalOwnershipStore(database).ReadHistoryAsync(animalId));
+                Assert.Empty(await new SqliteAnimalOwnershipStore(database).ReadHistoryAsync(animalId));
                 Assert.Single(await finance.ReadAsync("farm-buyer"));
                 Assert.Equal(2, (await finance.ReadAsync("farm-seller")).Count);
             }
