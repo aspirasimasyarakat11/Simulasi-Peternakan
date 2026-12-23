@@ -19,7 +19,6 @@ namespace LivestockDynasty.UnityPrototype
         private readonly AvianLayingService _layingService = new AvianLayingService();
         private SqliteAnimalRepository _animals;
         private SqliteAnimalHealthStore _health;
-        private SqliteAvianEggStore _eggs;
         private SqliteAvianLayingScheduleStore _schedules;
         private SqliteProductionInventoryStore _inventory;
         private SqliteFarmFinanceStore _finance;
@@ -60,7 +59,6 @@ namespace LivestockDynasty.UnityPrototype
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _animals = new SqliteAnimalRepository(database);
             _health = new SqliteAnimalHealthStore(database);
-            _eggs = new SqliteAvianEggStore(database);
             _schedules = new SqliteAvianLayingScheduleStore(database);
             _inventory = new SqliteProductionInventoryStore(database);
             _finance = new SqliteFarmFinanceStore(database);
@@ -277,16 +275,18 @@ namespace LivestockDynasty.UnityPrototype
                 var result = _layingService.ProcessDue(_animal, AnimalLifecycleStatus.Alive,
                     _latestCondition, profile, _schedule.Schedule, clutch, _currentTime);
 
-                Guid clutchId = Guid.Empty;
                 if (result.EggsLaid.Count > 0)
                 {
-                    clutchId = clutch.ClutchId;
-                    await _eggs.CreateClutchAsync(_farmId, clutch);
+                    await _schedules.PersistAttemptsWithClutchAsync(_farmId, clutch,
+                        _schedule.Schedule, result.Attempts, result.EggsLaid,
+                        result.ProductionRecords);
                 }
-
-                await _schedules.PersistAttemptsAsync(_farmId, clutchId,
-                    _schedule.Schedule, result.Attempts, result.EggsLaid,
-                    result.ProductionRecords);
+                else
+                {
+                    await _schedules.PersistAttemptsAsync(_farmId, Guid.Empty,
+                        _schedule.Schedule, result.Attempts, result.EggsLaid,
+                        result.ProductionRecords);
+                }
 
                 _status = result.Attempts.Count == 0
                     ? "No due attempt was processed. The saved condition must be at or before the scheduled hour and no older than the profile freshness window."
