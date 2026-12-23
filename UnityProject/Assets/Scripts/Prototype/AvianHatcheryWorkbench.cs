@@ -514,9 +514,10 @@ namespace LivestockDynasty.UnityPrototype
                         if (GUILayout.Button("Save sire marker genotype")) SaveParentGenotype(false);
                         GUI.enabled = true;
                     }
-                    if (_damGenotype != null && _sireGenotype != null &&
-                        !_damGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal)
-                            .SequenceEqual(_sireGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal))
+                    bool genotypeSchemasMatch = _damGenotype != null && _sireGenotype != null &&
+                        _damGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal)
+                            .SequenceEqual(_sireGenotype.Loci.Keys.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
+                    if (_damGenotype != null && _sireGenotype != null && !genotypeSchemasMatch)
                         GUILayout.Label("Marker schemas differ. Both parents must use the same locus IDs.");
                 }
                 if (selectedEgg.Status == AvianEggStatus.Incubating)
@@ -527,8 +528,15 @@ namespace LivestockDynasty.UnityPrototype
                     GUI.enabled = !_busy && _currentTime >= selectedEgg.IncubationStartedAt.Value &&
                         _currentTime <= selectedEgg.DueAt.Value;
                     if (GUILayout.Button("Record candling observation")) RecordCandling();
+                    var damForEgg = _farmAnimals.FirstOrDefault(x => x.Id == selectedEgg.DamId);
+                    var sireForEgg = selectedEgg.SireId.HasValue
+                        ? _farmAnimals.FirstOrDefault(x => x.Id == selectedEgg.SireId.Value) : null;
+                    bool sameRegisteredBreed = damForEgg != null && sireForEgg != null &&
+                        string.Equals(damForEgg.BreedId, sireForEgg.BreedId, StringComparison.Ordinal);
+                    if (!sameRegisteredBreed)
+                        GUILayout.Label("Cross-breed hatchling registration is not enabled yet; parents must share a registered breed.");
                     GUI.enabled = !_busy && _currentTime >= selectedEgg.DueAt.Value &&
-                        _damGenotype != null && _sireGenotype != null;
+                        genotypeSchemasMatch && sameRegisteredBreed;
                     if (GUILayout.Button("Hatch & register offspring with inherited genotype")) HatchAndRegister();
                     GUI.enabled = true;
                 }
