@@ -26,7 +26,7 @@ namespace LivestockDynasty.Tests
                 var profile = CattleProfile();
                 var cycle = CreateCycle(dam, sire, profile, 100);
                 var cycles = new SqliteReproductiveCycleStore(database);
-                await cycles.AppendAsync(farm, cycle, profile);
+                await cycles.AppendAsync(farm, cycle, profile, CattlePolicy(profile));
 
                 var deliveredAt = cycle.DueAt;
                 var birth = await new SqliteMammalianBirthStore(database).DeliverAsync(
@@ -82,7 +82,7 @@ namespace LivestockDynasty.Tests
                 var profile = CattleProfile();
                 var cycle = CreateCycle(dam, sire, profile, 0);
                 var cycles = new SqliteReproductiveCycleStore(database);
-                await cycles.AppendAsync(farm, cycle, profile);
+                await cycles.AppendAsync(farm, cycle, profile, CattlePolicy(profile));
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     new SqliteMammalianBirthStore(database).DeliverAsync(farm, cycle.CycleId,
@@ -113,7 +113,7 @@ namespace LivestockDynasty.Tests
                 var profile = CattleProfile();
                 var cycle = CreateCycle(dam, sire, profile, 0);
                 var cycles = new SqliteReproductiveCycleStore(database);
-                await cycles.AppendAsync(farm, cycle, profile);
+                await cycles.AppendAsync(farm, cycle, profile, CattlePolicy(profile));
 
                 await using (var connection = new SqliteConnection($"Data Source={path}"))
                 {
@@ -151,6 +151,10 @@ namespace LivestockDynasty.Tests
         private static ReproductionProfile CattleProfile() =>
             new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
                 0, 0, 283 * 24, 45 * 24, 1, 2);
+
+        private static BreedingPolicy CattlePolicy(ReproductionProfile profile) =>
+            new BreedingPolicy("cattle", profile.MinimumFemaleAgeHours,
+                profile.MinimumMaleAgeHours, 10000, 10000, 0, 1);
 
         private static ReproductiveCycle CreateCycle(AnimalIdentity dam, AnimalIdentity sire,
             ReproductionProfile profile, long startHour) =>

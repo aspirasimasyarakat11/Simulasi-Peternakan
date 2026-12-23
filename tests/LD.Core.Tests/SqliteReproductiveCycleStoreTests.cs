@@ -24,20 +24,27 @@ namespace LivestockDynasty.Tests
                 await new SqliteBreedCatalogStore(database).EnsureDefaultsAsync(DefaultLivestockBreedCatalog.Create());
                 var (dam, sire) = await AddCattleParentsAsync(database, farm);
 
-                var started = new SimulationTime(100);
+                var started = new SimulationTime(5000);
                 const long gestationHours = 283 * 24;
                 const long recoveryHours = 45 * 24;
                 var profile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
                     3000, 2400, gestationHours, recoveryHours, 1, 1);
+                var policy = CreatePolicy(profile, 9000, 8500, 70, 0.125);
                 var cycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, gestationHours, 1, 1, sire.Id);
                 var store = new SqliteReproductiveCycleStore(database);
 
-                await store.AppendAsync(farm, cycle, profile);
+                await store.AppendAsync(farm, cycle, profile, policy);
                 var active = Assert.Single(await store.ReadActiveByDamAsync(farm, dam.Id));
                 Assert.Equal(ReproductiveCycleStatus.InProgress, active.Status);
                 Assert.Equal(started.TotalHours + gestationHours, active.DueAt.TotalHours);
                 Assert.Null(active.NextEligibleAt);
+                Assert.NotNull(active.PolicySnapshot);
+                Assert.Equal(policy.MinimumFemaleAgeHours, active.PolicySnapshot.MinimumFemaleAgeHours);
+                Assert.Equal(policy.MaximumFemaleAgeHours, active.PolicySnapshot.MaximumFemaleAgeHours);
+                Assert.Equal(policy.MinimumHealthScore, active.PolicySnapshot.MinimumHealthScore);
+                Assert.Equal(policy.MaximumRelationshipCoefficient,
+                    active.PolicySnapshot.MaximumRelationshipCoefficient);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() => store.CompleteAsync(
                     farm, cycle.CycleId, new SimulationTime(started.TotalHours + gestationHours - 1),
@@ -75,12 +82,13 @@ namespace LivestockDynasty.Tests
 
                 var profile = new ReproductionProfile("goat", ReproductiveCycleType.Gestation,
                     2500, 2000, 150 * 24, 60 * 24, 1, 3);
+                var policy = CreatePolicy(profile, 7000, 6500, 60, 0.1);
                 var cycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "goat",
-                    ReproductiveCycleType.Gestation, new SimulationTime(50), 150 * 24, 1, 3, sire.Id);
+                    ReproductiveCycleType.Gestation, new SimulationTime(3000), 150 * 24, 1, 3, sire.Id);
                 var store = new SqliteReproductiveCycleStore(database);
-                await store.AppendAsync(farm, cycle, profile);
+                await store.AppendAsync(farm, cycle, profile, policy);
 
-                var abortedAt = new SimulationTime(50 + 40 * 24);
+                var abortedAt = new SimulationTime(3000 + 40 * 24);
                 await store.AbortAsync(farm, cycle.CycleId, abortedAt, "Veterinary intervention");
                 var persisted = Assert.Single(await store.ReadByFarmAsync(farm));
 
@@ -114,41 +122,43 @@ namespace LivestockDynasty.Tests
                     AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
                 await new SqliteAnimalRepository(database).AddAsync(unknownDam);
                 var store = new SqliteReproductiveCycleStore(database);
-                var started = new SimulationTime(0);
+                var started = new SimulationTime(5000);
                 var cattleProfile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
                     3000, 2400, 283 * 24, 45 * 24, 1, 1);
+                var cattlePolicy = CreatePolicy(cattleProfile, 10000, 9000, 65, 0.125);
                 var first = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
-                await store.AppendAsync(farm, first, cattleProfile);
+                await store.AppendAsync(farm, first, cattleProfile, cattlePolicy);
 
                 var duplicate = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
                 await Assert.ThrowsAsync<SqliteException>(() =>
-                    store.AppendAsync(farm, duplicate, cattleProfile));
+                    store.AppendAsync(farm, duplicate, cattleProfile, cattlePolicy));
 
                 var mismatchedProfile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
                     3000, 2400, 284 * 24, 45 * 24, 1, 1);
                 var mismatchedCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    store.AppendAsync(farm, mismatchedCycle, mismatchedProfile));
+                    store.AppendAsync(farm, mismatchedCycle, mismatchedProfile, cattlePolicy));
 
                 var birdProfile = new ReproductionProfile("chicken", ReproductiveCycleType.Gestation,
                     0, 0, 21 * 24, 0, 1, 1);
                 var birdCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "chicken",
                     ReproductiveCycleType.Gestation, started, 21 * 24, 1, 1, sire.Id);
+                var birdPolicy = CreatePolicy(birdProfile, 10000, 10000, 0, 1);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    store.AppendAsync(farm, birdCycle, birdProfile));
+                    store.AppendAsync(farm, birdCycle, birdProfile, birdPolicy));
 
                 var unknownBirthCycle = new ReproductiveCycle(Guid.NewGuid(), unknownDam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
                 await Assert.ThrowsAsync<SqliteException>(() =>
-                    store.AppendAsync(farm, unknownBirthCycle, cattleProfile));
+                    store.AppendAsync(farm, unknownBirthCycle, cattleProfile, cattlePolicy));
 
                 var wrongFarmCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
                     ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
                 await Assert.ThrowsAsync<SqliteException>(() =>
-                    store.AppendAsync("other-farm", wrongFarmCycle, cattleProfile));
+                    store.AppendAsync("other-farm", wrongFarmCycle, cattleProfile, cattlePolicy));
 
                 Assert.Single(await store.ReadActiveByDamAsync(farm, dam.Id));
             }
@@ -157,6 +167,13 @@ namespace LivestockDynasty.Tests
                 if (File.Exists(path)) File.Delete(path);
             }
         }
+
+        private static BreedingPolicy CreatePolicy(ReproductionProfile profile,
+            long maximumFemaleAgeHours, long maximumMaleAgeHours, double minimumHealthScore,
+            double maximumRelationshipCoefficient) =>
+            new BreedingPolicy(profile.SpeciesCode, profile.MinimumFemaleAgeHours,
+                profile.MinimumMaleAgeHours, maximumFemaleAgeHours, maximumMaleAgeHours,
+                minimumHealthScore, maximumRelationshipCoefficient);
 
         private static async Task<SqliteDatabase> CreateDatabaseAsync(string path)
         {

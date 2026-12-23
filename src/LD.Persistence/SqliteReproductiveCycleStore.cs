@@ -21,11 +21,12 @@ namespace LivestockDynasty.Persistence
         }
 
         public async Task AppendAsync(string farmId, ReproductiveCycle cycle, ReproductionProfile profile,
-            CancellationToken cancellationToken = default)
+            BreedingPolicy policy, CancellationToken cancellationToken = default)
         {
             ValidateFarmId(farmId);
             if (cycle == null) throw new ArgumentNullException(nameof(cycle));
             if (profile == null) throw new ArgumentNullException(nameof(profile));
+            if (policy == null) throw new ArgumentNullException(nameof(policy));
             if (cycle.CycleType != ReproductiveCycleType.Gestation)
                 throw new InvalidOperationException("Only mammalian gestation cycles can be stored here.");
             if (cycle.SpeciesCode == "chicken" || cycle.SpeciesCode == "duck")
@@ -40,6 +41,10 @@ namespace LivestockDynasty.Persistence
                 profile.ExpectedOffspringMinimum != cycle.ExpectedOffspringMinimum ||
                 profile.ExpectedOffspringMaximum != cycle.ExpectedOffspringMaximum)
                 throw new InvalidOperationException("Gestation cycle schedule and offspring range must match the supplied species reproduction profile.");
+            if (!string.Equals(policy.SpeciesCode, cycle.SpeciesCode, StringComparison.Ordinal) ||
+                policy.MinimumFemaleAgeHours != profile.MinimumFemaleAgeHours ||
+                policy.MinimumMaleAgeHours != profile.MinimumMaleAgeHours)
+                throw new InvalidOperationException("Breeding policy must match the cycle species and profile minimum ages.");
             long recoveryHours = profile.RecoveryHours;
 
             await using var connection = await _database.OpenConnectionAsync(cancellationToken)
@@ -48,9 +53,14 @@ namespace LivestockDynasty.Persistence
             command.CommandText = @"INSERT INTO mammalian_reproductive_cycles
                 (cycle_id, farm_id, dam_id, sire_id, species_code, cycle_type, started_hour,
                  due_hour, expected_offspring_min, expected_offspring_max, recovery_hours,
-                 status, outcome_reason, ended_hour, next_eligible_hour, created_at_utc)
+                 status, outcome_reason, ended_hour, next_eligible_hour, created_at_utc,
+                 minimum_female_age_hours, minimum_male_age_hours, maximum_female_age_hours,
+                 maximum_male_age_hours, minimum_health_score, maximum_relationship_coefficient,
+                 policy_snapshot_status)
                 VALUES ($id, $farm, $dam, $sire, $species, $type, $started,
-                 $due, $minimum, $maximum, $recovery, 1, NULL, NULL, NULL, $created)";
+                 $due, $minimum, $maximum, $recovery, 1, NULL, NULL, NULL, $created,
+                 $minFemaleAge, $minMaleAge, $maxFemaleAge, $maxMaleAge, $minHealth,
+                 $maxRelationship, 'captured')";
             command.Parameters.AddWithValue("$id", cycle.CycleId.ToString("D"));
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             command.Parameters.AddWithValue("$dam", cycle.DamId.ToString());
@@ -63,6 +73,12 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$maximum", cycle.ExpectedOffspringMaximum);
             command.Parameters.AddWithValue("$recovery", recoveryHours);
             command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+            command.Parameters.AddWithValue("$minFemaleAge", policy.MinimumFemaleAgeHours);
+            command.Parameters.AddWithValue("$minMaleAge", policy.MinimumMaleAgeHours);
+            command.Parameters.AddWithValue("$maxFemaleAge", policy.MaximumFemaleAgeHours);
+            command.Parameters.AddWithValue("$maxMaleAge", policy.MaximumMaleAgeHours);
+            command.Parameters.AddWithValue("$minHealth", policy.MinimumHealthScore);
+            command.Parameters.AddWithValue("$maxRelationship", policy.MaximumRelationshipCoefficient);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -187,7 +203,10 @@ namespace LivestockDynasty.Persistence
         private static readonly string SelectSql = @"SELECT cycle_id, farm_id, dam_id, sire_id,
             species_code, cycle_type, started_hour, due_hour, expected_offspring_min,
             expected_offspring_max, recovery_hours, status, outcome_reason, ended_hour,
-            next_eligible_hour FROM mammalian_reproductive_cycles";
+            next_eligible_hour, minimum_female_age_hours, minimum_male_age_hours,
+            maximum_female_age_hours, maximum_male_age_hours, minimum_health_score,
+            maximum_relationship_coefficient, policy_snapshot_status
+            FROM mammalian_reproductive_cycles";
 
         private static async Task<PersistedMammalianReproductiveCycle> ReadByIdAsync(
             SqliteConnection connection, SqliteTransaction transaction, string farmId,
@@ -215,7 +234,11 @@ namespace LivestockDynasty.Persistence
                 reader.GetInt64(10), (ReproductiveCycleStatus)reader.GetInt32(11),
                 reader.IsDBNull(12) ? null : reader.GetString(12),
                 reader.IsDBNull(13) ? (SimulationTime?)null : new SimulationTime(reader.GetInt64(13)),
-                reader.IsDBNull(14) ? (SimulationTime?)null : new SimulationTime(reader.GetInt64(14)));
+                reader.IsDBNull(14) ? (SimulationTime?)null : new SimulationTime(reader.GetInt64(14)),
+                string.Equals(reader.GetString(21), "captured", StringComparison.Ordinal)
+                    ? new MammalianBreedingPolicySnapshot(reader.GetInt64(15), reader.GetInt64(16),
+                        reader.GetInt64(17), reader.GetInt64(18), reader.GetDouble(19), reader.GetDouble(20))
+                    : null);
         }
 
         private static ReproductiveCycle RestoreInProgress(PersistedMammalianReproductiveCycle record)

@@ -43,8 +43,9 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) >= 29
+assert len(source_migrations) >= 30
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
+assert "0030_mammalian_breeding_policy_snapshots.sql" in [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
 
@@ -108,7 +109,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length < 29" in database_bootstrap
+assert "migrationFiles.Length < 30" in database_bootstrap
 avian_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs").read_text(encoding="utf-8")
 assert "SqliteAvianLayingScheduleStore" in avian_workbench
 assert "PersistAttemptsWithClutchAsync" in avian_workbench
@@ -248,6 +249,14 @@ assert "no hidden biological defaults" in mammalian_breeding_workbench
 assert "AddComponent<MammalianBreedingWorkbench>()" in bootstrap
 assert "Open mammalian breeding" in bootstrap
 assert "MammalianBreedingWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+assert "PolicySnapshot" in mammalian_breeding_workbench
+assert "AppendAsync(_farmId, cycle, _preparedProfile, _preparedPolicy)" in mammalian_breeding_workbench
+policy_migration = (ROOT / "database" / "migrations" / "0030_mammalian_breeding_policy_snapshots.sql").read_text(encoding="utf-8")
+assert "policy_snapshot_status" in policy_migration
+assert "trg_mammalian_policy_snapshot_immutable" in policy_migration
+assert "PolicySnapshot" in (ROOT / "src" / "LD.Persistence" / "PersistedMammalianReproductiveCycle.cs").read_text(encoding="utf-8")
+assert "0030_mammalian_breeding_policy_snapshots.sql" in (ROOT / "tests" / "LD.Core.Tests" / "LD.Core.Tests.csproj").read_text(encoding="utf-8")
+assert "0030_mammalian_breeding_policy_snapshots.sql" in (ROOT / "tests" / "validate_sqlite_schema.py").read_text(encoding="utf-8")
 animal_genetics_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalGeneticsWorkbench.cs").read_text(encoding="utf-8")
 assert "_selection.SelectedAnimal" in animal_genetics_workbench
 assert "new LocusGenotype" in animal_genetics_workbench
