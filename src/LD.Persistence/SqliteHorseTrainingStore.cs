@@ -185,11 +185,15 @@ namespace LivestockDynasty.Persistence
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false) || reader.GetInt32(1) != 1)
                     throw new InvalidOperationException("The assigned trainer must be active at the training session time.");
                 skillLevel = Convert.ToDouble(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                if (double.IsNaN(skillLevel) || double.IsInfinity(skillLevel) || skillLevel < 0 || skillLevel > 100)
+                    throw new InvalidOperationException("Historical trainer skill is outside the supported range.");
             }
 
             var efficiencyMultiplier = StaffWorkEstimate.EfficiencyFromSkill(skillLevel);
             var sessionHours = record.DurationMinutes / 60d;
             var workUnits = sessionHours * staffBaseWorkUnitsPerHour * efficiencyMultiplier;
+            if (double.IsNaN(workUnits) || double.IsInfinity(workUnits) || workUnits <= 0)
+                throw new InvalidOperationException("Calculated horse-training work units are invalid.");
 
             await using (var capacityCheck = connection.CreateCommand())
             {
