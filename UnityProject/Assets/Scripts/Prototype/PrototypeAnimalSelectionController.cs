@@ -11,6 +11,8 @@ namespace LivestockDynasty.UnityPrototype
         private PrototypeAnimalActor _selected;
         private string _message = "Click an animal to inspect it.";
 
+        public PrototypeAnimalActor SelectedAnimal => _selected;
+
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -48,7 +50,7 @@ namespace LivestockDynasty.UnityPrototype
             _message = "Selected " + actor.Species + ".";
         }
 
-        private void ClearSelection()
+        public void ClearSelection()
         {
             if (_selected != null)
                 _selected.SetSelected(false);
@@ -57,7 +59,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(16, 480, 370, 220), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, Screen.height - 240, 370, 220), GUI.skin.box);
             GUILayout.Label("ANIMAL INSPECTION");
             if (_selected == null)
             {
