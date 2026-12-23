@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #51244778015: 293 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed.
+- [x] Latest verified PR CI run #51255707606: 311 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed with migration 0020. Post-merge main CI #51255888974 was queued at last check.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -27,6 +27,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] One-active-task staff assignment, optional species/building targets, skill-efficiency projection, and immutable assignment history
 - [x] Unity-compatible .NET Standard 2.1 persistence target, explicitly built in CI
 - [x] Immutable per-animal offered-feed event and ingredient-level ration snapshots persisted in SQLite; history and ration details survive backup/restore
+- [x] Atomic staff-assisted individual feeding with active assignment/species validation, saved-skill elapsed capacity, and append-only work log in the same transaction as stock/cash/feed settlement
+- [x] Daily whole-animal feeding workload assessor: skill-scaled capacity, shift window bounded by assignment start/end, species-scope validation, whole-animal completion, and remaining herd/unused hours reporting. Operational work units are configurable and are not biological feed requirements.
 - [x] Unity runtime persists and restores world clock checkpoints, permanent AnimalIds, feed ingredient profiles/stock, and atomic individual feed settlement
 - [x] Unity prototype cash HUD reads the SQLite ledger; prototype barn placements/construction debits persist atomically; manual measured dairy output is linked to an individual female cow and traceable production lots with atomic stock/finance settlement
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
@@ -82,8 +84,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Farm staff roster, role/skill/wage contracts, accrued daily payroll, and atomic finance settlement
 - [x] One-active-task staff assignments with optional species/building targets and skill-efficiency projection
 - [x] Deterministic staff task-capacity estimator with skill-scaled throughput, capped completion, and remaining-hours reporting (generic estimate only; actual operations still need adapters)
-- [x] Initial staff-assisted feeding adapter: assignment/species validation, elapsed-capacity enforcement, and append-only work record committed atomically with feed settlement (test coverage pending)
-- [ ] Connect staff efficiency to cleaning, veterinary, production, and horse-training workloads; expand feeding into daily scheduled herd workloads
+- [x] Initial staff-assisted feeding adapter: assignment/species validation, elapsed-capacity enforcement, and append-only work record committed atomically with feed settlement and integration tests
+- [ ] Persist and execute daily scheduled herd feeding plans; connect staff efficiency to cleaning, veterinary, production, and horse-training workloads
 - [ ] Research, machinery, maintenance, logistics, and recurring operating costs
 - [ ] Money sinks and scalable late-game progression
 
@@ -112,6 +114,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Complete farm-state save/load and migration upgrades, performance profiling, accessibility, and packaging
 
 ## Current implementation limits
+- Daily feeding workload planning now calculates whole-animal throughput for a species-scoped staff assignment and shift, using configurable operational work units and saved skill. It is an estimate only: daily jobs are not yet scheduled/persisted, and actual animal-by-animal feed stock/cash settlement still occurs through the individual feeding adapter.
 - The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, and manual measured dairy output/lot sale settlement. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
