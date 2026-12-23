@@ -139,8 +139,12 @@ namespace LivestockDynasty.UnityPrototype
             }
             _offspringBreeds = _breedCatalog.GetBySpecies(cycle.SpeciesCode).ToArray();
             if (_breedIndex >= _offspringBreeds.Length) _breedIndex = -1;
-            _damGenotype = await _genetics.LoadGenotypeAsync(cycle.DamId);
-            _sireGenotype = await _genetics.LoadGenotypeAsync(cycle.SireId);
+            Guid loadingCycleId = cycle.CycleId;
+            var damGenotype = await _genetics.LoadGenotypeAsync(cycle.DamId);
+            var sireGenotype = await _genetics.LoadGenotypeAsync(cycle.SireId);
+            if (!_selectedCycleId.HasValue || _selectedCycleId.Value != loadingCycleId) return;
+            _damGenotype = damGenotype;
+            _sireGenotype = sireGenotype;
             int min = cycle.ExpectedOffspringMinimum;
             int max = cycle.ExpectedOffspringMaximum;
             if (_offspringCountIndex >= 0)
