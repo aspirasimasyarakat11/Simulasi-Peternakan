@@ -257,6 +257,7 @@ assert "policy_snapshot_status" in policy_migration
 assert "trg_mammalian_policy_snapshot_immutable" in policy_migration
 assert "PolicySnapshot" in (ROOT / "src" / "LD.Persistence" / "PersistedMammalianReproductiveCycle.cs").read_text(encoding="utf-8")
 assert "0030_mammalian_breeding_policy_snapshots.sql" in (ROOT / "tests" / "LD.Core.Tests" / "LD.Core.Tests.csproj").read_text(encoding="utf-8")
+assert "0031_cattle_neonatal_records.sql" in (ROOT / "tests" / "LD.Core.Tests" / "LD.Core.Tests.csproj").read_text(encoding="utf-8")
 assert "0030_mammalian_breeding_policy_snapshots.sql" in (ROOT / "tests" / "validate_sqlite_schema.py").read_text(encoding="utf-8")
 animal_genetics_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalGeneticsWorkbench.cs").read_text(encoding="utf-8")
 assert "_selection.SelectedAnimal" in animal_genetics_workbench
