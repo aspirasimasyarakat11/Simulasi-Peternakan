@@ -76,6 +76,8 @@ jobs:
           if not preview_path.is_file() or preview_path.stat().st_size < 10000:
               raise SystemExit("Generated cattle studio preview is missing or unexpectedly small.")
           preview = report.get("preview", {})
+          if preview.get("texture_representation") != "packed 8-bit PNG" or preview.get("texture_conversion_count", 0) <= 0:
+              raise SystemExit("Studio preview did not use the optimized packed PNG textures.")
           if preview.get("bytes") != preview_path.stat().st_size:
               raise SystemExit("Studio preview byte count does not match the manifest.")
           if preview.get("sha256") != hashlib.sha256(preview_path.read_bytes()).hexdigest():
