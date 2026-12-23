@@ -58,3 +58,6 @@ The PBR gate now verifies that connected base-colour and hero-LOD normal images 
 
 ### FBX texture payload optimization (2026-12-23)
 The pinned source decodes PBR maps into OpenEXR image buffers. To avoid embedding tens of megabytes of EXR data per LOD, the Blender ingestion creates packed PNG copies of the imported material images for FBX embedding. Source GLBs and their recorded SHA-256 hashes remain unchanged. The manifest records source/output format, dimensions, packed state, byte size, color space, and SHA-256 for each converted map. PNG uses lossless compression, while conversion to the standard 8-bit PNG representation may quantize higher-precision source buffers; the studio render and subsequent Unity material review remain required visual acceptance gates.
+
+
+The first verified compact export reduced the FBX payloads to **6.74 MB (LOD0), 1.56 MB (LOD1), and 0.38 MB (LOD2)**, from approximately 86.3 MB, 21.4 MB, and 4.3 MB respectively. The Blender workflow now enforces size ceilings of 10 MB, 3 MB, and 1 MB for the three LODs, in addition to checking that every embedded PBR image is an actual packed PNG. These are file-size acceptance gates, not visual-quality sign-off; Unity import and in-game material review remain pending.
