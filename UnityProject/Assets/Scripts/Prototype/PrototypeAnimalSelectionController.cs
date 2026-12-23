@@ -69,6 +69,22 @@ namespace LivestockDynasty.UnityPrototype
             return false;
         }
 
+        public void OnHorseTrainingSessionRecorded(string horseId)
+        {
+            if (string.IsNullOrWhiteSpace(horseId)) return;
+            var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
+            foreach (var actor in actors)
+            {
+                if (actor != null && string.Equals(actor.PersistentAnimalId, horseId,
+                    System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_selected == actor)
+                        _message = "Training session recorded for this horse. Session data is saved; no gait animation is inferred from the training log.";
+                    return;
+                }
+            }
+        }
+
         public void OnFeedingRecorded(string animalId)
         {
             if (string.IsNullOrWhiteSpace(animalId)) return;
