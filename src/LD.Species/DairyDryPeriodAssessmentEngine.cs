@@ -50,6 +50,7 @@ namespace LivestockDynasty.Species
                 !dairyProfile.TryGetParameter("dairy_dry_period_max_days", out var maximum))
                 throw new InvalidOperationException("A sourced dairy-cattle dry-period profile is required.");
             if (minimum.Value <= 0 || maximum.Value < minimum.Value ||
+                minimum.UnitCode != "day" || maximum.UnitCode != "day" ||
                 minimum.EvidenceGrade != BiologicalEvidenceGrade.GovernmentOrUniversity &&
                 minimum.EvidenceGrade != BiologicalEvidenceGrade.PeerReviewed ||
                 maximum.EvidenceGrade != BiologicalEvidenceGrade.GovernmentOrUniversity &&
