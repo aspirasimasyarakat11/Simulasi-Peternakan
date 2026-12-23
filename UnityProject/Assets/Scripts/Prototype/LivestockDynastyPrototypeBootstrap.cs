@@ -203,7 +203,12 @@ namespace LivestockDynasty.UnityPrototype
         private async void InitializePersistentDatabaseAsync()
         {
             await _databaseBootstrap.InitializeAsync();
-            if (!_databaseBootstrap.IsReady) return;
+            if (!_databaseBootstrap.IsReady)
+            {
+                if (_barns.Count == 0) CreateBarn(new Vector3(-12, 0, 8));
+                _lastAction = "SQLite unavailable; running the non-persistent prototype fallback.";
+                return;
+            }
 
             try
             {
