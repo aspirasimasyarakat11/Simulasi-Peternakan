@@ -189,5 +189,6 @@ assert "0023_horse_training_staff_skill_audit.sql" in [path.name for path in sou
 assert "0024_horse_training_staff_capacity.sql" in [path.name for path in source_migrations]
 assert "0025_horse_training_recovery_observations.sql" in [path.name for path in source_migrations]
 assert "0026_avian_egg_clutch_lifecycle.sql" in [path.name for path in source_migrations]
+assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, and player workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
