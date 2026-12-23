@@ -343,20 +343,31 @@ def optimize_textures_for_fbx(meshes, texture_dir):
                         for character in source.name
                     ).strip("_") or "texture"
                     output_path = texture_dir / (safe_name + "_" + str(len(conversions)) + ".png")
-                    converted = source.copy()
-                    converted.name = source.name + "_LD_PNG"
+                    converted = bpy.data.images.new(
+                        source.name + "_LD_PNG",
+                        width=int(source.size[0]),
+                        height=int(source.size[1]),
+                        alpha=(source.channels == 4),
+                        float_buffer=False,
+                    )
+                    converted.colorspace_settings.name = source.colorspace_settings.name
+                    converted.pixels.foreach_set(source.pixels[:])
                     converted.file_format = "PNG"
                     converted.filepath_raw = str(output_path)
                     converted.save()
                     if not output_path.is_file() or output_path.stat().st_size <= 0:
                         raise RuntimeError("PNG texture conversion did not produce a file: " + str(output_path))
+                    if converted.file_format != "PNG":
+                        raise RuntimeError("Blender did not configure the generated texture as PNG: " + source.name)
                     converted.pack()
+                    if not converted.packed_file:
+                        raise RuntimeError("PNG texture could not be packed for FBX embedding: " + source.name)
                     converted_by_source[key] = converted
                     conversions.append({
                         "source_name": source.name,
                         "source_format": source.file_format,
                         "output_name": output_path.name,
-                        "output_format": "PNG",
+                        "output_format": converted.file_format,
                         "width": int(converted.size[0]),
                         "height": int(converted.size[1]),
                         "bytes": output_path.stat().st_size,
