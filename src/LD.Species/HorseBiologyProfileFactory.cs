@@ -92,7 +92,7 @@ namespace LivestockDynasty.Species
                 "University of Georgia Extension",
                 BiologicalEvidenceGrade.GovernmentOrUniversity,
                 "Endurance and flat-racing horses",
-                "Lower end of the 4–5 range described as acceptable for endurance or flat racing; not a general target."));
+                "Score 4 is described as acceptable for endurance or flat racing; the upper bound 5 is the general optimum for most disciplines. This is a broad reference band, not a universal target."));
             profile.AddParameter(new SpeciesBiologyParameter(
                 "horse_bcs_endurance_racing_max_score", 5, "score",
                 "Feeding Strategies for Peak Performance in Horses",
@@ -100,7 +100,7 @@ namespace LivestockDynasty.Species
                 "University of Georgia Extension",
                 BiologicalEvidenceGrade.GovernmentOrUniversity,
                 "Endurance and flat-racing horses",
-                "Upper end of the 4–5 range described as acceptable for endurance or flat racing; not a general target."));
+                "Score 5 is the general optimum for most disciplines; this broad reference band is not a universal target."));
         }
     }
 }
