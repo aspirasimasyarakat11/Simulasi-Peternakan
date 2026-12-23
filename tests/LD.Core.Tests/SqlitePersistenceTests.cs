@@ -53,8 +53,10 @@ namespace LivestockDynasty.Tests
                 var feedingHistoryMigration = new SqliteMigration("0014_animal_feed_consumption_history", feedingHistorySchema);
                 var disappearanceHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0015_animal_feed_disappearance_history.sql"));
                 var disappearanceHistoryMigration = new SqliteMigration("0015_animal_feed_disappearance_history", disappearanceHistorySchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration };
-                Assert.Equal(15, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var treatmentHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0016_animal_treatment_cost_history.sql"));
+                var treatmentHistoryMigration = new SqliteMigration("0016_animal_treatment_cost_history", treatmentHistorySchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration };
+                Assert.Equal(16, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
