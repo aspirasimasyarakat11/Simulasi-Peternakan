@@ -208,10 +208,11 @@ namespace LivestockDynasty.UnityPrototype
                 var firstDue = new SimulationTime(Math.Max(maturityHour, _currentTime.TotalHours));
                 var schedule = new AvianLayingSchedule(_animal.Id, _animal.SpeciesCode, firstDue);
                 await _schedules.CreateAsync(_farmId, schedule);
-                _status = "Laying schedule created. First eligible age gate: day " +
+                string successMessage = "Laying schedule created. First eligible age gate: day " +
                     profile.MinimumLayingAgeDays + "; first scheduled attempt: hour " +
                     firstDue.TotalHours + ".";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -242,9 +243,10 @@ namespace LivestockDynasty.UnityPrototype
                 _latestCondition = new AnimalConditionSnapshot(_animal.Id, _currentTime,
                     weight, bcs, health, hydration, stress);
                 await _health.AppendConditionAsync(_farmId, _latestCondition);
-                _status = "Condition observation saved at hour " + _currentTime.TotalHours +
+                string successMessage = "Condition observation saved at hour " + _currentTime.TotalHours +
                     ". It can support due laying attempts at or after this observation while still fresh.";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -275,6 +277,12 @@ namespace LivestockDynasty.UnityPrototype
                 var result = _layingService.ProcessDue(_animal, AnimalLifecycleStatus.Alive,
                     _latestCondition, profile, _schedule.Schedule, clutch, _currentTime);
 
+                if (result.Attempts.Count == 0)
+                {
+                    _status = "No attempt was processed. Record a fresh condition observation at or before the scheduled due hour; missed opportunities are never backdated.";
+                    return;
+                }
+
                 if (result.EggsLaid.Count > 0)
                 {
                     await _schedules.PersistAttemptsWithClutchAsync(_farmId, clutch,
@@ -288,12 +296,11 @@ namespace LivestockDynasty.UnityPrototype
                         result.ProductionRecords);
                 }
 
-                _status = result.Attempts.Count == 0
-                    ? "No due attempt was processed. The saved condition must be at or before the scheduled hour and no older than the profile freshness window."
-                    : "Processed " + result.Attempts.Count + " laying attempt(s): " +
-                      result.EggsLaid.Count + " egg(s) laid, " + result.AttemptsSkipped +
-                      " skipped. Egg records, production lots, and schedule were committed together.";
+                string successMessage = "Processed " + result.Attempts.Count + " laying attempt(s): " +
+                    result.EggsLaid.Count + " egg(s) laid, " + result.AttemptsSkipped +
+                    " skipped. Egg records, production lots, and schedule were committed together.";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -325,11 +332,12 @@ namespace LivestockDynasty.UnityPrototype
                     "egg-sale-" + Guid.NewGuid().ToString("N"));
                 _balance = await _finance.GetBalanceAsync(_farmId);
                 if (_afterSale != null) await _afterSale();
-                _status = "Sold " + quantity.ToString("0.###", CultureInfo.InvariantCulture) +
+                string successMessage = "Sold " + quantity.ToString("0.###", CultureInfo.InvariantCulture) +
                     " eggs from lot " + lot.LotId + " for Rp " +
                     sale.TotalPrice.ToString("N0", CultureInfo.InvariantCulture) +
                     ". Cash balance: Rp " + _balance.ToString("N0", CultureInfo.InvariantCulture) + ".";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
