@@ -74,6 +74,10 @@ jobs:
               print(lod, json.dumps(values.get("pivot", {}), indent=2))
           if not report.get("validation", {}).get("all_lods_centered_on_ground_origin"):
               raise SystemExit("LOD pivot validation did not pass; diagnostics are printed above.")
+          if not report.get("validation", {}).get("all_lods_match_lod0_bounds"):
+              raise SystemExit("LOD geometry bounds differ by more than 5 cm.")
+          if not report.get("validation", {}).get("all_lods_match_published_triangle_counts"):
+              raise SystemExit("Imported visual mesh triangle counts do not match pinned source metadata.")
           if not report.get("validation", {}).get("lod0_has_required_animation_actions"):
               raise SystemExit("Required LOD0 animation validation did not pass.")
           print("Generated and validated all three cattle FBX LODs.")
