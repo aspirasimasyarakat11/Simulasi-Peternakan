@@ -200,6 +200,7 @@ namespace LivestockDynasty.UnityPrototype
                 var genotype = new GenotypeProfile(_identity.Id, _identity.SpeciesCode, loci);
                 await _genetics.SaveGenotypeAsync(genotype);
                 _status = "Genotype saved for " + _identity.Id + ". Alleles are stored as unverified user input.";
+                _busy = false;
                 await RefreshAsync();
             }
             catch (Exception exception)
