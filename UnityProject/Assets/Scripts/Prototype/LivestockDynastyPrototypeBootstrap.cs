@@ -438,7 +438,7 @@ namespace LivestockDynasty.UnityPrototype
                     var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
                         .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
                     _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
-                        UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR");
+                        UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
                 }
                 _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and history remain in SQLite.";
             }
