@@ -238,6 +238,16 @@ assert "AnimalPlaceholderFactory.Create" in animal_registration_workbench
 assert "_selection.SelectAnimal(actor)" in animal_registration_workbench
 assert "Open animal registration" in bootstrap
 assert "public void SelectAnimal(PrototypeAnimalActor actor)" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+mammalian_breeding_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "MammalianBreedingWorkbench.cs").read_text(encoding="utf-8")
+assert "BreedingEligibilityEngine" in mammalian_breeding_workbench
+assert "ReproductionService" in mammalian_breeding_workbench
+assert "SqliteReproductiveCycleStore" in mammalian_breeding_workbench
+assert "ReadActiveByDamAsync" in mammalian_breeding_workbench
+assert "Record a measured health/condition observation" in mammalian_breeding_workbench
+assert "no hidden biological defaults" in mammalian_breeding_workbench
+assert "AddComponent<MammalianBreedingWorkbench>()" in bootstrap
+assert "Open mammalian breeding" in bootstrap
+assert "MammalianBreedingWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
 assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
 assert '(actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown)' in database_bootstrap
 
@@ -254,5 +264,5 @@ assert "0029_mammalian_reproductive_cycles.sql" in [path.name for path in source
 assert "0028_avian_mating_history.sql" in [path.name for path in source_migrations]
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianLayingScheduleStore.cs").exists()
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAvianEggStore.cs").exists()
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, poultry condition recording, sourced performance comparison, and breed-aware animal registration workbench integration.")
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, poultry condition recording, sourced performance comparison, breed-aware animal registration, and configurable mammalian breeding workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
