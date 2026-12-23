@@ -138,7 +138,8 @@ assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
-assert "birthTimeKnown: starterLayer" in database_bootstrap
+assert "actor.InitialBirthTimeKnown" in database_bootstrap
+assert "starterLayer && !actor.InitialSex.HasValue" in database_bootstrap
 assert "identity.BirthTimeKnown" in database_bootstrap
 assert "identity.Sex == AnimalSex.Female && identity.BirthTimeKnown" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
@@ -206,7 +207,10 @@ assert "birth_time_known" in repository
 assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
 assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
 assert "AnimalSex.Female" in database_bootstrap
-assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstrap
+assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
+assert "actor.InitialSex" in database_bootstrap
+assert "initialSex: AnimalSex.Male" in bootstrap
+assert "Rooster tail feather" in (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
 
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
