@@ -267,7 +267,7 @@ namespace LivestockDynasty.UnityPrototype
 
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(16, 16, 460, 420), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, 16, 460, 470), GUI.skin.box);
             GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
