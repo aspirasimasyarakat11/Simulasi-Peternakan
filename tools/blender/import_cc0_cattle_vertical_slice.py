@@ -86,8 +86,6 @@ def import_glb(path):
         mesh.data.calc_loop_triangles()
         triangle_count += len(mesh.data.loop_triangles)
     actions = sorted(action.name for action in bpy.data.actions)
-    if not actions:
-        raise RuntimeError("Cattle LOD has no imported animation actions: " + str(path))
     return meshes, armature, bone_names, actions, triangle_count
 
 
@@ -146,10 +144,13 @@ def main():
         if canonical_bones is None:
             canonical_bones = bones
             canonical_actions = actions
+            required_clips = ("idle", "graze", "trot", "walk")
+            missing_clips = [clip for clip in required_clips
+                             if not any(clip in action.lower() for action in actions)]
+            if missing_clips:
+                raise RuntimeError("LOD0 is missing required animation clips: " + ", ".join(missing_clips))
         elif bones != canonical_bones:
             raise RuntimeError(lod + " skeleton differs from LOD0; cannot safely build one Unity LODGroup.")
-        elif actions != canonical_actions:
-            raise RuntimeError(lod + " animation action set differs from LOD0.")
         export_path = export_dir / OUTPUT_NAMES[lod]
         export_fbx(export_path, meshes, armature, include_animations=(lod == "LOD0"))
         lod_reports[lod] = {
@@ -177,7 +178,7 @@ def main():
         "skeleton_bones": canonical_bones,
         "validation": {
             "all_lods_have_matching_skeleton": True,
-            "all_lods_have_matching_action_sets": True,
+            "lod0_has_required_animation_actions": all(clip in " ".join(canonical_actions).lower() for clip in ("idle", "graze", "trot", "walk")),
             "unity_editor_import_verified": False,
             "visual_review_verified": False,
         },
