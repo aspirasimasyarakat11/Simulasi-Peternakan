@@ -60,6 +60,7 @@ assert "principled_bsdf" in source
 assert "base_color_texture_images" in source
 assert "upstream_image_details(socket)" in source
 assert "image.has_data" in source
+assert "and packed" in source
 assert "base_color_texture_loaded_count" in source
 assert "normal_texture_loaded_count" in source
 assert "normal_texture_images" in source
