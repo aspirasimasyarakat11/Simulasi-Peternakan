@@ -153,6 +153,14 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label("Sheep production reference");
                 _sheepTypeIndex = GUILayout.SelectionGrid(_sheepTypeIndex, SheepTypes, 2);
             }
+            else if (species == "cattle")
+            {
+                GUILayout.Label("Gestation duration uses the beef-cattle reference; dairy-specific policy is not yet modeled.");
+            }
+            else if (species == "horse")
+            {
+                GUILayout.Label("Gestation duration uses a general equine reference, not a breed-specific guarantee.");
+            }
 
             var dams = _farmAnimals.Where(x => x.SpeciesCode == species && x.Sex == AnimalSex.Female).ToArray();
             var sires = _farmAnimals.Where(x => x.SpeciesCode == species && x.Sex == AnimalSex.Male).ToArray();
