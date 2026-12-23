@@ -158,6 +158,9 @@ assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngred
 horse_training_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "HorseTrainingWorkbench.cs").read_text(encoding="utf-8")
 assert "SqliteHorseTrainingStore" in horse_training_workbench
 assert "AppendWithStaffWorkAsync" in horse_training_workbench
+assert "SqliteHorseTrainingRecoveryStore" in horse_training_workbench
+assert "RecordRecoveryObservation" in horse_training_workbench
+assert "same protocol and minute mark" in horse_training_workbench
 assert "Record completed training session" in horse_training_workbench
 assert "GUILayout.BeginScrollView" in horse_training_workbench
 assert "HireAndAssignTrainer" in horse_training_workbench
@@ -178,6 +181,7 @@ assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
 assert "0022_horse_training_staff_work.sql" in [path.name for path in source_migrations]
 assert "0023_horse_training_staff_skill_audit.sql" in [path.name for path in source_migrations]
+assert "0024_horse_training_recovery_observations.sql" in [path.name for path in source_migrations]
 assert "0024_horse_training_recovery_observations.sql" in [path.name for path in source_migrations]
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training, trainer skill audit, recovery observations, staff-work, and player workbench integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
