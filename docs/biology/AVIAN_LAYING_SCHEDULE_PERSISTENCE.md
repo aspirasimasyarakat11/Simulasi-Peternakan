@@ -16,7 +16,7 @@ The attempt ledger is append-only. The schedule's next due time, last attempt, l
 
 ## Domain integration
 
-`AvianLayingService.ProcessDue` now returns the exact ordered attempt list, including skipped opportunities, not only the eggs produced and aggregate skipped count. `SqliteAvianLayingScheduleStore.PersistAttemptsAsync` accepts that list and the mutated schedule, then atomically persists the complete result. The store also restores the schedule counters and next due time from SQLite.
+`AvianLayingService.ProcessDue` returns the exact ordered attempt list, including skipped opportunities, not only the eggs produced and aggregate skipped count. `SqliteAvianLayingScheduleStore.PersistAttemptsWithClutchAsync` creates a new clutch and atomically persists its eggs, lifecycle events, attempts, animal production records, saleable inventory lot, and schedule counters. The store also restores the schedule counters and next due time from SQLite.
 
 ## Integrity constraints
 
@@ -32,7 +32,7 @@ The attempt ledger is append-only. The schedule's next due time, last attempt, l
 ## Limitations
 
 - This persists the laying clock and attempt audit. It does not generate a biological laying interval from breed, season, photoperiod, nutrition, or health; those remain explicit profile inputs.
-- A Unity player-facing poultry/duck laying management workbench is still a separate integration task.
+- A Unity player-facing poultry/duck workbench now supports manual condition observations, schedule creation, due-attempt processing, persistent egg output, and sale into farm cash. The UI is still a prototype workbench; it is not final art or a full poultry management screen.
 - This layer does not infer fertility, incubation success, or egg quality.
 
 ## Verification coverage
