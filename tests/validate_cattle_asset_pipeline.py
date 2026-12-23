@@ -9,12 +9,14 @@ SCRIPT = ROOT / "tools" / "blender" / "import_cc0_cattle_vertical_slice.py"
 MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
 README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
 PREFAB_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs"
+BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "cattle-asset-build.yml"
 
 source = SCRIPT.read_text(encoding="utf-8")
 ast.parse(source, filename=str(SCRIPT))
 manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 readme = README.read_text(encoding="utf-8")
 prefab_builder = PREFAB_BUILDER.read_text(encoding="utf-8")
+workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
 
 assert manifest["source"]["license"] == "CC0-1.0"
 assert manifest["source"]["version"] == "v2"
@@ -34,6 +36,12 @@ assert "ground_plane_y_after_offset" in source
 assert "all_lods_centered_on_ground_origin" in source
 assert "breed_id\": None" in source
 assert "RuntimeError" in source
+assert "workflow_dispatch" in workflow
+assert "apt-get install --no-install-recommends -y blender" in workflow
+assert "import_cc0_cattle_vertical_slice.py" in workflow
+assert "cattle-vertical-slice-blender-build" in workflow
+assert "all_lods_have_matching_skeleton" in workflow
+assert "all_lods_centered_on_ground_origin" in workflow
 assert "Build Cattle Vertical Slice Prefab" in prefab_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
