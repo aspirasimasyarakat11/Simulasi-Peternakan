@@ -61,3 +61,6 @@ The pinned source decodes PBR maps into OpenEXR image buffers. To avoid embeddin
 
 
 The first verified compact export reduced the FBX payloads to **6.74 MB (LOD0), 1.56 MB (LOD1), and 0.38 MB (LOD2)**, from approximately 86.3 MB, 21.4 MB, and 4.3 MB respectively. The Blender workflow now enforces size ceilings of 10 MB, 3 MB, and 1 MB for the three LODs, in addition to checking that every embedded PBR image is an actual packed PNG. These are file-size acceptance gates, not visual-quality sign-off; Unity import and in-game material review remain pending.
+
+
+The studio preview now re-imports LOD0 and applies the same packed 8-bit PNG conversion used for FBX export before rendering. It therefore checks the optimized texture representation, rather than rendering the untouched EXR source images. The manifest records the preview texture representation and conversion count. The conversion is explicitly described as lossless PNG compression after 8-bit quantization; the precision tradeoff remains documented.
