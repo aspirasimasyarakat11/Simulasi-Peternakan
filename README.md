@@ -4,11 +4,9 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 
 ## Verified repository snapshot
 
-- Latest verified GitHub Actions run: [#51244778015](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015) (23 December 2026), validating the merged growth, laying, and breeding age-safety fixes.
-- Release build: passed; Unity-compatible persistence target built successfully.
-- Automated tests: **293 passed, 0 failed, 0 skipped**.
-- SQLite schema and Unity scaffold static validators passed.
-- Persistence builds for net8.0 and netstandard2.1.
+- Latest Astra integration PR checks: [#51345193661](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51345193661) and [#51345722491](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51345722491), both successful on 23 December 2026.
+- Release build, Unity-compatible persistence build, automated tests, SQLite schema validation and Unity scaffold static validation passed.
+- The repository contains 32 versioned SQLite migrations, including append-only Astra care assessment and observation provenance records.
 - The repository contains a substantial C# domain/persistence foundation and an initial Unity 6 blockout scaffold. It is **not yet a verified playable Unity game**; Unity Editor compilation and a PC player build remain open.
 
 ## Implemented foundations
@@ -27,8 +25,8 @@ A realistic livestock management, breeding, and farm-economy simulation focused 
 - Placed building instances with construction progress, condition, operational state, and immutable maintenance history.
 - Staff contracts, role/skill/wage history, accrued daily payroll, all-or-nothing finance settlement, and one-active-task assignments linked optionally to playable species and operational buildings.
 - Horse genetics/readiness foundations, race ranking/prize settlement, Thoroughbred growth/conformation references, and append-only career statistics.
-- SQLite persistence for animal identity/lineage, events, world clock, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and assignments.
-- Transactional schema migrations 0001–0013 with SHA-256 checksums, SQLite backup/restore, and named save slots.
+- SQLite persistence for animal identity/lineage, events, world clock, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, assignments, and Astra care assessment queue snapshots with source-observation provenance.
+- Transactional schema migrations 0001–0032 with SHA-256 checksums, SQLite backup/restore, and named save slots.
 
 These are bounded foundations, not proof that every species is complete. See the species matrix and project status for exact scope limits.
 
@@ -38,7 +36,7 @@ The UnityProject folder contains:
 - Shared local Core and Species packages referencing the repository domain code.
 - An Editor command to generate the initial farm prototype scene.
 - A 3D farm blockout with barn, paddocks, feed silo, water troughs, trees, and a free-fly camera.
-- Seven primitive animal placeholders and a WorldClock/economy HUD.
+- Seven primitive animal placeholders, a WorldClock/economy HUD, and an operator-driven Astra care workbench with persistent observation provenance and deterministic queue ranking.
 
 The animals are temporary low-poly primitives, not realistic breed-specific models or rigged animations. The prototype initializes SQLite, restores the world clock and permanent animal IDs, persists feed ingredient profiles/stock/individual feed settlement, refreshes the cash HUD from the finance ledger, and persists prototype barn placements with atomic construction debits. Named SQLite save slots are paired with a versioned Unity scene sidecar; loading checks that both files belong to the same save generation before restoring. The merged PR #41 adds a manual measured-dairy workflow: player-entered milk quantities are recorded against an identified female cattle animal, accumulated into traceable production lots, and sold through atomic stock/finance settlement. This is not yet an automated lactation or milking simulation. Unity Editor compilation, native SQLite runtime loading, full end-to-end farm save/load, playtesting, and a distributable PC build remain open.
 
@@ -57,7 +55,7 @@ The animals are temporary low-poly primitives, not realistic breed-specific mode
 - src/LD.Species/ — seven species profiles, breed/visual catalogues, growth references, construction, production, and horse racing
 - src/LD.Persistence/ — SQLite database initialization and persistence adapters
 - UnityProject/ — Unity 6 scaffold and first 3D farm blockout
-- database/migrations/ — versioned SQLite schema migrations 0001–0013
+- database/migrations/ — versioned SQLite schema migrations 0001–0032
 - tests/LD.Core.Tests/ — automated domain and persistence tests
 - tests/validate_sqlite_schema.py — relational schema and constraint validation
 - tests/validate_unity_scaffold.py — Unity project/package static validation
