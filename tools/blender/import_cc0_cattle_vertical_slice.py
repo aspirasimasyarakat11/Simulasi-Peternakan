@@ -308,7 +308,10 @@ def render_studio_preview(source_path, preview_path):
     background.inputs["Color"].default_value = (0.11, 0.13, 0.16, 1.0)
     background.inputs["Strength"].default_value = 0.42
 
-    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 32
+    scene.cycles.use_denoising = True
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 900
     scene.render.resolution_percentage = 100
