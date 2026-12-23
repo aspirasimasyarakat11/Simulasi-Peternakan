@@ -109,6 +109,7 @@ namespace LivestockDynasty.UnityPrototype
                     _healthScore = "";
                     _hydration = "";
                     _stress = "";
+                    _layingIntervalHours = actor.Species == "duck" ? "36" : "48";
                 }
                 _loadedAnimalId = animalId.ToString();
                 _animal = await _animals.GetAsync(animalId);
@@ -349,7 +350,10 @@ namespace LivestockDynasty.UnityPrototype
                 _ = RefreshAsync();
 
             GUILayout.BeginArea(new Rect(Screen.width - 430, 16, 410, Screen.height - 32), GUI.skin.box);
+            GUILayout.BeginHorizontal();
             GUILayout.Label("POULTRY PRODUCTION  |  SQLITE");
+            if (GUILayout.Button("Close", GUILayout.Width(64))) _visible = false;
+            GUILayout.EndHorizontal();
             if (!_ready)
             {
                 GUILayout.Label("Loading selected bird and saved laying history...", GUI.skin.textArea);
