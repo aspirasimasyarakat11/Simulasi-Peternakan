@@ -110,7 +110,7 @@ assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_
 assert "migrationFiles.Length < 27" in database_bootstrap
 avian_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs").read_text(encoding="utf-8")
 assert "SqliteAvianLayingScheduleStore" in avian_workbench
-assert "SqliteAvianEggStore" in avian_workbench
+assert "PersistAttemptsWithClutchAsync" in avian_workbench
 assert "RecordConditionObservation" in avian_workbench
 assert "ProcessDueAttempts" in avian_workbench
 assert "SellOldestEggLot" in avian_workbench
