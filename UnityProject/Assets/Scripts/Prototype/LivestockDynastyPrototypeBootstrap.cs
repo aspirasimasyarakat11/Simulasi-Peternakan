@@ -30,6 +30,7 @@ namespace LivestockDynasty.UnityPrototype
         private MammalianBreedingWorkbench _mammalianBreedingWorkbench;
         private AnimalGeneticsWorkbench _animalGeneticsWorkbench;
         private MammalianBirthWorkbench _mammalianBirthWorkbench;
+        private AstraCareWorkbench _astraCareWorkbench;
         private bool _clockPersistenceReady;
         private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
@@ -83,6 +84,19 @@ namespace LivestockDynasty.UnityPrototype
                 _mammalianBreedingWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_mammalianBirthWorkbench != null && _clock != null)
                 _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_astraCareWorkbench != null && _clock != null)
+                _astraCareWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible &&
+                ((_feedWorkbench != null && _feedWorkbench.IsVisible) ||
+                 (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible) ||
+                 (_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible) ||
+                 (_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible) ||
+                 (_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible) ||
+                 (_animalRegistrationWorkbench != null && _animalRegistrationWorkbench.IsVisible) ||
+                 (_mammalianBreedingWorkbench != null && _mammalianBreedingWorkbench.IsVisible) ||
+                 (_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible) ||
+                 (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible)))
+                _astraCareWorkbench.SetVisible(false);
             if (_clockPersistenceReady)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
@@ -307,6 +321,11 @@ namespace LivestockDynasty.UnityPrototype
                 _mammalianBirthWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
                 _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _astraCareWorkbench = gameObject.AddComponent<AstraCareWorkbench>();
+                _astraCareWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController,
+                    _databaseBootstrap.AstraCareAssessmentStore);
+                _astraCareWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -665,6 +684,25 @@ namespace LivestockDynasty.UnityPrototype
                     _mammalianBreedingWorkbench.SetVisible(false);
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
+            GUI.enabled = _astraCareWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
+            if (GUILayout.Button(_astraCareWorkbench != null && _astraCareWorkbench.IsVisible
+                ? "Hide Astra care queue" : "Open Astra care queue"))
+            {
+                if (_astraCareWorkbench != null) _astraCareWorkbench.Toggle();
+                if (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                }
+            }
+            GUI.enabled = true;
             GUI.enabled = _horseTrainingWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
             if (GUILayout.Button(_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible
                 ? "Horse training workbench is open" : "Open horse training workbench"))
