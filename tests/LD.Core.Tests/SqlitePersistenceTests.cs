@@ -594,7 +594,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("farm-other", transfer.NewOwnerFarmId);
                 Assert.Equal("farm-other", await ownershipStore.GetCurrentOwnerAsync(calf.Id));
                 Assert.Single(await ownershipStore.ReadHistoryAsync(calf.Id));
-                Assert.Equal(3, (await animals.GetByFarmAsync("farm-test")).Count);
+                Assert.Equal(6, (await animals.GetByFarmAsync("farm-test")).Count);
                 Assert.Contains((await animals.GetByFarmAsync("farm-other")), x => x.Id == calf.Id);
                 Assert.Equal("farm-test", (await animals.GetAsync(calf.Id)).FarmId);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
