@@ -390,3 +390,12 @@ assert bootstrap.count("_farmIoInProgress = false;") == 2
 assert "_clockSaveElapsed = 0f;" in bootstrap
 assert bootstrap.count("await PersistWorldClockAsync();") >= 2
 assert "GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null" in bootstrap
+database_source = (ROOT / "src" / "LD.Persistence" / "SqliteDatabase.cs").read_text(encoding="utf-8")
+backup_source = (ROOT / "src" / "LD.Persistence" / "SqliteDatabaseBackupService.cs").read_text(encoding="utf-8")
+assert "EnterExclusiveAccessAsync" in database_source
+assert "OpenConnectionForExclusiveAccessAsync" in database_source
+assert "ReleaseRegisteredConnection" in database_source
+assert "await waitForConnections" in database_source
+assert "EnterExclusiveAccessAsync(cancellationToken)" in backup_source
+assert "OpenConnectionForExclusiveAccessAsync(" in backup_source
+
