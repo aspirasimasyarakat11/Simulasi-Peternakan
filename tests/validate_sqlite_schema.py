@@ -20,6 +20,7 @@ STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assi
 FEED_HISTORY_MIGRATION = ROOT / "database" / "migrations" / "0014_animal_feed_consumption_history.sql"
 FEED_DISAPPEARANCE_MIGRATION = ROOT / "database" / "migrations" / "0015_animal_feed_disappearance_history.sql"
 TREATMENT_MIGRATION = ROOT / "database" / "migrations" / "0016_animal_treatment_cost_history.sql"
+BIRTH_TIME_MIGRATION = ROOT / "database" / "migrations" / "0017_animal_birth_time_confidence.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -367,6 +368,11 @@ def main():
     connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
+    assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-1'").fetchone()[0] == 1
+    connection.execute("UPDATE animals SET birth_time_known = 0 WHERE animal_id = 'animal-2'")
+    assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-2'").fetchone()[0] == 0
+    expect_integrity_error(connection, "UPDATE animals SET birth_time_known = 2 WHERE animal_id = 'animal-2'")
     connection.execute("""INSERT INTO farm_staff_assignments
         (assignment_id, staff_id, farm_id, building_instance_id, species_code,
          task_code, assigned_hour, ended_hour, last_updated_hour)
@@ -455,7 +461,7 @@ def main():
     expect_integrity_error(connection, """DELETE FROM animal_treatment_events
         WHERE treatment_id='treatment-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, immutable individual feeding history, measured feed-disappearance history, and individual animal treatment-cost history, and explicit unknown birth-time state.")
     connection.close()
 
 if __name__ == "__main__":

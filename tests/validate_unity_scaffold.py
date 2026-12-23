@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 16
+assert len(source_migrations) == 17
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -78,16 +78,22 @@ assert "_selectionMarker.SetActive(selected)" in animal_actor
 assert "KeyCode.Escape" in selection_controller
 assert "ClearSelection();" in selection_controller
 assert "Close inspection" in selection_controller
+assert "Permanent Animal ID:" in selection_controller
+assert "Birth time:" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
 bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
 assert "CurrentSchemaVersion" in save_service
+assert "persistentAnimalId" in save_service
+assert "AnimalId.TryParse" in save_service
 assert "File.Replace(temporary, destination, null)" in save_service
 assert "File.Move(temporary, destination)" in save_service
 assert "SaveCurrentFarm()" in bootstrap and "LoadSavedFarm()" in bootstrap
 assert "prototypeId = actors[i].PrototypeId" in bootstrap
+assert "persistentAnimalId = actors[i].PersistentAnimalId" in bootstrap
+assert "birthTimeKnown = actors[i].BirthTimeKnown" in bootstrap
 assert "needsAttention = actors[i].NeedsAttention" in bootstrap
-assert "Feed inventory and transaction history start fresh" in bootstrap
+assert "feed inventory and transaction history remain separate" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
 
@@ -95,9 +101,14 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length != 16" in database_bootstrap
+assert "migrationFiles.Length != 17" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "BirthTimeKnown" in database_bootstrap
+assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
+assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
+assert "birthTimeKnown: false" in database_bootstrap
+assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
@@ -105,5 +116,14 @@ assert "_clockSaveElapsed >= 15f" in bootstrap
 assert "WorldClockStore.LoadAsync()" in bootstrap
 assert "WorldClockStore.SaveAsync(" in bootstrap
 
-print("Unity scaffold validation passed: Unity 6 metadata, local core/species/persistence packages, animal inspection, JSON prototype scene save, SQLite runtime bootstrap, and persistent world clock.")
+animal_actor = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+assert "PersistentAnimalId" in animal_actor
+assert "SetPersistentAnimalId" in animal_actor
+identity = (ROOT / "src" / "LD.Core" / "AnimalIdentity.cs").read_text(encoding="utf-8")
+repository = (ROOT / "src" / "LD.Persistence" / "SqliteAnimalRepository.cs").read_text(encoding="utf-8")
+assert "BirthTimeKnown" in identity
+assert "TryGetAgeHours" in identity
+assert "birth_time_known" in repository
+
+print("Unity scaffold validation passed: Unity 6 packages, animal inspection, permanent animal IDs, unknown birth-time semantics, prototype scene save, SQLite bootstrap and persistent world clock.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")

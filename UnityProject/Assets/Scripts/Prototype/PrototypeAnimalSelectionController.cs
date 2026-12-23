@@ -68,8 +68,11 @@ namespace LivestockDynasty.UnityPrototype
             {
                 GUILayout.Label("Species: " + _selected.Species.ToUpperInvariant());
                 GUILayout.Label("Scene ID: " + _selected.PrototypeId);
+                GUILayout.Label("Permanent Animal ID: " +
+                    (string.IsNullOrWhiteSpace(_selected.PersistentAnimalId) ? "Registering..." : _selected.PersistentAnimalId));
+                GUILayout.Label("Birth time: " + (_selected.BirthTimeKnown ? "Recorded" : "Unknown — age not calculated"));
                 GUILayout.Label("Care flag: " + (_selected.NeedsAttention ? "Needs attention" : "No flag"));
-                GUILayout.Label("Breed, age and health: not assessed in this blockout.");
+                GUILayout.Label("Breed and health: not assessed in this blockout.");
 
                 if (_selected.NeedsAttention)
                 {

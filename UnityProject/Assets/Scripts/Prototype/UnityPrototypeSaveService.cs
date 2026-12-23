@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using LivestockDynasty.Core;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
@@ -28,6 +29,8 @@ namespace LivestockDynasty.UnityPrototype
         {
             public string species;
             public string prototypeId;
+            public string persistentAnimalId;
+            public bool birthTimeKnown;
             public Vector3 position;
             public Quaternion rotation;
             public bool needsAttention;
@@ -90,6 +93,11 @@ namespace LivestockDynasty.UnityPrototype
                 if (animal == null || string.IsNullOrWhiteSpace(animal.species) ||
                     string.IsNullOrWhiteSpace(animal.prototypeId))
                     throw new InvalidDataException("A saved animal is missing its species or prototype identity.");
+                if (!string.IsNullOrWhiteSpace(animal.persistentAnimalId) &&
+                    !AnimalId.TryParse(animal.persistentAnimalId, out _))
+                    throw new InvalidDataException("A saved animal has an invalid permanent AnimalId.");
+                if (animal.birthTimeKnown && string.IsNullOrWhiteSpace(animal.persistentAnimalId))
+                    throw new InvalidDataException("A known birth time requires a permanent animal identity.");
             }
         }
     }

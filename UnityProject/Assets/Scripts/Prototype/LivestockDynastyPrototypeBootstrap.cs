@@ -34,9 +34,9 @@ namespace LivestockDynasty.UnityPrototype
             _feedWorkbench.Initialize(_finance);
             _databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>();
             gameObject.AddComponent<PrototypeAnimalSelectionController>();
-            InitializePersistentDatabaseAsync();
             BuildFarm();
             SpawnSpecies();
+            InitializePersistentDatabaseAsync();
             if (Camera.main == null)
             {
                 var cameraObject = new GameObject("Main Camera");
@@ -276,6 +276,8 @@ namespace LivestockDynasty.UnityPrototype
                     {
                         species = actors[i].Species,
                         prototypeId = actors[i].PrototypeId,
+                        persistentAnimalId = actors[i].PersistentAnimalId,
+                        birthTimeKnown = actors[i].BirthTimeKnown,
                         position = actors[i].transform.position,
                         rotation = actors[i].transform.rotation,
                         needsAttention = actors[i].NeedsAttention
@@ -300,13 +302,16 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private void LoadSavedFarm()
+        private async void LoadSavedFarm()
         {
             try
             {
                 var snapshot = UnityPrototypeSaveService.Load();
                 foreach (var actor in FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None))
+                {
+                    actor.gameObject.SetActive(false);
                     Destroy(actor.gameObject);
+                }
                 foreach (var barn in _barns)
                     if (barn != null) Destroy(barn);
                 _barns.Clear();
@@ -314,7 +319,8 @@ namespace LivestockDynasty.UnityPrototype
                 foreach (var animal in snapshot.animals)
                 {
                     GameObject restored = AnimalPlaceholderFactory.Create(
-                        animal.species, animal.position, animal.prototypeId, animal.needsAttention);
+                        animal.species, animal.position, animal.prototypeId, animal.needsAttention,
+                        animal.persistentAnimalId, animal.birthTimeKnown);
                     restored.transform.rotation = animal.rotation;
                 }
 
@@ -331,7 +337,9 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
                 _feedWorkbench.Initialize(_finance);
                 _cash = snapshot.cash;
-                _lastAction = "Farm loaded. Feed inventory and transaction history start fresh in this prototype.";
+                if (_databaseBootstrap != null && _databaseBootstrap.IsReady)
+                    await _databaseBootstrap.RegisterSceneAnimalsAsync();
+                _lastAction = "Farm loaded. Scene animals linked to permanent IDs; feed inventory and transaction history remain separate.";
             }
             catch (System.Exception exception)
             {
@@ -357,10 +365,12 @@ namespace LivestockDynasty.UnityPrototype
                 _paused = !_paused;
             if (GUILayout.Button("Advance 24 in-game hours"))
                 _clock.AdvanceHours(24);
+            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady;
             if (GUILayout.Button("Save farm"))
                 SaveCurrentFarm();
             if (GUILayout.Button("Load saved farm"))
                 LoadSavedFarm();
+            GUI.enabled = true;
             if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
                 _feedWorkbench.Toggle();

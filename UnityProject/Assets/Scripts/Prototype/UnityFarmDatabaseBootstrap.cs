@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,6 +29,64 @@ namespace LivestockDynasty.UnityPrototype
         public string DatabasePath { get; private set; }
         public string Status { get; private set; } = "SQLite database is initializing...";
 
+        private async Task RegisterPrototypeAnimalsAsync()
+        {
+            var repository = new SqliteAnimalRepository(Database);
+            var ownership = new SqliteAnimalOwnershipStore(Database);
+            var existingAnimals = await repository.GetByFarmAsync(PlayerFarmId);
+            var bySpecies = existingAnimals
+                .GroupBy(animal => animal.SpeciesCode, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key,
+                    group => new Queue<AnimalIdentity>(group.OrderBy(animal => animal.Id.ToString())),
+                    StringComparer.OrdinalIgnoreCase);
+            var assignedIds = new HashSet<string>(StringComparer.Ordinal);
+            var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
+                .OrderBy(actor => actor.Species, StringComparer.Ordinal)
+                .ThenBy(actor => actor.PrototypeId, StringComparer.Ordinal)
+                .ToArray();
+
+            foreach (var actor in actors)
+            {
+                if (AnimalId.TryParse(actor.PersistentAnimalId, out var savedId) &&
+                    !assignedIds.Contains(savedId.ToString()) &&
+                    await repository.ExistsAsync(savedId) &&
+                    string.Equals(await ownership.GetCurrentOwnerAsync(savedId), PlayerFarmId, StringComparison.Ordinal))
+                {
+                    var savedIdentity = await repository.GetAsync(savedId);
+                    actor.SetPersistentAnimalId(savedId.ToString(), savedIdentity.BirthTimeKnown);
+                    assignedIds.Add(savedId.ToString());
+                    continue;
+                }
+
+                AnimalIdentity identity = null;
+                if (bySpecies.TryGetValue(actor.Species, out var queue))
+                {
+                    while (queue.Count > 0 && identity == null)
+                    {
+                        var candidate = queue.Dequeue();
+                        if (!assignedIds.Contains(candidate.Id.ToString()))
+                            identity = candidate;
+                    }
+                }
+
+                if (identity == null)
+                {
+                    string breedId = "prototype-unassigned-" + actor.Species;
+                    identity = new AnimalIdentity(AnimalId.NewId(), actor.Species, breedId,
+                        PlayerFarmId, AnimalSex.Unknown, new SimulationTime(0), birthTimeKnown: false);
+                    await repository.AddAsync(identity);
+                }
+
+                actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown);
+                assignedIds.Add(identity.Id.ToString());
+            }
+        }
+
+        public Task RegisterSceneAnimalsAsync()
+        {
+            return RegisterPrototypeAnimalsAsync();
+        }
+
         public async Task InitializeAsync()
         {
             if (IsReady) return;
@@ -44,8 +103,8 @@ namespace LivestockDynasty.UnityPrototype
                 string[] migrationFiles = Directory.GetFiles(migrationDirectory, "*.sql")
                     .OrderBy(path => Path.GetFileName(path), StringComparer.Ordinal)
                     .ToArray();
-                if (migrationFiles.Length != 16)
-                    throw new InvalidDataException("Expected 16 versioned SQLite migrations; found " + migrationFiles.Length + ".");
+                if (migrationFiles.Length != 17)
+                    throw new InvalidDataException("Expected 17 versioned SQLite migrations; found " + migrationFiles.Length + ".");
 
                 var migrations = migrationFiles.Select(path => new SqliteMigration(
                     Path.GetFileNameWithoutExtension(path), File.ReadAllText(path))).ToArray();
@@ -73,11 +132,14 @@ namespace LivestockDynasty.UnityPrototype
                 }
 
                 PersistedBalance = await FinanceStore.GetBalanceAsync(PlayerFarmId);
+                await RegisterPrototypeAnimalsAsync();
                 WorldClockStore = new SqliteWorldClockStore(Database);
                 SaveSlots = new SqliteSaveSlotManager(Database,
                     Path.Combine(Application.persistentDataPath, "SaveSlots"));
                 IsReady = true;
-                Status = "SQLite ready — " + migrationFiles.Length + " migrations applied/verified.";
+                Status = "SQLite ready — " + migrationFiles.Length + " migrations verified; " +
+                    FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None).Length +
+                    " scene animals linked to permanent IDs.";
             }
             catch (Exception exception)
             {

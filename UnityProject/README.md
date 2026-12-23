@@ -19,8 +19,10 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Seven distinct species blockout meshes: cattle, chicken, goat, sheep, pig, duck and horse.
 - Click-to-inspect animal interaction with unique session-only prototype IDs, a visible ground selection marker, Escape/empty-ground deselection, and a care-check flag.
 - The shared WorldClock domain primitive driving an in-game day/hour HUD.
-- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
+- A Unity runtime SQLite bootstrap using `Application.persistentDataPath`, 17 checksummed migrations from StreamingAssets, and a named SQLite save-slot manager.
 - A persistent player farm record, unknown-evidence prototype breed placeholders, and an opening IDR cash ledger.
+- Each of the seven scene animal blockouts is registered with a permanent SQLite `AnimalId`; the ID is also included in the prototype scene snapshot and inspection panel.
+- Prototype animals explicitly store `birth_time_known = false` with a zero sentinel. Their age is not inferred from that placeholder; existing animals with verified birth timestamps retain the known flag.
 - The Unity world clock restores from SQLite on startup and checkpoints its simulation time, fractional-hour accumulator and speed every 15 real seconds, on manual save, and on application pause.
 - Local prototype save/load for animal positions and IDs, care flags, barn placements, cash and simulation time, using a versioned JSON snapshot with atomic file replacement.
 - Temporary prototype buttons for pausing, advancing time, feeding, selling a milk lot and placing another barn.
@@ -32,9 +34,8 @@ This folder is the first Unity-facing vertical-slice scaffold. It is deliberatel
 - Feed stock, ration history and finance transaction history are not included in the prototype snapshot; loading rebuilds the cash balance and resets the temporary feed workbench session.
 - Prototype cash/feed/sales buttons are temporary in-memory demonstrations and are not connected to SQLite.
 - SQLite is initialized in Unity through the local LD.Persistence package and NuGetForUnity; the actual Unity Editor import/native SQLite loading and PC player runtime still require verification.
-- The feed workbench, milk-sale button, barn construction button and JSON scene save/load still use the temporary in-memory/JSON prototype state. They are not yet wired to the SQLite database or SQLite save slots. The world clock is the first live gameplay state restored from SQLite.
-- Initial animal blockouts are not yet assigned permanent AnimalId records in the Unity scene.
+- The feed workbench, milk-sale button and barn construction button still use temporary in-memory state; they are not yet wired to SQLite. The world clock and permanent animal identity links are the first live gameplay state restored/registered through SQLite.
 - Animal selection is session-only; the care-check flag is included in the local prototype snapshot but is still only a manual annotation, not a persisted health assessment or biological health simulation.
 - No final art, audio, pathfinding, worker AI, construction placement validation, full UI, or optimized player build is included yet.
 
-The domain and species packages are shared from src/LD.Core and src/LD.Species; do not copy those sources into Assets.
+The domain, species and persistence packages are shared from src/LD.Core, src/LD.Species and src/LD.Persistence; do not copy those sources into Assets.

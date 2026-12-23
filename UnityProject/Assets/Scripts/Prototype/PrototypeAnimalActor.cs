@@ -1,10 +1,11 @@
+using LivestockDynasty.Core;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
 {
     /// <summary>
-    /// Lightweight scene identity and selection feedback for a temporary animal blockout.
-    /// This is presentation-layer prototype data, not a persisted animal record.
+    /// Presentation actor for a temporary visual blockout, linked to a permanent
+    /// database AnimalId once the Unity farm database has initialized. Biology is stored separately.
     /// </summary>
     public sealed class PrototypeAnimalActor : MonoBehaviour
     {
@@ -12,6 +13,8 @@ namespace LivestockDynasty.UnityPrototype
 
         public string Species { get; private set; }
         public string PrototypeId { get; private set; }
+        public string PersistentAnimalId { get; private set; }
+        public bool BirthTimeKnown { get; private set; }
         public bool NeedsAttention { get; private set; }
 
         public void Initialize(string species, string prototypeId, bool needsAttention = false)
@@ -34,6 +37,14 @@ namespace LivestockDynasty.UnityPrototype
             renderer.sharedMaterial = material;
             _selectionMarker.SetActive(false);
             NeedsAttention = needsAttention;
+        }
+
+        public void SetPersistentAnimalId(string animalId, bool birthTimeKnown = false)
+        {
+            if (!AnimalId.TryParse(animalId, out _))
+                throw new System.ArgumentException("A valid permanent AnimalId is required.", nameof(animalId));
+            PersistentAnimalId = animalId;
+            BirthTimeKnown = birthTimeKnown;
         }
 
         public void SetSelected(bool selected)
