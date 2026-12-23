@@ -128,6 +128,14 @@ assert "ReadByFarmAsync" in hatchery_workbench
 assert "AssessFertility" in hatchery_workbench
 assert "StartIncubation" in hatchery_workbench
 assert "RecordCandling" in hatchery_workbench
+assert "SaveParentGenotype" in hatchery_workbench
+assert "HatchAndRegister" in hatchery_workbench
+assert "HatchWithHatchlingAsync" in hatchery_workbench
+assert "AnimalSex.Male" in bootstrap
+assert "initialSex: AnimalSex.Male" in bootstrap
+assert "InitialSex" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+assert "Rooster tail feather" in (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
+assert "Drake green head marking" in (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
 assert "GetLifecycleStatusAsync" in hatchery_workbench
 assert "_avianHatcheryWorkbench.InitializePersistent" in bootstrap
 assert "hatchery.IsVisible" in selection_controller
