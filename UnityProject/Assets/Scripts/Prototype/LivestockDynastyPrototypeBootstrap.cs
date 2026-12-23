@@ -590,6 +590,16 @@ namespace LivestockDynasty.UnityPrototype
             _farmIoInProgress = true;
             bool wasPaused = _paused;
             _paused = true;
+            if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+            if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+            if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+            if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+            if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+            if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+            if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+            if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+            if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+            if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
             try
             {
                 // Verify that the scene sidecar belongs to the exact SQLite slot
@@ -698,7 +708,7 @@ namespace LivestockDynasty.UnityPrototype
                 SaveCurrentFarm();
             if (GUILayout.Button("Load saved farm"))
                 LoadSavedFarm();
-            GUI.enabled = true;
+            GUI.enabled = !_farmIoInProgress && true;
             if (GUILayout.Button(_feedWorkbench.IsVisible ? "Hide feed workbench" : "Open feed workbench"))
             {
                 _feedWorkbench.Toggle();
@@ -716,7 +726,7 @@ namespace LivestockDynasty.UnityPrototype
                     _mammalianBreedingWorkbench.SetVisible(false);
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
-            GUI.enabled = _astraCareWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
+            GUI.enabled = !_farmIoInProgress && _astraCareWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
             if (GUILayout.Button(_astraCareWorkbench != null && _astraCareWorkbench.IsVisible
                 ? "Hide Astra care queue" : "Open Astra care queue"))
             {
@@ -734,8 +744,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _horseTrainingWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _horseTrainingWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
             if (GUILayout.Button(_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible
                 ? "Horse training workbench is open" : "Open horse training workbench"))
             {
@@ -753,8 +763,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _avianProductionWorkbench != null;
             if (GUILayout.Button(_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible
                 ? "Hide poultry production workbench" : "Open poultry production workbench"))
@@ -770,7 +780,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _avianHatcheryWorkbench != null;
             if (GUILayout.Button(_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible
                 ? "Hide avian hatchery workbench" : "Open mating & hatchery workbench"))
@@ -786,8 +796,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _poultryPerformanceWorkbench != null;
             if (GUILayout.Button(_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible
                 ? "Hide animal condition workbench" : "Open animal condition workbench"))
@@ -803,8 +813,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _animalRegistrationWorkbench != null;
             if (GUILayout.Button(_animalRegistrationWorkbench != null && _animalRegistrationWorkbench.IsVisible
                 ? "Hide animal registration" : "Open animal registration"))
@@ -820,8 +830,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _mammalianBreedingWorkbench != null;
             if (GUILayout.Button(_mammalianBreedingWorkbench != null && _mammalianBreedingWorkbench.IsVisible
                 ? "Hide mammalian breeding" : "Open mammalian breeding"))
@@ -838,8 +848,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _animalGeneticsWorkbench != null;
             if (GUILayout.Button(_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible
                 ? "Hide animal genetics" : "Open animal genetics"))
@@ -856,8 +866,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _mammalianBirthWorkbench != null;
             if (GUILayout.Button(_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible
                 ? "Hide mammalian birth delivery" : "Open mammalian birth delivery"))
@@ -875,8 +885,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && true;
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _databaseBootstrap.AnimalProductionStore != null;
             GUILayout.Label("Measured milk output (litres):");
             _milkQuantityInput = GUILayout.TextField(_milkQuantityInput);
@@ -884,14 +894,14 @@ namespace LivestockDynasty.UnityPrototype
                 RecordMeasuredMilk();
             GUILayout.Label("Sale price (Rp per litre):");
             _milkPriceInput = GUILayout.TextField(_milkPriceInput);
-            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _databaseBootstrap.ProductionInventoryStore != null;
             if (GUILayout.Button("Sell oldest available milk lot"))
                 SellMilkLot();
-            GUI.enabled = _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
+            GUI.enabled = !_farmIoInProgress && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
                 BuildExtraBarn();
-            GUI.enabled = true;
+            GUI.enabled = !_farmIoInProgress && true;
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
             GUILayout.Label("WASD + right mouse: move / look");
