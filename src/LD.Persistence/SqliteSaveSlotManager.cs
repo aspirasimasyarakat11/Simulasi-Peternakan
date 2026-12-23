@@ -131,8 +131,10 @@ namespace LivestockDynasty.Persistence
             return slots.AsReadOnly();
         }
 
-        public async Task DeleteAsync(string slotId,
-            CancellationToken cancellationToken = default)
+        public Task DeleteAsync(string slotId) =>
+            DeleteAsync(slotId, CancellationToken.None);
+
+        public async Task DeleteAsync(string slotId, CancellationToken cancellationToken)
         {
             using var exclusiveLease = await _activeDatabase.Operations
                 .EnterExclusiveAsync(cancellationToken).ConfigureAwait(false);
