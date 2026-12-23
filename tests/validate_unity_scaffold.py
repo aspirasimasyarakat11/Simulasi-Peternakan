@@ -108,7 +108,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length < 29" in database_bootstrap
+assert "migrationFiles.Length < 30" in database_bootstrap
 avian_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs").read_text(encoding="utf-8")
 assert "SqliteAvianLayingScheduleStore" in avian_workbench
 assert "PersistAttemptsWithClutchAsync" in avian_workbench
