@@ -379,3 +379,13 @@ assert "ParseInitialSex(animal.initialSexCode);" in save_service
 assert "initialSexCode = actors[i].InitialSex.HasValue" in bootstrap
 assert "UnityPrototypeSaveService.ParseInitialSex(animal.initialSexCode)" in bootstrap
 assert "(!actor.InitialSex.HasValue || identity.Sex == actor.InitialSex.Value)" in database_bootstrap
+
+
+# Farm save/restore operations must be serialized with periodic world-clock persistence.
+assert "private bool _farmIoInProgress;" in bootstrap
+assert "if (_clockPersistenceReady && !_farmIoInProgress)" in bootstrap
+assert "if (_farmIoInProgress)" in bootstrap
+assert bootstrap.count("_farmIoInProgress = true;") == 2
+assert bootstrap.count("_farmIoInProgress = false;") == 2
+assert "_clockSaveElapsed = 0f;" in bootstrap
+assert "GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null" in bootstrap
