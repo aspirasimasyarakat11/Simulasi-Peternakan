@@ -87,6 +87,7 @@ namespace LivestockDynasty.Persistence
             try
             {
                 await AwaitWithCancellationAsync(waitForConnections, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
                 return new ExclusiveAccessLease(this);
             }
             catch
