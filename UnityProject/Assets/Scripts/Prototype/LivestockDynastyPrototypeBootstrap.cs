@@ -627,9 +627,11 @@ namespace LivestockDynasty.UnityPrototype
                 if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
                 if (_horseTrainingWorkbench != null && !_horseTrainingWorkbench.IsVisible)
                     _horseTrainingWorkbench.Toggle();
-                if (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible &&
-                    _avianProductionWorkbench != null)
-                    _avianProductionWorkbench.SetVisible(false);
+                if (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible)
+                {
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                }
             }
             GUI.enabled = true;
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
@@ -642,6 +644,7 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
                     if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
@@ -657,7 +660,6 @@ namespace LivestockDynasty.UnityPrototype
                     if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
                 }
             }
-            GUI.enabled = true;
             GUI.enabled = true;
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _databaseBootstrap.AnimalProductionStore != null;
