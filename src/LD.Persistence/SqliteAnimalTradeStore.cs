@@ -72,8 +72,6 @@ namespace LivestockDynasty.Persistence
             FinanceState sellerFinance = await ReadFinanceStateAsync(connection, (SqliteTransaction)transaction,
                 seller, currency, cancellationToken).ConfigureAwait(false);
             if (at.TotalHours < buyerFinance.LatestHour || at.TotalHours < sellerFinance.LatestHour)
-                throw new InvalidOperationException("Animal trade must not precede either farm's latest finance transaction.");
-            if (at.TotalHours < buyerFinance.LatestHour || at.TotalHours < sellerFinance.LatestHour)
                 throw new InvalidOperationException("Animal trade must be chronological.");
             if (price > buyerFinance.Balance)
                 throw new InvalidOperationException("Buyer has insufficient farm funds.");
