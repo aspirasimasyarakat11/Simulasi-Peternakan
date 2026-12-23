@@ -49,6 +49,8 @@ jobs:
           assert not preview_path.is_absolute() and ".." not in preview_path.parts
           preview_file = pathlib.Path(sys.argv[2])
           assert preview.get("bytes", 0) > 10000
+          assert preview.get("texture_representation") == "packed 8-bit PNG"
+          assert preview.get("texture_conversion_count", 0) > 0
           assert preview.get("bytes") == preview_file.stat().st_size
           assert preview.get("sha256") == hashlib.sha256(preview_file.read_bytes()).hexdigest()
           assert report.get("license") == "CC0-1.0"
