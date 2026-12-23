@@ -573,6 +573,8 @@ namespace LivestockDynasty.UnityPrototype
                 await _databaseBootstrap.RegisterSceneAnimalsAsync();
                 if (_horseTrainingWorkbench != null)
                     await _horseTrainingWorkbench.RefreshAsync();
+                if (_poultryPerformanceWorkbench != null)
+                    await _poultryPerformanceWorkbench.RefreshAsync();
                 if (_feedWorkbench != null) Destroy(_feedWorkbench);
                 _feedWorkbench = gameObject.AddComponent<FeedManagementWorkbench>();
                 _finance = new FarmFinanceLedger("IDR", snapshot.cash, _clock.CurrentTime);
