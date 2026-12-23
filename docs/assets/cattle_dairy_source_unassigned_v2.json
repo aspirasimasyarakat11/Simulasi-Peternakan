@@ -1,0 +1,40 @@
+{
+  "asset_id": "cattle-dairy-source-unassigned-v2",
+  "display_name": "Dairy Cow — source breed unassigned",
+  "species_code": "cattle",
+  "breed_id": null,
+  "sex_variant": "female_adult",
+  "life_stage": "adult",
+  "source": {
+    "publisher": "tevy",
+    "page_url": "https://tevy.dev/models/dairy-cow",
+    "version": "v2",
+    "pinned": true,
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloads": {
+      "lod0": "https://tevy.dev/models/dairy-cow/v2/lod0.glb",
+      "lod1": "https://tevy.dev/models/dairy-cow/v2/lod1.glb",
+      "lod2": "https://tevy.dev/models/dairy-cow/v2/lod2.glb"
+    }
+  },
+  "published_facts": {
+    "lod0_triangles": 24480,
+    "lod1_triangles": 7000,
+    "lod2_triangles": 900,
+    "lod0_file_size_mb": 2.0,
+    "dimensions_m": [0.75, 1.5, 2.52],
+    "shoulder_height_m": 1.45,
+    "animations": ["idle", "graze", "trot", "walk"],
+    "published_features": ["black_and_white_coat", "polled_variant", "udder", "dewlap", "short_hair"]
+  },
+  "integration_status": "source_registered_not_yet_imported_or_unity_validated",
+  "phenotype_policy": "The source does not name a registered breed. Do not bind this model to Holstein, Bali, PO, Madura, or another breed until an evidence-backed visual review confirms the mapping. It may be used only as an unassigned dairy-cattle pipeline asset.",
+  "runtime_policy": "The domain remains authoritative for animal identity, breed, sex, life stage, and condition. Unity uses this asset only as a visual representation.",
+  "generated_artifacts": {
+    "fbx_lod0": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD0.fbx",
+    "fbx_lod1": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD1.fbx",
+    "fbx_lod2": "UnityProject/Assets/Art/Cattle/Imported/LD_cattle_dairy_unassigned_LOD2.fbx",
+    "download_hashes": "tools/blender/generated/cattle_asset_manifest.json"
+  }
+}
