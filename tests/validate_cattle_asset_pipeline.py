@@ -80,6 +80,11 @@ assert "all_lods_have_base_color_textures" in workflow
 assert "lod0_has_normal_textures" in workflow
 assert "PBR materials:" in workflow
 assert "all_lods_centered_on_ground_origin" in workflow
+assert "all_lods_have_principled_bsdf" in publish_workflow
+assert "all_lods_have_base_color_textures" in publish_workflow
+assert "lod0_has_normal_textures" in publish_workflow
+assert 'record.get("material_diagnostics", {})' in publish_workflow
+assert 'materials.get("base_color_texture_count", 0) > 0' in publish_workflow
 assert "values.get(\"pivot\", {})" in workflow
 assert "if: always()" in workflow
 assert "pivot_validation_passed" in source
