@@ -522,6 +522,7 @@ def main():
         VALUES ('horse-training-assignment', 'training-staff-legacy', 82, 'horse_training', 60, 1)""")
 
     connection.executescript((ROOT / "database" / "migrations" / "0023_horse_training_staff_skill_audit.sql").read_text(encoding="utf-8"))
+    connection.executescript((ROOT / "database" / "migrations" / "0024_horse_training_staff_capacity.sql").read_text(encoding="utf-8"))
     assert connection.execute("""SELECT staff_skill_level, efficiency_multiplier, base_work_units_per_hour
         FROM horse_training_staff_work WHERE training_record_id='training-staff-legacy'""").fetchone() == (None, None, None)
 
