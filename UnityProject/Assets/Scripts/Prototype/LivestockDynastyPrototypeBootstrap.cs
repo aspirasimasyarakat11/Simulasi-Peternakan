@@ -467,10 +467,12 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.Toggle();
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
+            GUI.enabled = _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Sell demo milk lot  (+Rp 500)"))
                 SellMilkLot();
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
                 BuildExtraBarn();
+            GUI.enabled = true;
             GUILayout.Space(6);
             GUILayout.Label(_lastAction, GUI.skin.textArea);
             GUILayout.Label("WASD + right mouse: move / look");
