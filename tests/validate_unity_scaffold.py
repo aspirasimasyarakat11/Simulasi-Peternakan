@@ -217,7 +217,8 @@ assert "birth_time_known" in repository
 assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
 assert "SqliteProductionInventoryStore ProductionInventoryStore" in database_bootstrap
 assert "AnimalSex.Female" in database_bootstrap
-assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstrap
+assert "AnimalSex prototypeSex = actor.InitialSex ??" in database_bootstrap
+assert '(actor.Species == "cattle" ? AnimalSex.Female : AnimalSex.Unknown)' in database_bootstrap
 
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
