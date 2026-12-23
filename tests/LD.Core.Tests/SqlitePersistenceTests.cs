@@ -61,10 +61,12 @@ namespace LivestockDynasty.Tests
                 var feedIngredientMigration = new SqliteMigration("0018_farm_feed_ingredient_profiles", feedIngredientSchema);
                 var prototypeBuildingsSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0019_prototype_scene_buildings.sql"));
                 var prototypeBuildingsMigration = new SqliteMigration("0019_prototype_scene_buildings", prototypeBuildingsSchema);
+                var staffTaskWorkSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0020_staff_task_work.sql"));
+                var staffTaskWorkMigration = new SqliteMigration("0020_staff_task_work", staffTaskWorkSchema);
                 var horseTrainingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0021_horse_training_sessions.sql"));
                 var horseTrainingMigration = new SqliteMigration("0021_horse_training_sessions", horseTrainingSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, horseTrainingMigration };
-                Assert.Equal(20, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration };
+                Assert.Equal(21, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
