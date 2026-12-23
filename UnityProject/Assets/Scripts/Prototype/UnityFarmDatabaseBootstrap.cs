@@ -82,6 +82,11 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
+        public Task RegisterSceneAnimalsAsync()
+        {
+            return RegisterPrototypeAnimalsAsync();
+        }
+
         public async Task InitializeAsync()
         {
             if (IsReady) return;
