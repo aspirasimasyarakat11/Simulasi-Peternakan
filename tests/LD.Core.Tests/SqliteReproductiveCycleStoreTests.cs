@@ -24,7 +24,7 @@ namespace LivestockDynasty.Tests
                 await new SqliteBreedCatalogStore(database).EnsureDefaultsAsync(DefaultLivestockBreedCatalog.Create());
                 var (dam, sire) = await AddCattleParentsAsync(database, farm);
 
-                var started = new SimulationTime(100);
+                var started = new SimulationTime(5000);
                 const long gestationHours = 283 * 24;
                 const long recoveryHours = 45 * 24;
                 var profile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
@@ -84,11 +84,11 @@ namespace LivestockDynasty.Tests
                     2500, 2000, 150 * 24, 60 * 24, 1, 3);
                 var policy = CreatePolicy(profile, 7000, 6500, 60, 0.1);
                 var cycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "goat",
-                    ReproductiveCycleType.Gestation, new SimulationTime(50), 150 * 24, 1, 3, sire.Id);
+                    ReproductiveCycleType.Gestation, new SimulationTime(3000), 150 * 24, 1, 3, sire.Id);
                 var store = new SqliteReproductiveCycleStore(database);
                 await store.AppendAsync(farm, cycle, profile, policy);
 
-                var abortedAt = new SimulationTime(50 + 40 * 24);
+                var abortedAt = new SimulationTime(3000 + 40 * 24);
                 await store.AbortAsync(farm, cycle.CycleId, abortedAt, "Veterinary intervention");
                 var persisted = Assert.Single(await store.ReadByFarmAsync(farm));
 
@@ -122,7 +122,7 @@ namespace LivestockDynasty.Tests
                     AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
                 await new SqliteAnimalRepository(database).AddAsync(unknownDam);
                 var store = new SqliteReproductiveCycleStore(database);
-                var started = new SimulationTime(0);
+                var started = new SimulationTime(5000);
                 var cattleProfile = new ReproductionProfile("cattle", ReproductiveCycleType.Gestation,
                     3000, 2400, 283 * 24, 45 * 24, 1, 1);
                 var cattlePolicy = CreatePolicy(cattleProfile, 10000, 9000, 65, 0.125);
