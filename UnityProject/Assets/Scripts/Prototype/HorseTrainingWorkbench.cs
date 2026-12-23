@@ -250,7 +250,7 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label("TRAINING VOLUME  |  LAST 7 IN-GAME DAYS");
                 GUILayout.Label(currentLoad.SessionCount + " sessions  |  " +
                     currentLoad.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min  |  " +
-                    currentLoad.TotalDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) + " km");
+                    currentLoad.RecordedDistanceKm.ToString("0.0", CultureInfo.InvariantCulture) + " km");
                 GUILayout.Label("Light " + currentLoad.LightMinutes.ToString("0", CultureInfo.InvariantCulture) +
                     "m  /  Moderate " + currentLoad.ModerateMinutes.ToString("0", CultureInfo.InvariantCulture) +
                     "m  /  Heavy " + currentLoad.HeavyMinutes.ToString("0", CultureInfo.InvariantCulture) + "m");
