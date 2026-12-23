@@ -40,3 +40,8 @@ The main-branch publisher independently rechecks the PBR diagnostics before copy
 
 ### Reproducible visual review render
 The Blender ingestion workflow now produces a neutral 1600×900 studio render of the textured LOD0 in its idle pose, with a ground plane, key/fill/rim lighting, and AgX colour management. The PNG is checked for size and safe path, included in the CI artifact, and published alongside the FBX files and provenance manifest as `docs/assets/generated/cattle_lod0_studio_preview.png`. This is a source-model preview, not yet a Unity in-game screenshot or visual acceptance sign-off.
+
+
+#### Current source-model render
+
+![Cattle dairy LOD0 studio preview](generated/cattle_lod0_studio_preview.png)
