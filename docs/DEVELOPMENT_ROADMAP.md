@@ -219,3 +219,8 @@ No milestone is called finished solely because its design document exists. Each 
 - Build a dedicated Unity scene that instantiates the production cattle prefab under neutral PBR lighting, reflection probe, and a close-up review camera.
 - Use it to verify actual FBX-to-URP material transfer and shadow response before moving to full farm environment art.
 - The scene builder is committed as an Editor workflow; it still needs a licensed Unity Editor run and visual review.
+
+
+### Single-command Unity Editor acceptance gate
+- A unified batch validator now builds the cattle prefab and URP lookdev scene in one Editor process, then checks the three LODs, URP/Lit material maps, hero normal map, scene lighting/camera/probe, and saved scene.
+- Next external gate: run the documented Unity 6000.0.0f1 batch command, then visually review the lookdev scene and test Idle/Graze/Walk/Trot in Play Mode.

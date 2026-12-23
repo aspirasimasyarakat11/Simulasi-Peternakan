@@ -182,3 +182,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Add an Editor builder for a dedicated cattle URP lookdev scene with neutral studio ground, ambient lighting, key/fill/rim lights, reflection probe, and close-up camera.
 - [x] Add a batch-mode entry point with explicit PASS/FAIL markers.
 - This is a material/lighting review scene, not the final gameplay farm environment. Unity Editor execution and visual review remain pending.
+
+
+### Unified Unity Editor validation entry point (2026-12-23)
+- [x] Add one Editor batch method that builds the URP cattle prefab, creates the lookdev scene, and validates LODs, URP/Lit base maps, hero normal map, camera/lights/reflection probe, and saved scene path.
+- [x] Document the exact Windows/Linux Unity 6000.0.0f1 batch commands and PASS marker.
+- The Editor batch method is committed but has not yet been run in a licensed Unity Editor; visual review and player-build smoke test remain pending.
