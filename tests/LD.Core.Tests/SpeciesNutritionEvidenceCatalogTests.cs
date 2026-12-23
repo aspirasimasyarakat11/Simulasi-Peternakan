@@ -32,9 +32,9 @@ namespace LivestockDynasty.Tests
             var pig = Assert.Single(catalog.FindBySpecies("pig"));
             var horse = Assert.Single(catalog.FindBySpecies("horse"));
 
-            Assert.Contains("net energy", pig.NutrientBasis);
+            Assert.Contains("Net energy", pig.NutrientBasis);
             Assert.Contains(pig.Limitations, x => x.Contains("ME", StringComparison.Ordinal));
-            Assert.Contains("digestible energy", horse.NutrientBasis);
+            Assert.Contains("Digestible energy", horse.NutrientBasis);
             Assert.Contains(horse.Limitations, x => x.Contains("metabolizable energy", StringComparison.Ordinal));
         }
 
