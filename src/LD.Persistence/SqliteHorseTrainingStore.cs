@@ -184,7 +184,7 @@ namespace LivestockDynasty.Persistence
                 await using var reader = await skillCheck.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false) || reader.GetInt32(1) != 1)
                     throw new InvalidOperationException("The assigned trainer must be active at the training session time.");
-                skillLevel = reader.GetDouble(0);
+                skillLevel = Convert.ToDouble(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
             }
 
             var efficiencyMultiplier = StaffWorkEstimate.EfficiencyFromSkill(skillLevel);
