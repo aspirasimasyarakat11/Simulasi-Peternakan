@@ -24,9 +24,9 @@ namespace LivestockDynasty.Tests
 
             Assert.Same(record, ledger.Records[0]);
             Assert.Equal(60, record.DurationMinutes);
-            Assert.Equal(5.5, record.DistanceKm);
-            Assert.Equal(128, record.AverageHeartRateBpm);
-            Assert.Equal(trainerId, record.TrainerStaffId);
+            Assert.Equal(5.5, record.DistanceKm.Value);
+            Assert.Equal(128d, record.AverageHeartRateBpm.Value);
+            Assert.Equal(trainerId, record.TrainerStaffId.Value);
             Assert.Equal("Morning schooling", record.Notes);
         }
 
