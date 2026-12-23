@@ -127,6 +127,12 @@ def mesh_transform_diagnostics(meshes):
             "location": list(mesh.location),
             "scale": list(mesh.scale),
             "dimensions": list(mesh.dimensions),
+            "material_names": [slot.material.name if slot.material else None for slot in mesh.material_slots],
+            "vertex_group_names": [group.name for group in mesh.vertex_groups],
+            "modifiers": [{"name": modifier.name, "type": modifier.type} for modifier in mesh.modifiers],
+            "hide_render": mesh.hide_render,
+            "hide_viewport": mesh.hide_viewport,
+            "display_type": mesh.display_type,
             "matrix_world": [list(row) for row in mesh.matrix_world],
         })
     return result
