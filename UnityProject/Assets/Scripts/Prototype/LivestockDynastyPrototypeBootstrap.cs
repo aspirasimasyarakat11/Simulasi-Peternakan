@@ -685,6 +685,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
@@ -734,6 +735,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
                     if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = true;
