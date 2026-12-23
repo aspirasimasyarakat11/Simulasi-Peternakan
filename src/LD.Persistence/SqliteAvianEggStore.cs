@@ -200,11 +200,14 @@ namespace LivestockDynasty.Persistence
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             int oldStatus;
             long oldEventHour;
+            string storedDamId;
+            string storedSpeciesCode;
+            long storedLaidHour;
             await using (var current = connection.CreateCommand())
             {
                 current.Transaction = (SqliteTransaction)transaction;
-                current.CommandText = @"SELECT status_code, last_event_hour FROM avian_eggs
-                    WHERE egg_id = $egg AND farm_id = $farm";
+                current.CommandText = @"SELECT status_code, last_event_hour, dam_id, species_code, laid_hour
+                    FROM avian_eggs WHERE egg_id = $egg AND farm_id = $farm";
                 current.Parameters.AddWithValue("$egg", egg.EggId.ToString("D"));
                 current.Parameters.AddWithValue("$farm", farmId.Trim());
                 await using var reader = await current.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -212,8 +215,15 @@ namespace LivestockDynasty.Persistence
                     throw new InvalidOperationException("Avian egg does not exist in this farm.");
                 oldStatus = reader.GetInt32(0);
                 oldEventHour = reader.GetInt64(1);
+                storedDamId = reader.GetString(2);
+                storedSpeciesCode = reader.GetString(3);
+                storedLaidHour = reader.GetInt64(4);
             }
 
+            if (!string.Equals(storedDamId, egg.DamId.ToString(), StringComparison.Ordinal) ||
+                !string.Equals(storedSpeciesCode, egg.SpeciesCode, StringComparison.Ordinal) ||
+                storedLaidHour != egg.LaidAt.TotalHours)
+                throw new InvalidOperationException("Egg state update cannot change its original dam, species, or laid time.");
             ValidateTransition((AvianEggStatus)oldStatus, egg.Status, eventAt, egg);
             if (eventAt.TotalHours < oldEventHour)
                 throw new InvalidOperationException("Egg lifecycle event time cannot move backwards.");
@@ -297,7 +307,7 @@ namespace LivestockDynasty.Persistence
             command.CommandText = @"SELECT event_id, farm_id, egg_id, event_code, simulation_hour,
                 previous_status, new_status, sire_id, incubation_started_hour, due_hour,
                 last_candled_hour, last_embryo_viability, hatchling_id, outcome_reason, recorded_at_utc
-                FROM avian_egg_events WHERE egg_id = $egg ORDER BY simulation_hour, event_id";
+                FROM avian_egg_events WHERE egg_id = $egg ORDER BY rowid";
             command.Parameters.AddWithValue("$egg", eggId.ToString("D"));
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
