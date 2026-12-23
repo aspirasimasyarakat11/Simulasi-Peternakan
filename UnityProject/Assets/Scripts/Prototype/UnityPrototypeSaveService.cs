@@ -28,6 +28,7 @@ namespace LivestockDynasty.UnityPrototype
         {
             public string species;
             public string prototypeId;
+            public string persistentAnimalId;
             public Vector3 position;
             public Quaternion rotation;
             public bool needsAttention;
