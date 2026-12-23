@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using LivestockDynasty.Species;
 using Xunit;
 
@@ -28,6 +29,16 @@ namespace LivestockDynasty.Tests
                         breed.EvidenceGrade == BiologicalEvidenceGrade.IndustryReference);
                 }
             }
+        }
+
+        [Fact]
+        public void BreedIdsAreGloballyUniqueForThePersistentSqliteBreedKey()
+        {
+            var catalog = DefaultLivestockBreedCatalog.Create();
+            var ids = catalog.All.Select(x => x.BreedId).ToArray();
+
+            Assert.Equal(ids.Length, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.True(catalog.TryGet("duck", "bali-local-duck", out _));
         }
 
         [Fact]
