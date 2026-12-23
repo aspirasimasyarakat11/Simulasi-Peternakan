@@ -49,8 +49,10 @@ namespace LivestockDynasty.Tests
                 var staffMigration = new SqliteMigration("0012_farm_staff_payroll", staffSchema);
                 var assignmentSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0013_staff_assignments.sql"));
                 var assignmentMigration = new SqliteMigration("0013_staff_assignments", assignmentSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration };
-                Assert.Equal(13, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var feedingHistorySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0014_animal_feed_consumption_history.sql"));
+                var feedingHistoryMigration = new SqliteMigration("0014_animal_feed_consumption_history", feedingHistorySchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration };
+                Assert.Equal(14, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
@@ -140,6 +142,33 @@ namespace LivestockDynasty.Tests
                 });
                 Assert.Equal(107.75, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 Assert.Equal(40, await feed.GetAvailableAsync("farm-test", "corn"), 6);
+
+                var offeredInventory = new FeedInventory();
+                offeredInventory.Receive("alfalfa-hay", 3);
+                var feedingFinance = new FarmFinanceLedger("IDR", 10000m, new SimulationTime(0));
+                var feedingRecord = new IndividualFeedConsumptionService().RecordFeeding(
+                    damId.ToString(), new SimulationTime(1190),
+                    new[] { new RationLine(hay, 1.5) }, offeredInventory, feedingFinance, "feed-dam-1190");
+                var feedingStore = new SqliteAnimalFeedConsumptionStore(database);
+                await feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-1190",
+                    feedingRecord, DateTimeOffset.UtcNow);
+                var feedingHistory = await feedingStore.ReadByAnimalAsync(damId.ToString());
+                Assert.Single(feedingHistory);
+                Assert.Equal(1.5, feedingHistory[0].TotalQuantityKgAsFed, 6);
+                Assert.Equal(1.5m, feedingHistory[0].TotalCost);
+                Assert.Equal("IDR", feedingHistory[0].CurrencyCode);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                    feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-1190",
+                        feedingRecord, DateTimeOffset.UtcNow));
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var immutableFeed = connection.CreateCommand();
+                    immutableFeed.CommandText = @"UPDATE animal_feed_consumption_events
+                        SET total_quantity_kg_as_fed = 99 WHERE reference_code = 'feed-dam-1190'";
+                    await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
+                        immutableFeed.ExecuteNonQueryAsync());
+                }
 
                 var productionStore = new SqliteAnimalProductionStore(database);
                 var milkRecord = new AnimalProductionRecord(damId, new SimulationTime(1200),
@@ -572,7 +601,7 @@ namespace LivestockDynasty.Tests
                 var slotInfo = await saveSlots.SaveAsync("main-save", "Main Farm — Day 1");
                 Assert.Equal("main-save", slotInfo.SlotId);
                 Assert.Equal("Main Farm — Day 1", slotInfo.DisplayName);
-                Assert.Equal(13, slotInfo.SchemaMigrationCount);
+                Assert.Equal(14, slotInfo.SchemaMigrationCount);
                 Assert.Single(await saveSlots.ListSlotsAsync());
                 var restoredSlotInfo = await new SqliteSaveSlotManager(restoredDatabase, saveDirectory)
                     .RestoreAsync("main-save");

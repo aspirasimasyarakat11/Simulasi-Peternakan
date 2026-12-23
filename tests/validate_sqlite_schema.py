@@ -17,6 +17,7 @@ PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_l
 BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_building_instances.sql"
 STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sql"
 STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assignments.sql"
+FEED_HISTORY_MIGRATION = ROOT / "database" / "migrations" / "0014_animal_feed_consumption_history.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -24,6 +25,8 @@ def expect_integrity_error(connection, statement):
     except sqlite3.IntegrityError:
         return
     raise AssertionError(f"Expected SQLite integrity failure: {statement}")
+
+# Feed-history schema checks use the same nutrient-unit column names as migration 0014.
 
 def main():
     connection = sqlite3.connect(":memory:")
@@ -359,6 +362,7 @@ def main():
     expect_integrity_error(connection, """UPDATE farm_staff_members
         SET role_code='backdated', last_updated_hour=30 WHERE staff_id='staff-3'""")
     connection.executescript(STAFF_ASSIGNMENT_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
     connection.execute("""INSERT INTO farm_staff_assignments
         (assignment_id, staff_id, farm_id, building_instance_id, species_code,
          task_code, assigned_hour, ended_hour, last_updated_hour)
@@ -384,8 +388,27 @@ def main():
     assert connection.execute("SELECT COUNT(*) FROM farm_staff_assignment_history WHERE assignment_id='assignment-2'").fetchone()[0] == 2
     expect_integrity_error(connection, """UPDATE farm_staff_assignment_history
         SET event_type=1 WHERE assignment_id='assignment-2' AND simulation_hour=60""")
+    connection.execute("""INSERT INTO animal_feed_consumption_events
+        (feeding_event_id, farm_id, animal_id, simulation_hour, total_quantity_kg_as_fed,
+         total_cost_decimal, currency_code, reference_code, recorded_at_utc)
+        VALUES ('feed-event-1', 'farm-1', 'animal-1', 80, 2.5, '125', 'IDR',
+                'feed-reference-1', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animal_feed_consumption_lines
+        (feeding_event_id, line_number, ingredient_id, quantity_kg_as_fed,
+         dry_matter_fraction, crude_protein_grams_per_kg_dm, metabolizable_energy_mj_per_kg_dm, cost_per_kg_as_fed_decimal)
+        VALUES ('feed-event-1', 0, 'hay', 2.5, 0.9, 8, 10, '50')""")
+    assert connection.execute("SELECT COUNT(*) FROM animal_feed_consumption_lines WHERE feeding_event_id='feed-event-1'").fetchone()[0] == 1
+    expect_integrity_error(connection, """INSERT INTO animal_feed_consumption_events
+        (feeding_event_id, farm_id, animal_id, simulation_hour, total_quantity_kg_as_fed,
+         total_cost_decimal, currency_code, reference_code, recorded_at_utc)
+        VALUES ('feed-event-2', 'farm-1', 'animal-1', 81, 1, '50', 'IDR',
+                'feed-reference-1', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE animal_feed_consumption_events
+        SET total_quantity_kg_as_fed=3 WHERE feeding_event_id='feed-event-1'""")
+    expect_integrity_error(connection, """DELETE FROM animal_feed_consumption_lines
+        WHERE feeding_event_id='feed-event-1'""")
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll and assignments.")
+    print("SQLite schema validation passed: seven species, lineage/FKs, feed, finance, production lots/sales, health, genetics, horse career, blueprints/buildings, ownership, staff payroll, assignments, and immutable individual feeding history.")
     connection.close()
 
 if __name__ == "__main__":
