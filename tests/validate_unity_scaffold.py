@@ -61,6 +61,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -121,6 +122,15 @@ assert "_refreshing" in avian_workbench
 assert "_avianProductionWorkbench.InitializePersistent" in bootstrap
 assert "SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "poultry.IsVisible" in selection_controller
+hatchery_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs").read_text(encoding="utf-8")
+assert "ReadClutchesByFarmAsync" in hatchery_workbench
+assert "RecordFertilization" in hatchery_workbench
+assert "StartIncubation" in hatchery_workbench
+assert "RecordCandling" in hatchery_workbench
+assert "HatchWithHatchlingAsync" in hatchery_workbench
+assert "Hatch and register new animal" in hatchery_workbench
+assert "_avianHatcheryWorkbench.InitializePersistent" in bootstrap
+assert "hatchery.IsVisible" in selection_controller
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
 assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
