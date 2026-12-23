@@ -10,7 +10,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] .NET 8 automated test project and GitHub Actions workflow added
 - [x] World clock snapshot and persistence contract
 - [x] Event journal sequencing coordinator
-- [x] Latest verified CI run #682: 288 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed. The net8.0 test build has two xUnit analyzer warnings and no errors
+- [x] Latest verified CI run #51244778015: 293 automated tests passed; netstandard2.1 persistence build and SQLite/Unity scaffold validators passed.
 - [x] Initial SQLite schema executed in CI; SQLite animal repository, append-only event store, and world-clock snapshot adapters implemented and round-trip tested
 - [x] Versioned migration runner with immutable SHA-256 checksums and transactional migrations
 - [x] SQLite durable farm feed stock with atomic receipt/consumption and stock-underflow protection
@@ -35,6 +35,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [ ] Species-specific chromosome / locus definitions and validated species trait maps
 - [x] Genotype, genetic evaluation, phenotype/condition observations represented as separate concepts
 - [x] Deterministic seeded inheritance foundation
+- [x] Age-based growth, avian laying, mammalian breeding eligibility, and gestation require verified birth time; unknown birth-time sentinels cannot create false maturity
 - [x] Pedigree graph analysis, inbreeding coefficient, and relationship checks
 - [x] Breeding eligibility checks and configurable gestation/incubation cycle aggregate
 - [x] Individual avian egg and clutch lifecycle primitives (fertility, incubation, candling, hatch/failure)

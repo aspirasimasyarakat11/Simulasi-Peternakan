@@ -17,19 +17,20 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #51243717534 passed</badge>
+<badge color="success">CI #51244778015 passed</badge>
 
 - Release test build: 2 xUnit analyzer warnings, 0 errors.
-- Automated tests: 288 passed, 0 failed, 0 skipped.
+- Automated tests: 293 passed, 0 failed, 0 skipped.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
-- [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51243717534)
+- [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
 ## Implemented foundations
 
 ### Animal identity, biology and genetics
 - Permanent animal identity, lifecycle, lineage, species/breed validation, and append-only event sequencing.
+- Age-based growth assessment, sourced age-band comparison, avian laying, mammalian breeding eligibility, and gestation start now require verified birth time; unknown birth time is never treated as the zero-hour sentinel.
 - Deterministic inheritance foundation, pedigree analysis, inbreeding and relationship checks, and breeding eligibility.
 - Evidence-graded species biology profiles and sourced starter reproductive-duration references for all seven species.
 - Starter breed/line catalogue with 48 entries and production-purpose tags; unsupported origin data remains explicitly unknown.
