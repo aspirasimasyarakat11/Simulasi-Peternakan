@@ -35,6 +35,14 @@ namespace LD.Core.Tests
                 restoreMutation.Dispose();
                 SaveSlotInfo restored = await restoreTask;
                 Assert.Equal(saved.SlotId, restored.SlotId);
+
+                using (await database.Operations.EnterExclusiveAsync())
+                {
+                    SaveSlotInfo pairedSave = await slots.SaveUnderExclusiveLeaseAsync("paired", "Paired Scene");
+                    Assert.Equal("paired", pairedSave.SlotId);
+                    SaveSlotInfo pairedRestore = await slots.RestoreUnderExclusiveLeaseAsync("paired");
+                    Assert.Equal("paired", pairedRestore.SlotId);
+                }
             }
             finally
             {
@@ -42,6 +50,25 @@ namespace LD.Core.Tests
             }
         }
 
+        [Fact]
+        public async Task SaveUnderExclusiveLeaseRejectsCallsWithoutActiveLease()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "ld-farm-coordination-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var database = new SqliteDatabase("Data Source=" + Path.Combine(root, "active.sqlite"));
+                var slots = new SqliteSaveSlotManager(database, Path.Combine(root, "slots"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    slots.SaveUnderExclusiveLeaseAsync("main", "Main Farm"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    slots.RestoreUnderExclusiveLeaseAsync("main"));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
 
     }
 }
