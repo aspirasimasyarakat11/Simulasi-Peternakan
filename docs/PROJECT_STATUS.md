@@ -17,10 +17,12 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #51244778015 passed</badge>
+<badge color="success">PR CI #51255707606 passed</badge>
 
-- Release test build: 2 xUnit analyzer warnings, 0 errors.
-- Automated tests: 293 passed, 0 failed, 0 skipped.
+- Release test build: 2 existing xUnit analyzer warnings, 0 errors.
+- Automated tests: 311 passed, 0 failed, 0 skipped.
+- SQLite schema validation and Unity scaffold validation passed with migration 0020 included.
+- Post-merge main CI #51255888974 was queued at the last check.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
@@ -56,12 +58,13 @@ Last updated: 2026-12-23
 - Placed building instances persist coordinates, rotation, construction progress, structural condition, operational state, and immutable maintenance/construction history.
 - Farm staff roster persists role, skill, daily wage, contract history, accrued full days, and individual payroll entries. Payroll is finance-linked and all-or-nothing if funds are insufficient.
 - Staff can hold one active task assignment, optionally linked to a playable species and operational building. Assignment history is immutable and exposes a skill-efficiency multiplier.
-- Staff-assisted individual feeding can be settled atomically with feed stock deduction, farm cash debit, immutable ration/event history, and an append-only work record tied to the active feeding assignment. The adapter enforces species targeting and elapsed capacity using the saved skill level; it is an initial per-animal operation adapter, not yet a daily scheduled workload system.
+- Staff-assisted individual feeding is settled atomically with feed stock deduction, farm cash debit, immutable ration/event history, and an append-only work record tied to the active feeding assignment. It enforces species targeting and elapsed capacity using saved skill; it is not itself a daily scheduled workload system.
+- A daily whole-animal feeding workload assessor now estimates how many animals one feeding assignment can cover within a specified daily shift, respects assignment start/end and species scope, applies persisted skill, and reports unfinished herd count and unused hours. Work units per animal and base throughput are operational tuning inputs, not sourced biological feed requirements; this remains a planning estimate, not persisted completion of daily feeding.
 - A deterministic work-capacity estimator converts assigned hours, base task rate, and skill into capped completed work units plus remaining work/time. Persisted staff assignments expose this estimate directly using their saved skill level, with tests for full and partial capacity. This is still a planning estimate: it does not yet record completed feeding, cleaning, veterinary, production, or training actions.
-- Staff productivity is now connected to an initial atomic per-animal feeding operation. Cleaning, veterinary, production, and horse-training adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
+- Staff productivity is connected to an atomic per-animal feeding operation and a tested daily herd workload estimator. Cleaning, veterinary, production, and horse-training operation adapters remain incomplete. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0019 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, and prototype scene building placements.
+- SQLite migrations 0001–0020 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, prototype scene building placements, and append-only staff task-work records.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
 - Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, and immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, and atomic feed settlement.
 - SQLite backup/restore validates integrity and foreign keys.
@@ -80,7 +83,7 @@ Last updated: 2026-12-23
 
 1. Implement and test seven independent individual-level species runtime modules for growth, reproduction, production, welfare, and health. Population references are inputs, not proof that the species are complete.
 2. Expand breed-, sex-, age-, production-stage-, and region-specific biological data with evidence and uncertainty ranges.
-3. Connect staff assignments and skill efficiency to daily farm operations and productivity.
+3. Extend staff productivity beyond the tested daily feeding workload estimator into persisted daily feeding execution, cleaning, veterinary, production, and horse-training operations.
 4. Complete species-specific rations, water demand, environmental stress, housing standards, disease/diagnostic systems, and veterinary workflows.
 5. Finish the economy: processing, storage, contracts, debt, machinery, maintenance, logistics, market-data ingestion, and meaningful money sinks.
 6. Complete horse training, fatigue, injury/recovery, race discipline rules, and breed-aware performance.
