@@ -33,6 +33,18 @@ BEGIN
           AND abs(NEW.work_units - NEW.hours_used * NEW.base_work_units_per_hour * NEW.efficiency_multiplier) < 0.000001
     ) THEN RAISE(ABORT, 'horse training staff work must match historical trainer skill, assignment, and session') END;
 
+    SELECT CASE WHEN EXISTS (
+        SELECT 1
+        FROM horse_training_staff_work existing_work
+        INNER JOIN horse_training_sessions existing_session
+            ON existing_session.record_id = existing_work.training_record_id
+        INNER JOIN horse_training_sessions new_session
+            ON new_session.record_id = NEW.training_record_id
+        WHERE existing_work.assignment_id = NEW.assignment_id
+          AND existing_session.started_hour < new_session.ended_hour
+          AND existing_session.ended_hour > new_session.started_hour
+    ) THEN RAISE(ABORT, 'one trainer cannot conduct overlapping horse training sessions') END;
+
     SELECT CASE WHEN (
         COALESCE((SELECT SUM(hours_used) FROM horse_training_staff_work
                   WHERE assignment_id = NEW.assignment_id
