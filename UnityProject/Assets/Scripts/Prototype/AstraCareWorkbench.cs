@@ -22,6 +22,7 @@ namespace LivestockDynasty.UnityPrototype
         private string _farmId;
         private bool _visible;
         private bool _loading;
+        private int _loadGeneration;
         private bool _ready;
         private string _loadedAnimalId;
         private SimulationTime _currentTime = new SimulationTime(0);
@@ -77,11 +78,12 @@ namespace LivestockDynasty.UnityPrototype
 
         private async Task LoadHistoryAsync(AnimalId animalId)
         {
-            if (_loading) return;
+            int generation = ++_loadGeneration;
             _loading = true;
             try
             {
                 var persisted = await _healthStore.ReadObservationsByAnimalAsync(animalId);
+                if (generation != _loadGeneration) return;
                 _observations.Clear();
                 foreach (var item in persisted.Where(x =>
                     string.Equals(x.FarmId, _farmId, StringComparison.Ordinal)))
@@ -97,7 +99,7 @@ namespace LivestockDynasty.UnityPrototype
             }
             finally
             {
-                _loading = false;
+                if (generation == _loadGeneration) _loading = false;
             }
         }
 
