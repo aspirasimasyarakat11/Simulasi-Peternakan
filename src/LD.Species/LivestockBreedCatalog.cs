@@ -185,6 +185,16 @@ namespace LivestockDynasty.Species
                 "https://babel.brmp.pertanian.go.id/index.php/berita/mengenal-bibit-kambing-peranakan-etawah-pe-sesuai-sni-7352-1-2015",
                 "Balai Perakitan dan Pengujian Pertanian, Kementerian Pertanian",
                 "Indonesian composite of Kacang and Etawah; source documents long pendulous ears and convex facial profile.");
+
+            catalog.Register(new LivestockBreedDefinition("sapera", "goat",
+                "Sapera (Saanen sire × PE dam)", "Indonesia",
+                new[] { "dairy", "milk", "crossbred-line", "tropical-adapted" },
+                "Association of CSN1S1 gene polymorphism on milk components of the Indonesian local PE cross-dairy goats",
+                "https://pmc.ncbi.nlm.nih.gov/articles/PMC12186797/",
+                "Anggraini et al. (2025), Journal of Advanced Veterinary and Animal Research; IPB University and Research Center for Animal Husbandry, BRIN",
+                BiologicalEvidenceGrade.PeerReviewed,
+                "Experimental dairy cross: Saanen sire × Peranakan Etawah dam; study population was 50% Saanen and 50% PE, not a claim that every Sapera line has identical production."));
+
             Add(catalog, "boerka", "goat", "Boerka", "Indonesia",
                 new[] { "meat", "growth", "tropical-adapted" },
                 "Kenali Ragam Kambing dan Domba",
