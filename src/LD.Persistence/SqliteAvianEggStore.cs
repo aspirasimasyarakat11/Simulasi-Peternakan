@@ -256,6 +256,143 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Atomically registers a hatchling identity and inherited genotype, then transitions
+        /// the source egg to Hatched. Any failed insert or lifecycle trigger rolls back all writes.
+        /// </summary>
+        public async Task HatchWithHatchlingAsync(string farmId, AvianEgg egg,
+            AnimalIdentity hatchling, GenotypeProfile genotype, SimulationTime eventAt,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (egg == null) throw new ArgumentNullException(nameof(egg));
+            if (hatchling == null) throw new ArgumentNullException(nameof(hatchling));
+            if (genotype == null) throw new ArgumentNullException(nameof(genotype));
+            if (egg.Status != AvianEggStatus.Hatched || !egg.HatchlingId.HasValue ||
+                !egg.DueAt.HasValue || !egg.SireId.HasValue ||
+                !hatchling.DamId.HasValue || !hatchling.SireId.HasValue ||
+                egg.HatchlingId.Value != hatchling.Id ||
+                genotype.AnimalId != hatchling.Id ||
+                !string.Equals(genotype.SpeciesCode, hatchling.SpeciesCode, StringComparison.Ordinal) ||
+                !string.Equals(hatchling.SpeciesCode, egg.SpeciesCode, StringComparison.Ordinal) ||
+                !string.Equals(hatchling.FarmId, farmId.Trim(), StringComparison.Ordinal) ||
+                hatchling.DamId.Value != egg.DamId || hatchling.SireId.Value != egg.SireId.Value ||
+                !hatchling.BirthTimeKnown || hatchling.BirthTime != eventAt ||
+                eventAt < egg.DueAt.Value)
+                throw new InvalidOperationException("Hatchling identity and genotype must match the hatched egg, parents, farm, and hatch hour.");
+
+            var loci = genotype.Loci.Values.OrderBy(x => x.LocusId, StringComparer.Ordinal).ToArray();
+            if (loci.Length == 0)
+                throw new InvalidOperationException("A hatchling requires at least one inherited genotype locus.");
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            int oldStatus;
+            long oldEventHour;
+            string storedDamId;
+            string storedSpeciesCode;
+            long storedLaidHour;
+            await using (var current = connection.CreateCommand())
+            {
+                current.Transaction = (SqliteTransaction)transaction;
+                current.CommandText = @"SELECT status_code, last_event_hour, dam_id, species_code, laid_hour
+                    FROM avian_eggs WHERE egg_id=$egg AND farm_id=$farm";
+                current.Parameters.AddWithValue("$egg", egg.EggId.ToString("D"));
+                current.Parameters.AddWithValue("$farm", farmId.Trim());
+                await using var reader = await current.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("Avian egg does not exist in this farm.");
+                oldStatus = reader.GetInt32(0);
+                oldEventHour = reader.GetInt64(1);
+                storedDamId = reader.GetString(2);
+                storedSpeciesCode = reader.GetString(3);
+                storedLaidHour = reader.GetInt64(4);
+            }
+
+            if (!string.Equals(storedDamId, egg.DamId.ToString(), StringComparison.Ordinal) ||
+                !string.Equals(storedSpeciesCode, egg.SpeciesCode, StringComparison.Ordinal) ||
+                storedLaidHour != egg.LaidAt.TotalHours)
+                throw new InvalidOperationException("Egg state update cannot change its original dam, species, or laid time.");
+            ValidateTransition((AvianEggStatus)oldStatus, egg.Status, eventAt, egg);
+            if ((AvianEggStatus)oldStatus != AvianEggStatus.Incubating ||
+                eventAt.TotalHours < oldEventHour)
+                throw new InvalidOperationException("Only a chronological incubating egg can be atomically hatched.");
+
+            await using (var animal = connection.CreateCommand())
+            {
+                animal.Transaction = (SqliteTransaction)transaction;
+                animal.CommandText = @"INSERT INTO animals
+                    (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id,
+                     created_at_utc, birth_time_known)
+                    VALUES ($id, $species, $breed, $farm, $sex, $birth, $dam, $sire, $created, 1)";
+                animal.Parameters.AddWithValue("$id", hatchling.Id.ToString());
+                animal.Parameters.AddWithValue("$species", hatchling.SpeciesCode);
+                animal.Parameters.AddWithValue("$breed", hatchling.BreedId);
+                animal.Parameters.AddWithValue("$farm", hatchling.FarmId);
+                animal.Parameters.AddWithValue("$sex", (int)hatchling.Sex);
+                animal.Parameters.AddWithValue("$birth", hatchling.BirthTime.TotalHours);
+                animal.Parameters.AddWithValue("$dam", hatchling.DamId.Value.ToString());
+                animal.Parameters.AddWithValue("$sire", hatchling.SireId.Value.ToString());
+                animal.Parameters.AddWithValue("$created", UtcNow());
+                await animal.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var ownership = connection.CreateCommand())
+            {
+                ownership.Transaction = (SqliteTransaction)transaction;
+                ownership.CommandText = @"INSERT INTO animal_current_ownership (animal_id, farm_id)
+                    VALUES ($animal, $farm)";
+                ownership.Parameters.AddWithValue("$animal", hatchling.Id.ToString());
+                ownership.Parameters.AddWithValue("$farm", farmId.Trim());
+                await ownership.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var locus in loci)
+            {
+                await using var insert = connection.CreateCommand();
+                insert.Transaction = (SqliteTransaction)transaction;
+                insert.CommandText = @"INSERT INTO animal_genotype_loci
+                    (animal_id, species_code, locus_id, maternal_allele, paternal_allele, recorded_at_utc)
+                    VALUES ($animal, $species, $locus, $maternal, $paternal, $recorded)";
+                insert.Parameters.AddWithValue("$animal", hatchling.Id.ToString());
+                insert.Parameters.AddWithValue("$species", genotype.SpeciesCode);
+                insert.Parameters.AddWithValue("$locus", locus.LocusId);
+                insert.Parameters.AddWithValue("$maternal", locus.MaternalAllele);
+                insert.Parameters.AddWithValue("$paternal", locus.PaternalAllele);
+                insert.Parameters.AddWithValue("$recorded", UtcNow());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var update = connection.CreateCommand())
+            {
+                update.Transaction = (SqliteTransaction)transaction;
+                update.CommandText = @"UPDATE avian_eggs SET
+                    sire_id=$sire, status_code=$status,
+                    incubation_started_hour=$incubation, due_hour=$due,
+                    last_candled_hour=$candled, last_embryo_viability=$viability,
+                    hatchling_id=$hatchling, outcome_reason=$reason,
+                    last_event_hour=$event, updated_at_utc=$updated
+                    WHERE egg_id=$egg AND farm_id=$farm";
+                update.Parameters.AddWithValue("$sire", egg.SireId.Value.ToString());
+                update.Parameters.AddWithValue("$status", (int)egg.Status);
+                update.Parameters.AddWithValue("$incubation", egg.IncubationStartedAt.Value.TotalHours);
+                update.Parameters.AddWithValue("$due", egg.DueAt.Value.TotalHours);
+                update.Parameters.AddWithValue("$candled", egg.LastCandledAt.HasValue ? (object)egg.LastCandledAt.Value.TotalHours : DBNull.Value);
+                update.Parameters.AddWithValue("$viability", egg.LastEmbryoViability.HasValue ? (object)(egg.LastEmbryoViability.Value ? 1 : 0) : DBNull.Value);
+                update.Parameters.AddWithValue("$hatchling", hatchling.Id.ToString());
+                update.Parameters.AddWithValue("$reason", (object)egg.OutcomeReason ?? DBNull.Value);
+                update.Parameters.AddWithValue("$event", eventAt.TotalHours);
+                update.Parameters.AddWithValue("$updated", UtcNow());
+                update.Parameters.AddWithValue("$egg", egg.EggId.ToString("D"));
+                update.Parameters.AddWithValue("$farm", farmId.Trim());
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Avian egg hatch update did not affect exactly one record.");
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         public async Task<IReadOnlyList<PersistedAvianEgg>> ReadByFarmAsync(string farmId,
             CancellationToken cancellationToken = default)
         {
