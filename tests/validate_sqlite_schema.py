@@ -369,6 +369,7 @@ def main():
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
+    assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-1'").fetchone()[0] == 1
     connection.execute("UPDATE animals SET birth_time_known = 0 WHERE animal_id = 'animal-2'")
     assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-2'").fetchone()[0] == 0
     expect_integrity_error(connection, "UPDATE animals SET birth_time_known = 2 WHERE animal_id = 'animal-2'")
