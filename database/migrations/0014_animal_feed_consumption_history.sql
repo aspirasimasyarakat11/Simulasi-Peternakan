@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS animal_feed_consumption_lines (
     quantity_kg_as_fed REAL NOT NULL CHECK (quantity_kg_as_fed > 0),
     dry_matter_fraction REAL NOT NULL CHECK (dry_matter_fraction > 0 AND dry_matter_fraction <= 1),
     crude_protein_grams_per_kg_dm REAL NOT NULL CHECK (crude_protein_grams_per_kg_dm >= 0),
-    metabolizable_metabolizable_energy_mj_per_kg_dm REAL NOT NULL CHECK (metabolizable_energy_mj_per_kg_dm >= 0),
+    metabolizable_energy_mj_per_kg_dm REAL NOT NULL CHECK (metabolizable_energy_mj_per_kg_dm >= 0),
     cost_per_kg_as_fed_decimal TEXT NOT NULL,
     PRIMARY KEY (feeding_event_id, line_number),
     FOREIGN KEY (feeding_event_id) REFERENCES animal_feed_consumption_events(feeding_event_id) ON DELETE RESTRICT
