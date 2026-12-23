@@ -655,7 +655,7 @@ namespace LivestockDynasty.UnityPrototype
                     ? new WorldClock(new SimulationTime((long)snapshot.simulationHours), 30.0, 1.0)
                     : savedClock.Restore(30.0);
 
-                await _databaseBootstrap.RegisterSceneAnimalsAsync();
+                await _databaseBootstrap.RegisterSceneAnimalsUnderExclusiveLeaseAsync(exclusiveLease);
                 if (_horseTrainingWorkbench != null)
                     await _horseTrainingWorkbench.RefreshAsync();
                 if (_poultryPerformanceWorkbench != null)
