@@ -125,7 +125,7 @@ namespace LivestockDynasty.Persistence
         public string ReferenceCode { get; }
         public DateTimeOffset RecordedAtUtc { get; }
 
-        internal AnimalFeedConsumptionSummary(string eventId, string farmId, string animalId,
+        public AnimalFeedConsumptionSummary(string eventId, string farmId, string animalId,
             long simulationHour, double quantity, decimal cost, string currencyCode,
             string referenceCode, DateTimeOffset recordedAtUtc)
         {

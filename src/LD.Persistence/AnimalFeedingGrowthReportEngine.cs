@@ -30,6 +30,28 @@ namespace LivestockDynasty.Persistence
             if (feed.Any(x => x.AnimalId != animal.Id.ToString()) ||
                 disappearance.Any(x => x.AnimalId != animal.Id.ToString()))
                 throw new InvalidOperationException("Every feed history record must belong to the reported animal.");
+            if (feed.Any(x => string.IsNullOrWhiteSpace(x.EventId)) ||
+                disappearance.Any(x => string.IsNullOrWhiteSpace(x.EventId)))
+                throw new InvalidOperationException("Feed history event IDs are required.");
+            if (feed.Select(x => x.EventId).Distinct(StringComparer.Ordinal).Count() != feed.Length ||
+                disappearance.Select(x => x.EventId).Distinct(StringComparer.Ordinal).Count() != disappearance.Length)
+                throw new InvalidOperationException("Duplicate feed history events cannot be aggregated.");
+            if (feed.Any(x => string.IsNullOrWhiteSpace(x.FarmId) ||
+                string.IsNullOrWhiteSpace(x.CurrencyCode) || x.CurrencyCode.Trim().Length != 3 ||
+                string.IsNullOrWhiteSpace(x.ReferenceCode) || x.TotalQuantityKgAsFed <= 0 ||
+                double.IsNaN(x.TotalQuantityKgAsFed) || double.IsInfinity(x.TotalQuantityKgAsFed) ||
+                x.TotalCost < 0))
+                throw new InvalidOperationException("Feeding history contains invalid quantity, cost, farm, currency, or reference data.");
+            if (disappearance.Any(x => string.IsNullOrWhiteSpace(x.FarmId) ||
+                string.IsNullOrWhiteSpace(x.ReferenceCode) || x.TotalOfferedKgAsFed < 0 ||
+                x.TotalRefusedKgAsFed < 0 || x.TotalSpilledKgAsFed < 0 ||
+                x.TotalApparentDisappearanceKgAsFed < 0 ||
+                double.IsNaN(x.TotalOfferedKgAsFed) || double.IsInfinity(x.TotalOfferedKgAsFed) ||
+                double.IsNaN(x.TotalRefusedKgAsFed) || double.IsInfinity(x.TotalRefusedKgAsFed) ||
+                double.IsNaN(x.TotalSpilledKgAsFed) || double.IsInfinity(x.TotalSpilledKgAsFed) ||
+                double.IsNaN(x.TotalApparentDisappearanceKgAsFed) || double.IsInfinity(x.TotalApparentDisappearanceKgAsFed)))
+                throw new InvalidOperationException("Feed-disappearance history contains invalid measured quantities.");
+
 
             var windowFeed = feed.Where(x => x.SimulationHour >= startHour && x.SimulationHour <= endHour).ToArray();
             var windowDisappearance = disappearance
