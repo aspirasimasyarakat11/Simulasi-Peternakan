@@ -155,7 +155,9 @@ namespace LivestockDynasty.UnityPrototype
             }
 
             var selected = _selection == null ? null : _selection.SelectedAnimal;
-            if (selected == null || !AnimalId.TryParse(selected.PersistentAnimalId, out var horseId))
+            if (selected == null || selected.Species != "horse" ||
+                !AnimalId.TryParse(selected.PersistentAnimalId, out var horseId) ||
+                _allTrainingRecords.Any(item => item.HorseId != horseId))
             {
                 _workloadTrend = null;
                 return;
