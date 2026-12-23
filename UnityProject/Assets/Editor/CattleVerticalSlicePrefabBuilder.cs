@@ -73,8 +73,11 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 collider.radius = Mathf.Max(0.1f, Mathf.Max(bounds.size.x, bounds.size.z) * 0.28f);
 
                 EnsureFolder("Assets/Resources/Animals/Cattle");
-                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
-                Debug.Log("Built cattle vertical-slice prefab: " + PrefabPath);
+                var savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                if (savedPrefab == null)
+                    throw new InvalidOperationException("Unity did not save the cattle vertical-slice prefab.");
+                ValidateSavedPrefab();
+                Debug.Log("Built and validated cattle vertical-slice prefab: " + PrefabPath);
             }
             finally
             {
@@ -177,10 +180,75 @@ namespace LivestockDynasty.UnityPrototype.Editor
 
         private static Dictionary<string, Transform> BuildBoneMap(Transform root)
         {
-            var bones = root.GetComponentsInChildren<Transform>(true)
+            var groups = root.GetComponentsInChildren<Transform>(true)
                 .GroupBy(transform => transform.name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-            return bones;
+                .ToArray();
+            var duplicateNames = groups.Where(group => group.Count() > 1)
+                .Select(group => group.Key).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            if (duplicateNames.Length > 0)
+                throw new InvalidOperationException("LOD0 has ambiguous duplicate bone/transform names: " +
+                    string.Join(", ", duplicateNames));
+            return groups.ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
+        }
+
+        private static void ValidateSavedPrefab()
+        {
+            GameObject prefab = PrefabUtility.LoadPrefabContents(PrefabPath);
+            if (prefab == null)
+                throw new InvalidOperationException("Unity could not reload the saved cattle prefab.");
+
+            try
+            {
+                var lodGroup = prefab.GetComponent<LODGroup>();
+                if (lodGroup == null)
+                    throw new InvalidOperationException("Saved cattle prefab has no LODGroup.");
+                var lods = lodGroup.GetLODs();
+                if (lods.Length != 3 || !(lods[0].screenRelativeTransitionHeight >
+                    lods[1].screenRelativeTransitionHeight &&
+                    lods[1].screenRelativeTransitionHeight > lods[2].screenRelativeTransitionHeight))
+                    throw new InvalidOperationException("Saved cattle prefab must contain three descending LOD levels.");
+
+                var animators = prefab.GetComponentsInChildren<Animator>(true);
+                if (animators.Length != 1 || animators[0].avatar == null ||
+                    animators[0].runtimeAnimatorController == null)
+                    throw new InvalidOperationException("Saved cattle prefab must have exactly one configured hero Animator.");
+
+                var heroBones = new HashSet<Transform>(
+                    animators[0].transform.root.GetComponentsInChildren<Transform>(true));
+                foreach (var lod in lods)
+                {
+                    if (lod.renderers == null || lod.renderers.Length == 0)
+                        throw new InvalidOperationException("Every cattle LOD must contain at least one renderer.");
+                    foreach (var renderer in lod.renderers)
+                    {
+                        if (renderer == null || renderer.sharedMaterials.Any(material => material == null))
+                            throw new InvalidOperationException("Saved cattle LOD contains a missing renderer or material.");
+                        var skinned = renderer as SkinnedMeshRenderer;
+                        if (skinned == null || skinned.sharedMesh == null || skinned.bones.Length == 0)
+                            throw new InvalidOperationException("Every cattle LOD renderer must have a valid skinned mesh.");
+                        if (skinned.bones.Any(bone => bone == null || !heroBones.Contains(bone)))
+                            throw new InvalidOperationException("A cattle LOD references a bone outside the shared hero skeleton.");
+                        if (skinned.rootBone != null && !heroBones.Contains(skinned.rootBone))
+                            throw new InvalidOperationException("A cattle LOD root bone is outside the shared hero skeleton.");
+                    }
+                }
+
+                var controller = animators[0].runtimeAnimatorController as AnimatorController;
+                if (controller == null)
+                    throw new InvalidOperationException("Cattle Animator Controller is not an editable AnimatorController.");
+                var states = controller.layers[0].stateMachine.states.Select(entry => entry.state.name)
+                    .ToHashSet(StringComparer.Ordinal);
+                foreach (string required in new[] { "Idle", "Graze", "Walk", "Trot" })
+                    if (!states.Contains(required))
+                        throw new InvalidOperationException("Cattle Animator Controller is missing state: " + required);
+
+                if (prefab.GetComponent<CapsuleCollider>() == null)
+                    throw new InvalidOperationException("Saved cattle prefab has no interaction collider.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefab);
+            }
         }
 
         private static SkinnedMeshRenderer[] CreateLowerLod(GameObject asset, Transform root,
