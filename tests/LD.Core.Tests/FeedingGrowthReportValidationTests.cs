@@ -16,8 +16,8 @@ namespace LivestockDynasty.Tests
             // The integration suite exercises valid persisted histories. These focused
             // guards ensure corrupted or duplicated summaries cannot inflate a report.
             var animalId = AnimalId.NewId();
-            var animal = new AnimalIdentity(animalId, "cattle", "bali", "male",
-                new SimulationTime(0), null, null);
+            var animal = new AnimalIdentity(animalId, "cattle", "bali", "farm",
+                AnimalSex.Male, new SimulationTime(0), null, null);
             var previous = new AnimalConditionSnapshot(animalId, new SimulationTime(100), 100, 3, 90, 90, 5);
             var current = new AnimalConditionSnapshot(animalId, new SimulationTime(124), 102, 3, 90, 90, 5);
             var invalid = new AnimalFeedConsumptionSummary("bad", "farm", animalId.ToString(),
