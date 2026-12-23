@@ -173,9 +173,10 @@ namespace LivestockDynasty.UnityPrototype
                 var sireStatus = await _animals.GetLifecycleStatusAsync(sire.Id);
                 var mating = new AvianMatingRecord(dam, damStatus, sire, sireStatus, _currentTime);
                 await _matings.AppendAsync(_farmId, mating);
-                _status = "Mating exposure recorded for dam " + dam.Id +
+                string successMessage = "Mating exposure recorded for dam " + dam.Id +
                     " and sire " + sire.Id + " at simulation hour " + _currentTime.TotalHours + ".";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -209,10 +210,11 @@ namespace LivestockDynasty.UnityPrototype
                 var profile = new AvianFertilityProfile(egg.SpeciesCode, window, probabilityPercent / 100d);
                 var result = _fertilization.Assess(egg, matingHistory, profile, _worldSeed);
                 await _eggs.SaveEggStateAsync(_farmId, egg, _currentTime);
-                _status = result.Fertilized
+                string successMessage = result.Fertilized
                     ? "Egg fertilized. Recorded sire: " + result.SireId.Value + "."
                     : "Egg classified infertile: " + result.OutcomeReason + ".";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -240,9 +242,10 @@ namespace LivestockDynasty.UnityPrototype
                     egg.SpeciesCode == "duck" && _muscovyDuck ? "muscovy" : null);
                 egg.BeginIncubation(_currentTime, durationHours);
                 await _eggs.SaveEggStateAsync(_farmId, egg, _currentTime);
-                _status = "Incubation started. Configured duration: " +
+                string successMessage = "Incubation started. Configured duration: " +
                     (durationHours / 24) + " days; expected hatch hour: " + egg.DueAt.Value.TotalHours + ".";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -265,10 +268,11 @@ namespace LivestockDynasty.UnityPrototype
                 var egg = RestoreEgg(persisted);
                 egg.RecordCandling(_currentTime, _candlingViable);
                 await _eggs.SaveEggStateAsync(_farmId, egg, _currentTime);
-                _status = _candlingViable
+                string successMessage = _candlingViable
                     ? "Candling observation saved: embryo assessed viable at hour " + _currentTime.TotalHours + "."
                     : "Candling observation saved: non-viable embryo; egg marked failed.";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -297,9 +301,10 @@ namespace LivestockDynasty.UnityPrototype
                 var identity = await _animals.GetAsync(parentId);
                 if (identity == null) throw new InvalidOperationException("Parent identity was not found.");
                 await _genetics.SaveGenotypeAsync(new GenotypeProfile(parentId, identity.SpeciesCode, loci));
-                _status = (damParent ? "Dam" : "Sire") + " genotype saved with " + loci.Count +
+                string successMessage = (damParent ? "Dam" : "Sire") + " genotype saved with " + loci.Count +
                     " player-defined marker(s). These markers have no phenotype effect until linked to validated trait evidence.";
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
@@ -363,18 +368,28 @@ namespace LivestockDynasty.UnityPrototype
                 await _eggs.HatchWithHatchlingAsync(_farmId, egg, hatchling.Identity,
                     hatchling.Genotype, _currentTime);
 
-                var selectedActor = _selection == null ? null : _selection.SelectedAnimal;
-                Vector3 spawnAt = selectedActor != null &&
-                    string.Equals(selectedActor.PersistentAnimalId, dam.Id.ToString(), StringComparison.Ordinal)
-                    ? selectedActor.transform.position + new Vector3(1.5f, 0, 0)
-                    : new Vector3(0, 0, 0);
-                AnimalPlaceholderFactory.Create(saved.SpeciesCode, spawnAt,
-                    persistentAnimalId: hatchling.Identity.Id.ToString(),
-                    birthTimeKnown: true, initialSex: AnimalSex.Unknown);
+                string visualWarning = null;
+                try
+                {
+                    var selectedActor = _selection == null ? null : _selection.SelectedAnimal;
+                    Vector3 spawnAt = selectedActor != null &&
+                        string.Equals(selectedActor.PersistentAnimalId, dam.Id.ToString(), StringComparison.Ordinal)
+                        ? selectedActor.transform.position + new Vector3(1.5f, 0, 0)
+                        : new Vector3(0, 0, 0);
+                    AnimalPlaceholderFactory.Create(saved.SpeciesCode, spawnAt,
+                        persistentAnimalId: hatchling.Identity.Id.ToString(),
+                        birthTimeKnown: true, initialSex: AnimalSex.Unknown);
+                }
+                catch (Exception visualException)
+                {
+                    visualWarning = " The animal is saved, but its scene visual could not be spawned: " + visualException.Message;
+                }
 
-                _status = "Hatched and registered " + saved.SpeciesCode + " " +
-                    hatchling.Identity.Id + ". Parentage, inherited genotype and egg outcome were committed atomically.";
+                string successMessage = "Hatched and registered " + saved.SpeciesCode + " " +
+                    hatchling.Identity.Id + ". Parentage, inherited genotype and egg outcome were committed atomically." +
+                    (visualWarning ?? string.Empty);
                 await RefreshAsync();
+                _status = successMessage;
             }
             catch (Exception exception)
             {
