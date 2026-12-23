@@ -78,10 +78,14 @@ assert "_selectionMarker.SetActive(selected)" in animal_actor
 assert "KeyCode.Escape" in selection_controller
 assert "ClearSelection();" in selection_controller
 assert "Close inspection" in selection_controller
+assert "Permanent Animal ID:" in selection_controller
+assert "Birth time:" in selection_controller
 
 save_service = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs").read_text(encoding="utf-8")
 bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
 assert "CurrentSchemaVersion" in save_service
+assert "persistentAnimalId" in save_service
+assert "AnimalId.TryParse" in save_service
 assert "File.Replace(temporary, destination, null)" in save_service
 assert "File.Move(temporary, destination)" in save_service
 assert "SaveCurrentFarm()" in bootstrap and "LoadSavedFarm()" in bootstrap
@@ -100,6 +104,8 @@ assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_
 assert "migrationFiles.Length != 17" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "BirthTimeKnown" in database_bootstrap
+assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
 assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
@@ -110,5 +116,13 @@ assert "_clockSaveElapsed >= 15f" in bootstrap
 assert "WorldClockStore.LoadAsync()" in bootstrap
 assert "WorldClockStore.SaveAsync(" in bootstrap
 
-print("Unity scaffold validation passed: Unity 6 metadata, local core/species/persistence packages, animal inspection, JSON prototype scene save, SQLite runtime bootstrap, and persistent world clock.")
+animal_actor = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+assert "PersistentAnimalId" in animal_actor
+assert "SetPersistentAnimalId" in animal_actor
+identity = (ROOT / "src" / "LD.Core" / "AnimalIdentity.cs").read_text(encoding="utf-8")
+repository = (ROOT / "src" / "LD.Persistence" / "SqliteAnimalRepository.cs").read_text(encoding="utf-8")
+assert "BirthTimeKnown" in identity
+assert "birth_time_known" in repository
+
+print("Unity scaffold validation passed: Unity 6 packages, animal inspection, permanent animal IDs, unknown birth-time semantics, prototype scene save, SQLite bootstrap and persistent world clock.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
