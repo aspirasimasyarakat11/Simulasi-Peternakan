@@ -330,3 +330,9 @@ assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded
 assert "public void OnFeedingRecorded(string animalId)" in selection_controller
 assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" in selection_controller
 assert "System.StringComparison.OrdinalIgnoreCase" in selection_controller
+
+assert "string targetAnimalId =" in feed_presentation
+assert "AnimalId.TryParse(targetAnimalId" in feed_presentation
+assert "RecordFeedingAsync(_farmId,\n                        permanentId.ToString()" in feed_presentation
+assert "RecordFeeding(targetAnimalId" in feed_presentation
+assert "PublishFeedingRecorded(recordedAnimalId)" in feed_presentation
