@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #590 passed</badge>
+<badge color="success">CI #682 passed</badge>
 
-- Release build: 0 warnings, 0 errors.
-- Automated tests: 233 passed, 0 failed, 0 skipped.
+- Release test build: 2 xUnit analyzer warnings, 0 errors.
+- Automated tests: 288 passed, 0 failed, 0 skipped.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
-- [GitHub Actions #590](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51213173927)
+- [GitHub Actions #682](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51240714194)
 
 ## Implemented foundations
 
@@ -58,9 +58,9 @@ Last updated: 2026-12-23
 - Staff productivity is not yet connected to real production, feeding, cleaning, veterinary, or horse-training calculations. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0014 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, and individual offered-feed history.
+- SQLite migrations 0001–0019 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, offered-feed and disappearance history, treatment-cost history, birth-time confidence, feed ingredient profiles, and prototype scene building placements.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
-- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, and immutable individual offered-feed events with ingredient-level ration snapshots.
+- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, and immutable individual offered-feed events with ingredient-level ration snapshots, feed ingredient profiles, and atomic feed settlement.
 - SQLite backup/restore validates integrity and foreign keys.
 - Named save slots support safe identifiers, metadata, atomic file replacement, list/restore/delete, and round-trip tests.
 - Save slots snapshot the current SQLite database, but not all intended gameplay state exists in persistence yet. Complete farm-state orchestration, animal growth/condition progression snapshots, equipment, and all future gameplay aggregates remain open.
@@ -69,9 +69,9 @@ Last updated: 2026-12-23
 - UnityProject contains a Unity 6 project scaffold.
 - Local Core and Species packages reference the shared domain source.
 - An Editor menu command generates a prototype farm scene.
-- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, WorldClock HUD, and temporary economy controls.
+- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, WorldClock HUD, and economy controls backed by SQLite for feed settlement, demo milk income, cash balance, and prototype barn placement.
 - Animal models are low-poly primitives, not realistic breed-specific production assets.
-- Unity Editor compilation, scene playtesting, SQLite native-provider integration, complete gameplay integration, and a distributable player build have not been verified.
+- Unity Editor compilation, native SQLite runtime loading, full farm save/load orchestration, complete gameplay integration, scene playtesting, and a distributable player build have not been verified.
 
 ## Not complete / release gates
 
