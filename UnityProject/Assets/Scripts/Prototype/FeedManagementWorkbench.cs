@@ -54,6 +54,7 @@ namespace LivestockDynasty.UnityPrototype
         public bool IsVisible => _visible;
         public bool IsPersistent => _persistentMode;
         public bool IsPersistentReady => _persistentReady;
+        public event Action<string> FeedingRecorded;
 
         public void Initialize(FarmFinanceLedger finance)
         {
@@ -313,11 +314,26 @@ namespace LivestockDynasty.UnityPrototype
                         record.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
                         " kg; booked Rp " + record.TotalCost.ToString("N0", CultureInfo.InvariantCulture);
                 }
+                PublishFeedingRecorded(_animalId.Trim());
                 _ration.Clear();
             }
             catch (Exception exception)
             {
                 _status = "Feeding not recorded: " + exception.Message;
+            }
+        }
+
+
+        private void PublishFeedingRecorded(string animalId)
+        {
+            try
+            {
+                FeedingRecorded?.Invoke(animalId);
+            }
+            catch (Exception exception)
+            {
+                // Presentation listeners must never turn a committed feeding record into a false failure.
+                Debug.LogWarning("Feeding was recorded, but a presentation listener failed: " + exception.Message);
             }
         }
 
