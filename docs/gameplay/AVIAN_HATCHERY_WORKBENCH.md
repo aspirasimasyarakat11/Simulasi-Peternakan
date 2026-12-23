@@ -4,12 +4,14 @@ Last reviewed: 2026-12-23
 
 ## Player workflow
 
-1. Open the hatchery workbench from the farm HUD. It lists individual eggs across all farm clutches, newest first.
+1. Open the hatchery workbench from the farm HUD. It lists individual eggs across all farm clutches, newest first. A fresh prototype farm now starts with a visible female/male chicken pair and female/male duck pair so both species have a same-farm breeding sire available.
 2. For a laid egg, choose a male of the same species and record fertilization/sire after a confirmed mating event. This is an explicit player-entered record; the game does not infer fertility from the mere presence of a male.
 3. Alternatively, record an egg as infertile before incubation. The reason and lifecycle event remain in the permanent egg history.
 4. Start incubation for a fertilized egg. The default durations are 504 hours for chicken and 672 hours for standard domestic duck. Muscovy duck eggs typically require about 35–37 days; enter a suitable value (for example 840 hours for 35 days) for a verified Muscovy line.
 5. Record candling as viable or non-viable. A non-viable result moves the egg to Failed and prevents hatching.
 6. At or after the due hour, hatch and register a new chick/duckling. New animal identity, birth time, parentage, farm ownership, and the egg's Hatched state are committed in one SQLite transaction.
+
+The starter pairs are demo identities with known birth times at the beginning of the simulation. They make the breeding loop testable immediately; they are not a recommendation about the age or sex ratio of a commercial flock.
 
 ## Evidence-backed reference parameters
 
@@ -21,7 +23,7 @@ Last reviewed: 2026-12-23
 
 ## What this vertical slice does not simulate yet
 
-The current workbench records lifecycle milestones and parentage. It does not yet simulate incubator temperature/humidity drift, automatic turning, ventilation, power outages, incubator capacity, brooder heat, chick feed consumption, or probabilistic hatch success. Those require a separate incubator equipment/operations subsystem and breed-specific settings. A successful hatch action is therefore a player-confirmed outcome, not a prediction that every fertilized egg will hatch.
+The current workbench records lifecycle milestones and parentage. Fertilization is a player-confirmed event linked to a same-species male from the same farm; no mating probability or automatic breeding event is simulated yet. It does not yet simulate incubator temperature/humidity drift, automatic turning, ventilation, power outages, incubator capacity, brooder heat, chick feed consumption, or probabilistic hatch success. Those require a separate incubator equipment/operations subsystem and breed-specific settings. A successful hatch action is therefore a player-confirmed outcome, not a prediction that every fertilized egg will hatch.
 
 ## Persistence and integrity
 
