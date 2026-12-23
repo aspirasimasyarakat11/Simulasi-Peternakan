@@ -2,6 +2,12 @@ name: Cattle Asset Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "tools/blender/**"
+      - "docs/assets/CATTLE_VERTICAL_SLICE_SOURCE.md"
+      - ".github/workflows/cattle-asset-build.yml"
   pull_request:
     branches: [ main ]
     paths:

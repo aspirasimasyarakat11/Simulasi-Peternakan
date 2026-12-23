@@ -1,0 +1,68 @@
+name: Publish Generated Cattle Assets
+
+on:
+  workflow_run:
+    workflows: [ "Cattle Asset Build" ]
+    types: [ completed ]
+    branches: [ main ]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-generated-assets:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download validated cattle build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cattle-vertical-slice-blender-build
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/cattle-artifact
+
+      - name: Verify and install generated assets
+        run: |
+          set -euo pipefail
+          ARTIFACT="$RUNNER_TEMP/cattle-artifact"
+          IMPORTED="$ARTIFACT/UnityProject/Assets/Art/Cattle/Imported"
+          MANIFEST="$ARTIFACT/tools/blender/generated/cattle_asset_manifest.json"
+          test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD0.fbx"
+          test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD1.fbx"
+          test -s "$IMPORTED/LD_cattle_dairy_unassigned_LOD2.fbx"
+          test -s "$MANIFEST"
+          python3 - "$MANIFEST" <<'PY'
+          import json, pathlib, sys
+          report = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert report.get("license") == "CC0-1.0"
+          assert report.get("breed_id") is None
+          assert report.get("validation", {}).get("all_lods_have_matching_skeleton") is True
+          assert report.get("validation", {}).get("all_lods_centered_on_ground_origin") is True
+          assert report.get("validation", {}).get("lod0_has_required_animation_actions") is True
+          for lod, record in report["lods"].items():
+              path = pathlib.PurePosixPath(record["export_path"])
+              assert not path.is_absolute() and ".." not in path.parts
+          PY
+          mkdir -p UnityProject/Assets/Art/Cattle/Imported docs/assets/generated
+          cp "$IMPORTED"/*.fbx UnityProject/Assets/Art/Cattle/Imported/
+          cp "$MANIFEST" docs/assets/generated/cattle_asset_manifest.json
+
+      - name: Commit generated cattle FBX assets
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UnityProject/Assets/Art/Cattle/Imported/*.fbx docs/assets/generated/cattle_asset_manifest.json
+          if git diff --cached --quiet; then
+            echo "Generated cattle assets are already current."
+            exit 0
+          fi
+          git commit -m "Add generated cattle vertical slice FBX assets"
+          git push origin HEAD:main

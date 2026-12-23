@@ -10,6 +10,7 @@ MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
 README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
 PREFAB_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs"
 BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "cattle-asset-build.yml"
+PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish-cattle-assets.yml"
 
 source = SCRIPT.read_text(encoding="utf-8")
 ast.parse(source, filename=str(SCRIPT))
@@ -17,6 +18,7 @@ manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 readme = README.read_text(encoding="utf-8")
 prefab_builder = PREFAB_BUILDER.read_text(encoding="utf-8")
 workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
+publish_workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
 
 assert manifest["source"]["license"] == "CC0-1.0"
 assert manifest["source"]["version"] == "v2"
@@ -26,11 +28,12 @@ assert set(manifest["source"]["downloads"]) == {"lod0", "lod1", "lod2"}
 assert all("tevy.dev/models/dairy-cow/v2/" in url
            for url in manifest["source"]["downloads"].values())
 assert "requires matching armature bone names across all LODs" in readme
-assert "first successful workflow run" in readme
+assert "successful Blender 5.3.0 run" in readme
 assert "all_lods_have_matching_skeleton" in source
 assert "lod0_has_required_animation_actions" in source
 assert "required_clips = (\"idle\", \"graze\", \"trot\", \"walk\")" in source
 assert "sha256" in source
+assert "export_path.relative_to(root)" in source
 assert "normalize_root_to_ground" in source
 assert "ground_plane_y_after_offset" in source
 assert "all_lods_centered_on_ground_origin" in source
@@ -38,6 +41,11 @@ assert "breed_id\": None" in source
 assert "RuntimeError" in source
 assert "Blender 5.3 or newer" in source
 assert "workflow_dispatch" in workflow
+assert "push:" in workflow
+assert "workflow_run:" in publish_workflow
+assert "actions/download-artifact@v4" in publish_workflow
+assert "git push origin HEAD:main" in publish_workflow
+assert "docs/assets/generated/cattle_asset_manifest.json" in publish_workflow
 assert "Blender 5.3.0" in workflow
 assert "sha256sum --check --status" in workflow
 assert "import_cc0_cattle_vertical_slice.py" in workflow
