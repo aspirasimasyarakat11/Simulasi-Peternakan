@@ -686,19 +686,44 @@ namespace LivestockDynasty.Tests
                 var trainingStoreWithWork = new SqliteHorseTrainingStore(database);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
-                        managerAssignmentId));
+                        managerAssignmentId, 60d));
                 var afterRejectedStaffAssignment = await trainingStoreWithWork.ReadByHorseAsync(horse1.Id);
                 Assert.DoesNotContain(afterRejectedStaffAssignment,
                     item => item.RecordId == staffLinkedTraining.RecordId);
                 await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test", staffLinkedTraining,
-                    horseTrainingAssignmentId);
+                    horseTrainingAssignmentId, 60d);
+
+                var overlappingStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1701), new SimulationTime(1702),
+                    HorseTrainingDiscipline.Trail, HorseTrainingIntensity.Light,
+                    2.0, 110, horseTrainerId, "Overlapping trainer session");
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                        overlappingStaffTraining, horseTrainingAssignmentId, 60d));
+
+                await staffStore.UpdateContractAsync(horseTrainerId, "horse_trainer", 90,
+                    900m, true, 1703);
+                var laterStaffTraining = HorseTrainingSessionRecord.Create(horse2.Id,
+                    new SimulationTime(1703), new SimulationTime(1704),
+                    HorseTrainingDiscipline.Groundwork, HorseTrainingIntensity.Light,
+                    1.5, 105, horseTrainerId, "Later trainer session");
+                await trainingStoreWithWork.AppendWithStaffWorkAsync("farm-test",
+                    laterStaffTraining, horseTrainingAssignmentId, 60d);
+
                 var trainerWork = await trainingStoreWithWork.ReadStaffWorkByAssignmentAsync(horseTrainingAssignmentId);
-                Assert.Single(trainerWork);
+                Assert.Equal(2, trainerWork.Count);
                 Assert.Equal(staffLinkedTraining.RecordId, trainerWork[0].TrainingRecordId);
-                Assert.Equal(60d, trainerWork[0].WorkUnits);
+                Assert.Equal(80d, trainerWork[0].StaffSkillLevel);
+                Assert.Equal(1.15, trainerWork[0].EfficiencyMultiplier, 2);
+                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour);
+                Assert.Equal(69d, trainerWork[0].WorkUnits);
                 Assert.Equal(1d, trainerWork[0].HoursUsed);
                 Assert.Equal(1702, trainerWork[0].SimulationHour);
-                await assignmentStore.EndAsync(horseTrainingAssignmentId, 1703);
+                Assert.Equal(90d, trainerWork[1].StaffSkillLevel);
+                Assert.Equal(1.20, trainerWork[1].EfficiencyMultiplier, 2);
+                Assert.Equal(72d, trainerWork[1].WorkUnits);
+                Assert.Equal(1704, trainerWork[1].SimulationHour);
+                await assignmentStore.EndAsync(horseTrainingAssignmentId, 1705);
                 await using (var staffWorkConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
                 {
                     await staffWorkConnection.OpenAsync();
