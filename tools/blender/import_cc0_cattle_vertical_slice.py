@@ -315,6 +315,64 @@ def upstream_image_details(socket):
     return [images[name] for name in sorted(images)]
 
 
+def optimize_textures_for_fbx(meshes, texture_dir):
+    """Convert imported high-bit-depth PBR maps to lossless 8-bit PNG before FBX embedding.
+
+    The pinned source textures are EXR containers. Embedding those raw images in each
+    LOD FBX makes a single animal unnecessarily large. PNG preserves the 8-bit texture
+    information used by the game while substantially reducing packaged asset size.
+    Original GLB files and their hashes remain untouched.
+    """
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    converted_by_source = {}
+    conversions = []
+
+    for mesh in meshes:
+        for slot in mesh.material_slots:
+            material = slot.material
+            if material is None or not material.use_nodes or material.node_tree is None:
+                continue
+            for node in material.node_tree.nodes:
+                if node.type != "TEX_IMAGE" or node.image is None:
+                    continue
+                source = node.image
+                key = source.as_pointer()
+                if key not in converted_by_source:
+                    safe_name = "".join(
+                        character if character.isalnum() or character in "_-" else "_"
+                        for character in source.name
+                    ).strip("_") or "texture"
+                    output_path = texture_dir / (safe_name + "_" + str(len(conversions)) + ".png")
+                    converted = source.copy()
+                    converted.name = source.name + "_LD_PNG"
+                    converted.file_format = "PNG"
+                    converted.filepath_raw = str(output_path)
+                    converted.save()
+                    if not output_path.is_file() or output_path.stat().st_size <= 0:
+                        raise RuntimeError("PNG texture conversion did not produce a file: " + str(output_path))
+                    converted.pack()
+                    converted_by_source[key] = converted
+                    conversions.append({
+                        "source_name": source.name,
+                        "source_format": source.file_format,
+                        "output_name": output_path.name,
+                        "output_format": "PNG",
+                        "width": int(converted.size[0]),
+                        "height": int(converted.size[1]),
+                        "bytes": output_path.stat().st_size,
+                        "sha256": sha256(output_path),
+                        "packed_for_fbx": bool(converted.packed_file),
+                        "colorspace": converted.colorspace_settings.name,
+                    })
+                node.image = converted_by_source[key]
+
+    if not conversions:
+        raise RuntimeError("No source PBR images were found to optimize for FBX embedding.")
+    if any(not item["packed_for_fbx"] for item in conversions):
+        raise RuntimeError("One or more optimized PBR textures could not be packed for FBX embedding.")
+    return conversions
+
+
 def inspect_materials(meshes):
     """Record imported PBR shader inputs and image-texture provenance per LOD."""
     records = {}
@@ -580,6 +638,7 @@ def main():
         source_path = source_dir / (lod.lower() + ".glb")
         meshes, armature, bones, actions, triangles, excluded_helpers = import_glb(source_path)
         pivot_report = normalize_root_to_ground(meshes)
+        texture_report = optimize_textures_for_fbx(meshes, report_dir / "textures" / lod.lower())
         material_report = inspect_materials(meshes)
         if canonical_bones is None:
             canonical_bones = bones
@@ -602,6 +661,7 @@ def main():
             "triangle_count_imported": triangles,
             "pivot": pivot_report,
             "material_diagnostics": material_report,
+            "texture_optimization": texture_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
             "bounds_delta_from_lod0_m": bounds_delta,
