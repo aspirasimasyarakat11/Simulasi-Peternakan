@@ -125,7 +125,7 @@ namespace LivestockDynasty.Persistence
             await using (var animalCheck = connection.CreateCommand())
             {
                 animalCheck.Transaction = (SqliteTransaction)transaction;
-                animalCheck.CommandText = @"SELECT COUNT(*) FROM animals
+                animalCheck.CommandText = @"SELECT COUNT(*) FROM animal_current_ownership
                     WHERE animal_id = $animal AND farm_id = $farm";
                 animalCheck.Parameters.AddWithValue("$animal", normalizedAnimal);
                 animalCheck.Parameters.AddWithValue("$farm", normalizedFarm);
