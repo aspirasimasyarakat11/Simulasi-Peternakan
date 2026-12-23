@@ -68,6 +68,13 @@ namespace LivestockDynasty.Tests
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     settlementStore.RecordFeedingAsync("farm-atomic", "animal-atomic",
+                        new SimulationTime(11), new[] { new RationLine(ingredient, 1) },
+                        "IDR", "feed-atomic-backdated", DateTimeOffset.UtcNow));
+                Assert.Equal(8, await inventory.GetAvailableAsync("farm-atomic", "hay"), 6);
+                Assert.Equal(9800m, await finance.GetBalanceAsync("farm-atomic"));
+
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    settlementStore.RecordFeedingAsync("farm-atomic", "animal-atomic",
                         new SimulationTime(13), new[] { new RationLine(ingredient, 9) },
                         "IDR", "feed-atomic-insufficient-stock", DateTimeOffset.UtcNow));
                 Assert.Equal(8, await inventory.GetAvailableAsync("farm-atomic", "hay"), 6);
