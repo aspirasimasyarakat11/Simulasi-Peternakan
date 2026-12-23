@@ -27,6 +27,7 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteFeedInventoryStore _inventoryStore;
         private SqliteFeedConsumptionSettlementStore _settlementStore;
         private SqliteFarmFinanceStore _financeStore;
+        private Func<Task> _beforeSettlement;
         private string _farmId;
         private string _currencyCode = "IDR";
         private SimulationTime _currentTime = new SimulationTime(0);
@@ -63,7 +64,7 @@ namespace LivestockDynasty.UnityPrototype
         }
 
         public void InitializePersistent(SqliteDatabase database, string farmId,
-            string animalId, string currencyCode)
+            string animalId, string currencyCode, Func<Task> beforeSettlement = null)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (string.IsNullOrWhiteSpace(farmId)) throw new ArgumentException("Farm ID is required.", nameof(farmId));
@@ -80,6 +81,7 @@ namespace LivestockDynasty.UnityPrototype
             _inventoryStore = new SqliteFeedInventoryStore(database);
             _settlementStore = new SqliteFeedConsumptionSettlementStore(database);
             _financeStore = new SqliteFarmFinanceStore(database);
+            _beforeSettlement = beforeSettlement;
             _status = "Loading saved ingredient analyses and feed stock...";
             _ = LoadPersistentStateAsync();
         }
@@ -197,7 +199,7 @@ namespace LivestockDynasty.UnityPrototype
             }
         }
 
-        private async Task RefreshPersistentStateAsync()
+        public async Task RefreshPersistentStateAsync()
         {
             _persistedStocks.Clear();
             _persistedStocks.AddRange(await _inventoryStore.GetAllAsync(_farmId));
@@ -292,6 +294,8 @@ namespace LivestockDynasty.UnityPrototype
                     if (!_persistentReady) throw new InvalidOperationException("SQLite feed workbench is not ready.");
                     if (!AnimalId.TryParse(_animalId.Trim(), out var permanentId))
                         throw new InvalidOperationException("Enter a valid permanent AnimalId from the inspection panel.");
+                    if (_beforeSettlement != null)
+                        await _beforeSettlement();
                     var result = await _settlementStore.RecordFeedingAsync(_farmId,
                         permanentId.ToString(), _currentTime, _ration, _currencyCode,
                         "unity-feed-" + Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow);

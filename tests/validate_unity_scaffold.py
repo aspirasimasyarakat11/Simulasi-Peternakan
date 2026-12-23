@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 18
+assert len(source_migrations) == 19
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -101,9 +101,11 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length != 18" in database_bootstrap
+assert "migrationFiles.Length != 19" in database_bootstrap
 assert "new SqliteFarmStore(Database).EnsureExistsAsync" in database_bootstrap
 assert "new SqliteSaveSlotManager(Database" in database_bootstrap
+assert "new SqlitePrototypeSceneBuildingStore(Database)" in database_bootstrap
+assert "EnsureStarterBarnAsync" in database_bootstrap
 assert "BirthTimeKnown" in database_bootstrap
 assert "new AnimalIdentity(AnimalId.NewId()" in database_bootstrap
 assert "RegisterPrototypeAnimalsAsync()" in database_bootstrap
@@ -111,6 +113,12 @@ assert "birthTimeKnown: false" in database_bootstrap
 assert "actor.SetPersistentAnimalId(identity.Id.ToString(), identity.BirthTimeKnown)" in database_bootstrap
 assert "InitializePersistentDatabaseAsync()" in bootstrap
 assert "_feedWorkbench.InitializePersistent" in bootstrap
+assert "FinanceStore.RecordAsync" in bootstrap
+assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
+assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
+assert "SemaphoreSlim" in bootstrap
+assert "await PersistWorldClockAsync()" in bootstrap
+assert "financeHistory[financeHistory.Count - 1].RecordedAt" in bootstrap
 assert "PersistWorldClockAsync()" in bootstrap
 assert "WorldClockSnapshot.Capture(_clock, DateTimeOffset.UtcNow)" in bootstrap
 assert "_clockSaveElapsed >= 15f" in bootstrap
@@ -126,11 +134,20 @@ assert "BirthTimeKnown" in identity
 assert "TryGetAgeHours" in identity
 feed_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "FeedManagementWorkbench.cs").read_text(encoding="utf-8")
 assert "InitializePersistent" in feed_workbench
+assert "_beforeSettlement" in feed_workbench
+assert "await _beforeSettlement()" in feed_workbench
 assert "SqliteFeedIngredientStore" in feed_workbench
 assert "_ingredientStore.UpsertAsync" in feed_workbench
 assert "_inventoryStore.ReceiveAsync" in feed_workbench
 assert "_settlementStore.RecordFeedingAsync" in feed_workbench
+assert "public async Task RefreshPersistentStateAsync()" in feed_workbench
 assert "sourceReference" in (ROOT / "src" / "LD.Persistence" / "SqliteFeedIngredientStore.cs").read_text(encoding="utf-8")
+finance_store = (ROOT / "src" / "LD.Persistence" / "SqliteFarmFinanceStore.cs").read_text(encoding="utf-8")
+building_store = (ROOT / "src" / "LD.Persistence" / "SqlitePrototypeSceneBuildingStore.cs").read_text(encoding="utf-8")
+assert "public async Task<PersistedFinanceTransaction> RecordAsync" in finance_store
+assert "PlacePurchasedBarnAsync" in building_store
+assert "FinanceTransactionType.Construction" in building_store
+assert "await transaction.CommitAsync" in building_store
 assert "birth_time_known" in repository
 
 print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, and durable feed ingredient/stock/settlement integration.")
