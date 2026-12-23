@@ -40,5 +40,11 @@ required_files = [
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
 
+animal_factory = (UNITY / "Assets" / "Scripts" / "Prototype" / "AnimalPlaceholderFactory.cs").read_text(encoding="utf-8")
+assert "CreatePrototypeId(species)" in animal_factory
+assert "_nextPrototypeSequence++" in animal_factory
+assert '"-P"' in animal_factory
+assert '"-001"' not in animal_factory, "Prototype animal IDs must not be hard-coded per species."
+
 print("Unity scaffold validation passed: Unity 6 project metadata, local core/species packages, assembly definitions, and prototype scene scripts.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
