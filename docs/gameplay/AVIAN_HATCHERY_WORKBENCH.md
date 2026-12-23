@@ -9,6 +9,7 @@ Last reviewed: 2026-12-23
 3. Select a laid egg and assess fertility using the dam's immutable mating history, a configurable sperm-storage window, and a configurable fertilization probability.
 4. Move a confirmed fertilized egg into incubation. Chicken and common domestic duck duration comes from the species biology profiles; Muscovy ducks use the separate 35-day duration variant.
 5. Record an explicit candling observation during the incubation window. A non-viable result transitions the egg to failed; a viable result remains incubating.
+6. Enter matching player-defined marker loci for both parents if their genotypes are not yet recorded. At hatch time, the game inherits one allele from each parent per shared locus, registers the new individual, saves its genotype, and transitions the egg to hatched in one transaction.
 
 ## Persistence and integrity
 
@@ -24,7 +25,7 @@ Last reviewed: 2026-12-23
 - The player explicitly records that mating occurred; the prototype does not simulate courtship, mating frequency, flock ratios, or natural mating behaviour yet.
 - Known birth time is required, but breed-specific sexual-maturity thresholds and reproductive-readiness assessments are not yet enforced for mating.
 - Candling viability is a player-entered observation, not an image classifier or veterinary diagnosis.
-- Hatchling registration is not yet exposed in this workbench. The domain hatchling/genotype inheritance service exists, but completing a hatch requires recorded genotypes for both parents and a transaction that persists the new animal, genotype, and egg transition together.
+- Hatchling registration is exposed once both parent genotypes are recorded. The domain hatchling/genotype inheritance service exists, but completing a hatch requires recorded genotypes for both parents and a transaction that persists the new animal, genotype, and egg transition together.
 
 ## Biological references
 
