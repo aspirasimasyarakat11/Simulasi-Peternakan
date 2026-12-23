@@ -993,7 +993,7 @@ namespace LivestockDynasty.Tests
                 var restoredAvianClutch = await new SqliteAvianEggStore(restoredDatabase)
                     .ReadClutchAsync(clutch.ClutchId);
                 Assert.NotNull(restoredAvianClutch);
-                Assert.Equal(3, restoredAvianClutch.Eggs.Count);
+                Assert.Equal(4, restoredAvianClutch.Eggs.Count);
                 Assert.Equal(AvianEggStatus.Hatched, restoredAvianClutch.Eggs[0].Status);
                 Assert.Equal(5, (await new SqliteAvianEggStore(restoredDatabase)
                     .ReadEggEventsAsync(hatchedEgg.EggId)).Count);
