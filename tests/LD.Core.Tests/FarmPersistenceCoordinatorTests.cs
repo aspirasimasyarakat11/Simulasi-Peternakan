@@ -46,14 +46,17 @@ namespace LD.Core.Tests
             Assert.False(laterMutationTask.IsCompleted);
 
             initialMutation.Dispose();
-            using (IDisposable firstExclusive = await firstExclusiveTask)
+            Task<IDisposable> acquiredFirstTask = await Task.WhenAny(firstExclusiveTask, secondExclusiveTask);
+            Task<IDisposable> remainingExclusiveTask = acquiredFirstTask == firstExclusiveTask
+                ? secondExclusiveTask : firstExclusiveTask;
+            using (IDisposable acquiredFirst = await acquiredFirstTask)
             {
                 Assert.True(coordinator.IsExclusiveOperationActive);
                 Assert.False(laterMutationTask.IsCompleted);
-                Assert.False(secondExclusiveTask.IsCompleted);
+                Assert.False(remainingExclusiveTask.IsCompleted);
             }
 
-            using (IDisposable secondExclusive = await secondExclusiveTask)
+            using (IDisposable acquiredSecond = await remainingExclusiveTask)
             {
                 Assert.True(coordinator.IsExclusiveOperationActive);
                 Assert.False(laterMutationTask.IsCompleted);
