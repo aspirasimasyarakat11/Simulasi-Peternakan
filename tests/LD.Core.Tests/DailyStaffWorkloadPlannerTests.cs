@@ -34,7 +34,7 @@ namespace LivestockDynasty.Tests
             var plan = DailyStaffWorkloadPlanner.Plan(
                 new[]
                 {
-                    new DailyWorkDemand("pen-a", "feeding", 20, 10, "goat"),
+                    new DailyWorkDemand("pen-a", "feeding", 10, 10, "goat"),
                     new DailyWorkDemand("pen-b", "feeding", 20, 10, "goat")
                 },
                 new[] { new DailyStaffCapacity("assign-a", "staff-a", "feeding", 50, 2, "goat") });
