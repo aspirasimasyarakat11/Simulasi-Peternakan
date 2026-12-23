@@ -93,7 +93,7 @@ namespace LivestockDynasty.Tests
                 new[] { new RationLine(Hay(0m), 1) }, inventory, finances, "feed-005");
 
             Assert.Equal(0m, record.TotalCost);
-            Assert.Empty(finances.Transactions);
+            Assert.Single(finances.Transactions); // Opening balance only; zero-cost feed adds no transaction.
             Assert.Equal(1, inventory.GetAvailable("hay"), 6);
         }
 
