@@ -157,6 +157,15 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1.5, feedingHistory[0].TotalQuantityKgAsFed, 6);
                 Assert.Equal(1.5m, feedingHistory[0].TotalCost);
                 Assert.Equal("IDR", feedingHistory[0].CurrencyCode);
+                var savedRationLines = await feedingStore.ReadRationLinesAsync(feedingHistory[0].EventId);
+                Assert.Single(savedRationLines);
+                Assert.Equal("alfalfa-hay", savedRationLines[0].IngredientId);
+                Assert.Equal(1.5, savedRationLines[0].QuantityKgAsFed, 6);
+                Assert.Equal(0.9, savedRationLines[0].DryMatterFraction, 6);
+                Assert.Equal(100, savedRationLines[0].CrudeProteinGramsPerKgDm, 6);
+                Assert.Equal(8, savedRationLines[0].MetabolizableEnergyMjPerKgDm, 6);
+                Assert.Equal(1m, savedRationLines[0].CostPerKgAsFed);
+                Assert.Empty(await feedingStore.ReadRationLinesAsync("unknown-feeding-event"));
                 await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() =>
                     feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-1190",
                         feedingRecord, DateTimeOffset.UtcNow));
@@ -592,6 +601,13 @@ namespace LivestockDynasty.Tests
                     .ReadHistoryAsync(buildingInstanceId)).Count);
                 Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                var restoredFeedStore = new SqliteAnimalFeedConsumptionStore(restoredDatabase);
+                var restoredFeedHistory = await restoredFeedStore.ReadByAnimalAsync(damId.ToString());
+                Assert.Single(restoredFeedHistory);
+                var restoredRationLines = await restoredFeedStore.ReadRationLinesAsync(restoredFeedHistory[0].EventId);
+                Assert.Single(restoredRationLines);
+                Assert.Equal("alfalfa-hay", restoredRationLines[0].IngredientId);
+                Assert.Equal(1.5, restoredRationLines[0].QuantityKgAsFed, 6);
                 Assert.Equal(7.5, (await new SqliteProductionInventoryStore(restoredDatabase)
                     .GetLotAsync("farm-test", "milk-2026-001")).QuantityAvailable, 6);
                 Assert.Single(await new SqliteProductionInventoryStore(restoredDatabase)
