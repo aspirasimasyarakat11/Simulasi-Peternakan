@@ -7,8 +7,8 @@ namespace LivestockDynasty.Tests
 {
     public sealed class CattleBodyConditionAssessmentEngineTests
     {
-        private static AnimalIdentity Cow(AnimalSex sex = AnimalSex.Female) =>
-            new AnimalIdentity(AnimalId.NewId(), "cattle", "holstein", "farm-1",
+        private static AnimalIdentity Cow(string breed = "bali", AnimalSex sex = AnimalSex.Female) =>
+            new AnimalIdentity(AnimalId.NewId(), "cattle", breed, "farm-1",
                 sex, new SimulationTime(100));
 
         [Theory]
@@ -41,7 +41,7 @@ namespace LivestockDynasty.Tests
             CattleBodyConditionStatus expected)
         {
             var result = new CattleBodyConditionAssessmentEngine().AssessLactatingDairyCow(
-                Cow(), score, CattleDairyBiologyProfileFactory.Create());
+                Cow("holstein"), score, CattleDairyBiologyProfileFactory.Create());
 
             Assert.Equal(CattleBodyConditionScale.DairyOneToFive, result.Scale);
             Assert.Equal(expected, result.Status);
@@ -82,8 +82,8 @@ namespace LivestockDynasty.Tests
             Assert.Throws<InvalidOperationException>(() => engine.AssessLactatingDairyCow(
                 new AnimalIdentity(AnimalId.NewId(), "goat", "kacang", "farm-1",
                     AnimalSex.Female, new SimulationTime(100)), 2.75, dairy));
-            Assert.Throws<InvalidOperationException>(() => engine.AssessBeefCow(Cow(), 5, dairy));
-            Assert.Throws<InvalidOperationException>(() => engine.AssessLactatingDairyCow(Cow(), 2.75, beef));
+            Assert.Throws<InvalidOperationException>(() => engine.AssessBeefCow(Cow("holstein"), 5, dairy));
+            Assert.Throws<InvalidOperationException>(() => engine.AssessLactatingDairyCow(Cow("bali"), 2.75, beef));
         }
     }
 }
