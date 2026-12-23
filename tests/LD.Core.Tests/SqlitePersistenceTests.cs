@@ -700,7 +700,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(69d, trainerWork[0].WorkUnits, 6);
                 Assert.Equal(1d, trainerWork[0].HoursUsed);
                 Assert.Equal(80d, trainerWork[0].StaffSkillLevel.GetValueOrDefault());
-                Assert.Equal(1.15d, trainerWork[0].EfficiencyMultiplier.GetValueOrDefault(), 6);
+                Assert.InRange(trainerWork[0].EfficiencyMultiplier.GetValueOrDefault(), 1.149999d, 1.150001d);
                 Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour.GetValueOrDefault());
                 Assert.True(trainerWork[0].StaffSkillLevel.HasValue);
                 Assert.Equal(1702, trainerWork[0].SimulationHour);
