@@ -354,7 +354,8 @@ namespace LivestockDynasty.UnityPrototype
             if (!_visible) return;
             string selectedId = _selection == null || _selection.SelectedAnimal == null
                 ? null : _selection.SelectedAnimal.PersistentAnimalId;
-            if (!_busy && !string.Equals(selectedId, _loadedAnimalId, StringComparison.Ordinal))
+            if (!_busy && _ready &&
+                !string.Equals(selectedId, _loadedAnimalId, StringComparison.Ordinal))
                 _ = RefreshAsync();
 
             GUILayout.BeginArea(new Rect(Screen.width - 430, 16, 410, Screen.height - 32), GUI.skin.box);
