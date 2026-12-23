@@ -48,3 +48,6 @@ The Blender ingestion workflow now produces a neutral 1600×900 studio render of
 
 
 The source uses the glTF KHR_texture_basisu extension. Blender 5.3 exposes KTX2 import as an opt-in importer setting, so the pipeline explicitly enables it rather than relying on the default-off setting. The studio render acts as a visual check that the texture decode path is actually working.
+
+
+The source GLB stores compressed images inside BIN bufferViews. Before import, the pipeline now safely unpacks those image bufferViews into separate files (including `.ktx2`) and writes a temporary external-buffer glTF package. This routes KTX2 through Blender 5.3's KTX file decoder instead of asking the generic packed-image loader to interpret raw KTX2 bytes.
