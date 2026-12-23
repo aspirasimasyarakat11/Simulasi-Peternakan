@@ -132,3 +132,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Pause periodic world-clock writes while the full farm save/restore transaction is active.
 - [x] Reset the periodic clock-save accumulator after a completed save or restore so an immediate autosave cannot overwrite the just-restored clock.
 - [ ] Verify repeated button presses and interrupted save/restore behavior in Unity Editor Play Mode.
+
+
+### Farm save/restore lifecycle-write isolation
+- World-clock persistence now rejects lifecycle-triggered writes while farm save/restore is active; the explicit save/restore path may still drain the semaphore-protected in-flight clock write before taking or restoring the database generation.
+- This closes the application pause/quit callback race that remained after periodic autosave was suspended. Other workbench mutations are still not globally quiesced and remain a separate persistence-coordination task.
+- Static scaffold assertions cover the gate and explicit drain; Unity Editor pause/quit interruption tests remain pending.
