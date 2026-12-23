@@ -54,13 +54,20 @@ namespace LivestockDynasty.Tests
         [Theory]
         [InlineData(0)]
         [InlineData(9.1)]
-        [InlineData(double.NaN)]
-        [InlineData(double.PositiveInfinity)]
-        public void RejectsInvalidBeefScores(double score)
+        public void RejectsOutOfRangeBeefScores(double score)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new CattleBodyConditionAssessmentEngine().AssessBeefCow(
                     Cow(), score, CattleBeefBiologyProfileFactory.Create()));
+        }
+
+        [Fact]
+        public void RejectsNonFiniteBeefScores()
+        {
+            var engine = new CattleBodyConditionAssessmentEngine();
+            var profile = CattleBeefBiologyProfileFactory.Create();
+            Assert.Throws<ArgumentOutOfRangeException>(() => engine.AssessBeefCow(Cow(), double.NaN, profile));
+            Assert.Throws<ArgumentOutOfRangeException>(() => engine.AssessBeefCow(Cow(), double.PositiveInfinity, profile));
         }
 
         [Fact]
