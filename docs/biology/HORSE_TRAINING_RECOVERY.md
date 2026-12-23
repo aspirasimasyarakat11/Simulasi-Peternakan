@@ -41,6 +41,8 @@ The British Horse Society recommends tailoring exercise to the horse's activity 
 
 Implementation: these principles are recorded as design constraints for future adaptive training. The current release stores sessions and observations only; it does not automatically alter fitness, fatigue, injury state, or training load.
 
+The Unity workbench also reports descriptive training volume over the current and immediately preceding 168-hour simulation windows (seven in-game days). It shows recorded session count, minutes by intensity, distance coverage, and duration-weighted measured heart rate. A comparison is shown only when a full previous window exists; percentage change is omitted when the previous window has no recorded minutes. Only sessions fully contained in each reporting window are counted, so a session crossing a window boundary is not prorated. This 168-hour window is a user-interface reporting choice, not a validated equine training-load threshold.
+
 ## Sources
 
 1. Oklahoma State University Extension, Kris Hiney, *Physical Conditioning of Horses*, AFS-3983 (published February 2017): https://extension.okstate.edu/fact-sheets/physical-conditioning-of-horses
