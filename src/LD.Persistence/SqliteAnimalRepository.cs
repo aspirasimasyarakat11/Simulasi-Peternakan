@@ -53,8 +53,8 @@ namespace LivestockDynasty.Persistence
             {
                 command.Transaction = (SqliteTransaction)transaction;
                 command.CommandText = @"INSERT INTO animals
-                    (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
-                    VALUES ($id, $species, $breed, $farm, $sex, $birth, $dam, $sire, $created)";
+                    (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc, birth_time_known)
+                    VALUES ($id, $species, $breed, $farm, $sex, $birth, $dam, $sire, $created, $birthKnown)";
                 command.Parameters.AddWithValue("$id", animal.Id.ToString());
                 command.Parameters.AddWithValue("$species", animal.SpeciesCode);
                 command.Parameters.AddWithValue("$breed", animal.BreedId);
@@ -64,6 +64,7 @@ namespace LivestockDynasty.Persistence
                 command.Parameters.AddWithValue("$dam", animal.DamId.HasValue ? animal.DamId.Value.ToString() : (object)DBNull.Value);
                 command.Parameters.AddWithValue("$sire", animal.SireId.HasValue ? animal.SireId.Value.ToString() : (object)DBNull.Value);
                 command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+                command.Parameters.AddWithValue("$birthKnown", animal.BirthTimeKnown ? 1 : 0);
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -90,7 +91,7 @@ namespace LivestockDynasty.Persistence
         }
 
         private const string SelectSql = @"SELECT animal_id, species_code, breed_id, farm_id, sex,
-            birth_hour, dam_id, sire_id FROM animals";
+            birth_hour, dam_id, sire_id, birth_time_known FROM animals";
 
         private static AnimalIdentity ReadIdentity(SqliteDataReader reader)
         {
@@ -98,7 +99,7 @@ namespace LivestockDynasty.Persistence
             AnimalId? sire = reader.IsDBNull(7) ? (AnimalId?)null : ParseAnimalId(reader.GetString(7));
             return new AnimalIdentity(ParseAnimalId(reader.GetString(0)), reader.GetString(1),
                 reader.GetString(2), reader.GetString(3), (AnimalSex)reader.GetInt32(4),
-                new SimulationTime(reader.GetInt64(5)), dam, sire);
+                new SimulationTime(reader.GetInt64(5)), dam, sire, reader.GetInt32(8) == 1);
         }
 
         private static AnimalId ParseAnimalId(string value)
