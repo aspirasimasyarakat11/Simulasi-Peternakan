@@ -63,7 +63,7 @@ namespace LivestockDynasty.Tests
                 await OpenLedgerAsync(finance, "farm-seller", 1000m);
                 await OpenLedgerAsync(finance, "farm-buyer", 500m);
                 AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
-                var trades = new SqliteAnimalTradeStore(database);
+                var trades = new SqliteAnimalTradeSettlementStore(database);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
@@ -127,7 +127,7 @@ namespace LivestockDynasty.Tests
                 await OpenLedgerAsync(finance, "farm-seller", 1000m);
                 await OpenLedgerAsync(finance, "farm-buyer", 5000m);
                 AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
-                var trades = new SqliteAnimalTradeStore(database);
+                var trades = new SqliteAnimalTradeSettlementStore(database);
 
                 await trades.SettleSaleAsync(animalId, "farm-seller", "farm-buyer",
                     new SimulationTime(5), 100m, "IDR", "trade-first-001");
