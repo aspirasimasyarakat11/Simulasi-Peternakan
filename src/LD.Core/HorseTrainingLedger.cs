@@ -58,7 +58,7 @@ namespace LivestockDynasty.Core
         {
             if (recordId == Guid.Empty)
                 throw new ArgumentException("Training record ID cannot be empty.", nameof(recordId));
-            Validate(startedAt, endedAt, discipline, intensity, distanceKm,
+            Validate(horseId, startedAt, endedAt, discipline, intensity, distanceKm,
                 averageHeartRateBpm, trainerStaffId);
             return new HorseTrainingSessionRecord(recordId, horseId, startedAt,
                 endedAt, discipline, intensity, distanceKm, averageHeartRateBpm,
