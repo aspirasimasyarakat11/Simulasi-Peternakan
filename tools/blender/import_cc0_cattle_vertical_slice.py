@@ -7,11 +7,13 @@ Run with Blender 5.3 or newer (meshopt and KTX2/BasisU glTF support required):
 The source is intentionally marked breed-unassigned. This script does not infer a breed.
 """
 import bpy
+import base64
 import hashlib
 import json
 import os
 import struct
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from mathutils import Vector
@@ -74,10 +76,9 @@ def clear_scene():
 
 
 def prepare_glb_for_ktx_import(path):
-    """Externalize GLB bufferView images so Blender's KTX decoder receives real .ktx2 files."""
+    """Externalize GLB bufferView images so Blender's KTX decoder receives real image files."""
     gltf_path = path.with_suffix(".gltf")
-    bin_path = path.with_suffix(".bin")
-    if gltf_path.is_file() and bin_path.is_file():
+    if gltf_path.is_file():
         return gltf_path
 
     data = path.read_bytes()
@@ -105,14 +106,46 @@ def prepare_glb_for_ktx_import(path):
 
     if document is None:
         raise RuntimeError("GLB JSON chunk is missing: " + str(path))
-    if binary_chunk is None:
-        raise RuntimeError("GLB binary chunk is missing: " + str(path))
 
-    buffers = document.get("buffers", [])
-    if len(buffers) != 1:
-        raise RuntimeError("Expected one GLB binary buffer: " + str(path))
-    bin_path.write_bytes(binary_chunk)
-    buffers[0]["uri"] = bin_path.name
+    buffers = document.setdefault("buffers", [])
+    embedded_buffer_index = next(
+        (index for index, buffer in enumerate(buffers) if "uri" not in buffer), None
+    )
+    bin_path = path.with_suffix(".bin")
+    if embedded_buffer_index is not None:
+        if binary_chunk is None:
+            raise RuntimeError("GLB declares an embedded buffer but has no BIN chunk: " + str(path))
+        bin_path.write_bytes(binary_chunk)
+        buffers[embedded_buffer_index]["uri"] = bin_path.name
+    elif binary_chunk is not None:
+        print("GLB contains an unused BIN chunk:", path.name, len(binary_chunk), "bytes")
+
+    buffer_cache = {}
+    if embedded_buffer_index is not None:
+        buffer_cache[embedded_buffer_index] = binary_chunk
+
+    def read_buffer(buffer_index):
+        if buffer_index in buffer_cache:
+            return buffer_cache[buffer_index]
+        if buffer_index < 0 or buffer_index >= len(buffers):
+            raise RuntimeError("GLB bufferView references an invalid buffer index.")
+        uri = buffers[buffer_index].get("uri")
+        if not uri:
+            raise RuntimeError("GLB buffer has neither embedded data nor a URI.")
+        if uri.startswith("data:"):
+            header, encoded = uri.split(",", 1)
+            if ";base64" in header:
+                payload = base64.b64decode(encoded)
+            else:
+                payload = urllib.parse.unquote_to_bytes(encoded)
+        else:
+            external_path = (path.parent / uri).resolve()
+            source_root = path.parent.resolve()
+            if external_path != source_root and source_root not in external_path.parents:
+                raise RuntimeError("GLB buffer URI escapes the source directory.")
+            payload = external_path.read_bytes()
+        buffer_cache[buffer_index] = payload
+        return payload
 
     mime_extensions = {
         "image/ktx2": ".ktx2",
@@ -133,15 +166,15 @@ def prepare_glb_for_ktx_import(path):
         if view_index < 0 or view_index >= len(views):
             raise RuntimeError("GLB image references an invalid bufferView.")
         view = views[view_index]
-        if int(view.get("buffer", 0)) != 0:
-            raise RuntimeError("Embedded image references a non-primary GLB buffer.")
-        start = int(view.get("byteOffset", 0))
+        buffer_index = int(view.get("buffer", 0))
+        source_bytes = read_buffer(buffer_index)
+        start_offset = int(view.get("byteOffset", 0))
         length = int(view["byteLength"])
-        end = start + length
-        if start < 0 or length <= 0 or end > len(binary_chunk):
+        end_offset = start_offset + length
+        if start_offset < 0 or length <= 0 or end_offset > len(source_bytes):
             raise RuntimeError("GLB image bufferView range is invalid.")
         image_path = path.parent / (path.stem + "_image_" + str(index) + extension)
-        image_bytes = binary_chunk[start:end]
+        image_bytes = source_bytes[start_offset:end_offset]
         image_path.write_bytes(image_bytes)
         image["uri"] = image_path.name
         image.pop("bufferView", None)
