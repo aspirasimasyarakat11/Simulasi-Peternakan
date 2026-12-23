@@ -56,7 +56,7 @@ Last updated: 2026-12-23
 - Placed building instances persist coordinates, rotation, construction progress, structural condition, operational state, and immutable maintenance/construction history.
 - Farm staff roster persists role, skill, daily wage, contract history, accrued full days, and individual payroll entries. Payroll is finance-linked and all-or-nothing if funds are insufficient.
 - Staff can hold one active task assignment, optionally linked to a playable species and operational building. Assignment history is immutable and exposes a skill-efficiency multiplier.
-- A deterministic work-capacity estimator converts assigned hours, base task rate, and skill into capped completed work units plus remaining work/time. It is a reusable estimate primitive; it does not yet record completed feeding, cleaning, veterinary, production, or training actions.
+- A deterministic work-capacity estimator converts assigned hours, base task rate, and skill into capped completed work units plus remaining work/time. Persisted staff assignments expose this estimate directly using their saved skill level, with tests for full and partial capacity. This is still a planning estimate: it does not yet record completed feeding, cleaning, veterinary, production, or training actions.
 - Staff productivity is not yet connected to real production, feeding, cleaning, veterinary, or horse-training calculations. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
