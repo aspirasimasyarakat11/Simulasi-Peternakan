@@ -103,8 +103,12 @@ namespace LivestockDynasty.Tests
                 var database = await CreateDatabaseAsync(path);
                 const string farm = "constraint-farm";
                 await new SqliteFarmStore(database).EnsureExistsAsync(farm, "Constraint Farm", DateTimeOffset.UtcNow);
+                await new SqliteFarmStore(database).EnsureExistsAsync("other-farm", "Other Farm", DateTimeOffset.UtcNow);
                 await new SqliteBreedCatalogStore(database).EnsureDefaultsAsync(DefaultLivestockBreedCatalog.Create());
                 var (dam, sire) = await AddCattleParentsAsync(database, farm);
+                var unknownDam = new AnimalIdentity(AnimalId.NewId(), "cattle", "angus", farm,
+                    AnimalSex.Female, new SimulationTime(0), birthTimeKnown: false);
+                await new SqliteAnimalRepository(database).AddAsync(unknownDam);
                 var store = new SqliteReproductiveCycleStore(database);
                 var started = new SimulationTime(0);
                 var first = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
@@ -120,6 +124,16 @@ namespace LivestockDynasty.Tests
                     ReproductiveCycleType.Gestation, started, 21 * 24, 1, 1, sire.Id);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     store.AppendAsync(farm, birdCycle, 0));
+
+                var unknownBirthCycle = new ReproductiveCycle(Guid.NewGuid(), unknownDam.Id, "cattle",
+                    ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
+                await Assert.ThrowsAsync<SqliteException>(() =>
+                    store.AppendAsync(farm, unknownBirthCycle, 45 * 24));
+
+                var wrongFarmCycle = new ReproductiveCycle(Guid.NewGuid(), dam.Id, "cattle",
+                    ReproductiveCycleType.Gestation, started, 283 * 24, 1, 1, sire.Id);
+                await Assert.ThrowsAsync<SqliteException>(() =>
+                    store.AppendAsync("other-farm", wrongFarmCycle, 45 * 24));
 
                 Assert.Single(await store.ReadActiveByDamAsync(farm, dam.Id));
             }
