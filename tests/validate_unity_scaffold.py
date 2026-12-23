@@ -43,7 +43,7 @@ migration_source = ROOT / "database" / "migrations"
 migration_runtime = UNITY / "Assets" / "StreamingAssets" / "Database" / "Migrations"
 source_migrations = sorted(migration_source.glob("*.sql"))
 runtime_migrations = sorted(migration_runtime.glob("*.sql"))
-assert len(source_migrations) == 21
+assert len(source_migrations) == 22
 assert [path.name for path in runtime_migrations] == [path.name for path in source_migrations]
 for source, runtime in zip(source_migrations, runtime_migrations):
     assert source.read_bytes() == runtime.read_bytes(), f"Unity migration copy is stale: {source.name}"
@@ -163,5 +163,6 @@ assert 'AnimalSex prototypeSex = actor.Species == "cattle"' in database_bootstra
 
 assert "0020_staff_task_work.sql" in [path.name for path in source_migrations]
 assert "0021_horse_training_sessions.sql" in [path.name for path in source_migrations]
-print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training migration integration.")
+assert "0022_horse_training_staff_work.sql" in [path.name for path in source_migrations]
+print("Unity scaffold validation passed: Unity 6 packages, permanent animal IDs, SQLite world clock, durable feed settlement, staff task-work, and persistent horse training and staff-work migration integration.")
 print("Note: this is static repository validation; opening/compiling in Unity Editor is still required.")
