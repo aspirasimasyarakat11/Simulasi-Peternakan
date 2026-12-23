@@ -27,8 +27,8 @@ namespace LivestockDynasty.Species
         {
             if (ration == null) throw new ArgumentNullException(nameof(ration));
             if (inventory == null) throw new ArgumentNullException(nameof(inventory));
-            if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Trim().Length != 3)
-                throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
+            if (!IsCurrencyCode(currencyCode))
+                throw new ArgumentException("A three-letter alphabetic currency code is required.", nameof(currencyCode));
 
             var lines = ration.ToArray();
             if (lines.Length == 0) throw new ArgumentException("A ration plan must contain at least one line.", nameof(ration));
@@ -63,6 +63,15 @@ namespace LivestockDynasty.Species
                 animalClass.Trim(), productionStage.Trim(), totalQuantity,
                 evaluation.TotalCost, currencyCode.Trim().ToUpperInvariant(),
                 evaluation, shortfalls);
+        }
+
+        private static bool IsCurrencyCode(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value) || value.Trim().Length != 3) return false;
+            foreach (var character in value.Trim())
+                if (!((character >= 'A' && character <= 'Z') ||
+                      (character >= 'a' && character <= 'z'))) return false;
+            return true;
         }
     }
 }
