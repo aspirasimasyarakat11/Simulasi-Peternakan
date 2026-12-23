@@ -31,7 +31,9 @@ namespace LivestockDynasty.Tests
                     await connection.OpenAsync();
                     await using var seedFarm = connection.CreateCommand();
                     seedFarm.CommandText = @"INSERT INTO farms (farm_id, farm_name, created_at_utc)
-                        VALUES ('farm-hatch', 'Hatch Test Farm', '2026-12-23T00:00:00Z')";
+                        VALUES ('farm-hatch', 'Hatch Test Farm', '2026-12-23T00:00:00Z');
+                        INSERT INTO breeds (breed_id, species_code, display_name)
+                        VALUES ('line-a', 'chicken', 'Test Line A')";
                     await seedFarm.ExecuteNonQueryAsync();
                 }
 
