@@ -51,7 +51,7 @@ namespace LivestockDynasty.Tests
         {
             Assert.Throws<ArgumentException>(() => AvianEgg.Restore(Guid.NewGuid(),
                 Id(1), "chicken", new SimulationTime(10), AvianEggStatus.Hatched,
-                null, null, null, null, null, null, new SimulationTime(10)));
+                null, null, null, null, null, null, null, new SimulationTime(10)));
         }
 
         [Fact]
