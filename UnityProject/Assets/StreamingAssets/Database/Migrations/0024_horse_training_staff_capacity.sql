@@ -31,7 +31,8 @@ BEGIN
           AND NEW.base_work_units_per_hour IS NOT NULL
           AND abs(NEW.efficiency_multiplier - (0.75 + NEW.staff_skill_level / 200.0)) < 0.000001
           AND abs(NEW.work_units - NEW.hours_used * NEW.base_work_units_per_hour * NEW.efficiency_multiplier) < 0.000001
-    ) THEN RAISE(ABORT, 'horse training staff work must match historical trainer skill, assignment, and session') 
+    ) THEN RAISE(ABORT, 'horse training staff work must match historical trainer skill, assignment, and session') END;
+
     SELECT CASE WHEN (
         COALESCE((SELECT SUM(hours_used) FROM horse_training_staff_work
                   WHERE assignment_id = NEW.assignment_id
