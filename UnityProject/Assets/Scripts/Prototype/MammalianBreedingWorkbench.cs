@@ -213,6 +213,17 @@ namespace LivestockDynasty.UnityPrototype
                     " | due hour " + cycle.DueAt.TotalHours +
                     " | expected " + cycle.ExpectedOffspringMinimum + "–" +
                     cycle.ExpectedOffspringMaximum);
+                if (cycle.PolicySnapshot != null)
+                    GUILayout.Label("Eligibility snapshot: female age " +
+                        cycle.PolicySnapshot.MinimumFemaleAgeHours / 24 + "–" +
+                        cycle.PolicySnapshot.MaximumFemaleAgeHours / 24 + " d; male age " +
+                        cycle.PolicySnapshot.MinimumMaleAgeHours / 24 + "–" +
+                        cycle.PolicySnapshot.MaximumMaleAgeHours / 24 + " d; health ≥ " +
+                        cycle.PolicySnapshot.MinimumHealthScore.ToString("0.##", CultureInfo.InvariantCulture) +
+                        "; relationship ≤ " +
+                        cycle.PolicySnapshot.MaximumRelationshipCoefficient.ToString("0.###", CultureInfo.InvariantCulture));
+                else
+                    GUILayout.Label("Legacy cycle: eligibility policy was not captured.");
             }
 
             GUILayout.Label("Birth delivery is a separate step. Both parents must have persisted genotype records before the current atomic birth-delivery workflow can create offspring.");
