@@ -699,9 +699,10 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(staffLinkedTraining.RecordId, trainerWork[0].TrainingRecordId);
                 Assert.Equal(69d, trainerWork[0].WorkUnits, 6);
                 Assert.Equal(1d, trainerWork[0].HoursUsed);
-                Assert.Equal(80d, trainerWork[0].StaffSkillLevel);
-                Assert.Equal(1.15d, trainerWork[0].EfficiencyMultiplier, 6);
-                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour);
+                Assert.Equal(80d, trainerWork[0].StaffSkillLevel.GetValueOrDefault());
+                Assert.Equal(1.15d, trainerWork[0].EfficiencyMultiplier.GetValueOrDefault(), 6);
+                Assert.Equal(60d, trainerWork[0].BaseWorkUnitsPerHour.GetValueOrDefault());
+                Assert.True(trainerWork[0].StaffSkillLevel.HasValue);
                 Assert.Equal(1702, trainerWork[0].SimulationHour);
                 await assignmentStore.EndAsync(horseTrainingAssignmentId, 1703);
                 await using (var staffWorkConnection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Foreign Keys=True"))
