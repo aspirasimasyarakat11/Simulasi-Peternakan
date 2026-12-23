@@ -600,6 +600,9 @@ namespace LivestockDynasty.UnityPrototype
                     throw new InvalidDataException(
                         "Main Farm save files do not match. Save again before loading to create a consistent pair.");
 
+                // Drain any clock write that began before the operation guard was set.
+                // No new periodic write can start while _farmIoInProgress is true.
+                await PersistWorldClockAsync();
                 await _databaseBootstrap.SaveSlots.RestoreAsync("main");
 
                 if (_selectionController != null) _selectionController.ClearSelection();
