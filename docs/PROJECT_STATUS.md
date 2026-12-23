@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #682 passed</badge>
+<badge color="success">CI #51243717534 passed</badge>
 
 - Release test build: 2 xUnit analyzer warnings, 0 errors.
 - Automated tests: 288 passed, 0 failed, 0 skipped.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
-- [GitHub Actions #682](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51240714194)
+- [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51243717534)
 
 ## Implemented foundations
 
@@ -69,7 +69,7 @@ Last updated: 2026-12-23
 - UnityProject contains a Unity 6 project scaffold.
 - Local Core and Species packages reference the shared domain source.
 - An Editor menu command generates a prototype farm scene.
-- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, WorldClock HUD, and economy controls backed by SQLite for feed settlement, demo milk income, cash balance, and prototype barn placement.
+- The prototype creates a small 3D farm blockout, seven distinct primitive animal placeholders, a free-fly camera, and a WorldClock/economy HUD. SQLite runtime wiring covers clock checkpoints, permanent animal IDs, feed ingredient profiles/stock/individual feed settlement, cash balance, prototype barn placement, and named save-slot/scene-sidecar pairing. Manual measured milk recording is linked to a female cattle identity and traceable production lot; lot sales atomically decrement inventory and credit the farm ledger. This is not yet automated lactation or milking.
 - Animal models are low-poly primitives, not realistic breed-specific production assets.
 - Unity Editor compilation, native SQLite runtime loading, full farm save/load orchestration, complete gameplay integration, scene playtesting, and a distributable player build have not been verified.
 
