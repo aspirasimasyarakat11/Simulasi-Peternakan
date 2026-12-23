@@ -23,6 +23,7 @@ namespace LivestockDynasty.UnityPrototype
         private UnityFarmDatabaseBootstrap _databaseBootstrap;
         private PrototypeAnimalSelectionController _selectionController;
         private HorseTrainingWorkbench _horseTrainingWorkbench;
+        private AvianProductionWorkbench _avianProductionWorkbench;
         private bool _clockPersistenceReady;
         private readonly SemaphoreSlim _clockSaveSemaphore = new SemaphoreSlim(1, 1);
         private float _clockSaveElapsed;
@@ -64,6 +65,8 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_horseTrainingWorkbench != null && _clock != null)
                 _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_avianProductionWorkbench != null && _clock != null)
+                _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_clockPersistenceReady)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
@@ -247,6 +250,15 @@ namespace LivestockDynasty.UnityPrototype
                 _horseTrainingWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
                 _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _avianProductionWorkbench = gameObject.AddComponent<AvianProductionWorkbench>();
+                _avianProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController,
+                    async () =>
+                    {
+                        if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
+                            await _feedWorkbench.RefreshPersistentStateAsync();
+                    });
+                _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _clockPersistenceReady = true;
                 _lastAction = savedClock == null
                     ? "SQLite farm initialized; world clock persistence enabled."
@@ -591,6 +603,8 @@ namespace LivestockDynasty.UnityPrototype
                 _feedWorkbench.Toggle();
                 if (_feedWorkbench.IsVisible && _horseTrainingWorkbench != null)
                     _horseTrainingWorkbench.SetVisible(false);
+                if (_feedWorkbench.IsVisible && _avianProductionWorkbench != null)
+                    _avianProductionWorkbench.SetVisible(false);
                 _lastAction = "Feed workbench uses the same prototype farm cash ledger.";
             }
             GUI.enabled = _horseTrainingWorkbench != null && _databaseBootstrap != null && _databaseBootstrap.IsReady;
@@ -600,6 +614,20 @@ namespace LivestockDynasty.UnityPrototype
                 if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
                 if (_horseTrainingWorkbench != null && !_horseTrainingWorkbench.IsVisible)
                     _horseTrainingWorkbench.Toggle();
+                if (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible &&
+                    _avianProductionWorkbench != null)
+                    _avianProductionWorkbench.SetVisible(false);
+            }
+            GUI.enabled = true;
+            GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _avianProductionWorkbench != null;
+            if (GUILayout.Button(_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible
+                ? "Poultry production workbench is open" : "Open poultry production workbench"))
+            {
+                if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                if (_avianProductionWorkbench != null && !_avianProductionWorkbench.IsVisible)
+                    _avianProductionWorkbench.Toggle();
             }
             GUI.enabled = true;
             GUI.enabled = _databaseBootstrap != null && _databaseBootstrap.IsReady &&
