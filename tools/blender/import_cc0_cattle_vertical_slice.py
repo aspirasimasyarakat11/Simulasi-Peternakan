@@ -307,7 +307,7 @@ def upstream_image_details(socket):
                 "height": height,
                 "has_data": has_data,
                 "packed": packed,
-                "loaded": has_data and width > 0 and height > 0,
+                "loaded": has_data and width > 0 and height > 0 and packed,
                 "filepath": image.filepath,
             }
         for input_socket in node.inputs:
