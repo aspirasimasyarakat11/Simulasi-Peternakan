@@ -12,7 +12,7 @@ namespace LivestockDynasty.Tests
             var catalog = DefaultLivestockBreedCatalog.Create();
             string[] species = { "cattle", "chicken", "goat", "sheep", "pig", "duck", "horse" };
 
-            Assert.Equal(52, catalog.Count)
+            Assert.Equal(52, catalog.Count);
             foreach (var speciesCode in species)
             {
                 var breeds = catalog.GetBySpecies(speciesCode);
