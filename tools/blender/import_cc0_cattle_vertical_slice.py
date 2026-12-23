@@ -159,6 +159,89 @@ def mesh_transform_diagnostics(meshes):
     return result
 
 
+
+def upstream_image_names(socket):
+    """Trace a material input through shader utility nodes to source image textures."""
+    pending = [link.from_node for link in socket.links]
+    visited = set()
+    images = set()
+    while pending:
+        node = pending.pop()
+        pointer = node.as_pointer()
+        if pointer in visited:
+            continue
+        visited.add(pointer)
+        if node.type == "TEX_IMAGE" and node.image is not None:
+            images.add(node.image.name)
+        for input_socket in node.inputs:
+            pending.extend(link.from_node for link in input_socket.links)
+    return sorted(images)
+
+
+def inspect_materials(meshes):
+    """Record imported PBR shader inputs and image-texture provenance per LOD."""
+    records = {}
+    for mesh in meshes:
+        if not mesh.material_slots:
+            raise RuntimeError("Cattle mesh has no material slots: " + mesh.name)
+        for slot in mesh.material_slots:
+            material = slot.material
+            if material is None:
+                raise RuntimeError("Cattle mesh has an empty material slot: " + mesh.name)
+            if material.name in records:
+                continue
+
+            record = {
+                "name": material.name,
+                "uses_nodes": bool(material.use_nodes),
+                "principled_bsdf": False,
+                "base_color_texture_images": [],
+                "normal_texture_images": [],
+                "metallic_texture_images": [],
+                "roughness_texture_images": [],
+                "base_color_factor": None,
+                "metallic_factor": None,
+                "roughness_factor": None,
+            }
+            if material.use_nodes and material.node_tree is not None:
+                principled = next((node for node in material.node_tree.nodes
+                                   if node.type == "BSDF_PRINCIPLED"), None)
+                if principled is not None:
+                    record["principled_bsdf"] = True
+                    for socket_name, key in (
+                        ("Base Color", "base_color_texture_images"),
+                        ("Normal", "normal_texture_images"),
+                        ("Metallic", "metallic_texture_images"),
+                        ("Roughness", "roughness_texture_images"),
+                    ):
+                        socket = principled.inputs.get(socket_name)
+                        if socket is not None:
+                            record[key] = upstream_image_names(socket)
+                            if socket_name == "Base Color":
+                                record["base_color_factor"] = list(socket.default_value)
+                            elif socket_name == "Metallic":
+                                record["metallic_factor"] = float(socket.default_value)
+                            elif socket_name == "Roughness":
+                                record["roughness_factor"] = float(socket.default_value)
+            records[material.name] = record
+
+    material_records = [records[name] for name in sorted(records)]
+    return {
+        "material_count": len(material_records),
+        "all_have_principled_bsdf": bool(material_records) and
+            all(item["principled_bsdf"] for item in material_records),
+        "base_color_texture_count": sum(bool(item["base_color_texture_images"])
+                                          for item in material_records),
+        "normal_texture_count": sum(bool(item["normal_texture_images"])
+                                      for item in material_records),
+        "metallic_texture_count": sum(bool(item["metallic_texture_images"])
+                                        for item in material_records),
+        "roughness_texture_count": sum(bool(item["roughness_texture_images"])
+                                         for item in material_records),
+        "materials": material_records,
+    }
+
+
 def normalize_root_to_ground(meshes):
     """Center evaluated geometry on X/Z and place its lowest point at local Y=0."""
     source_minimum, source_maximum, source_vertices = calculate_evaluated_world_bounds(meshes)
@@ -246,6 +329,7 @@ def main():
         source_path = source_dir / (lod.lower() + ".glb")
         meshes, armature, bones, actions, triangles, excluded_helpers = import_glb(source_path)
         pivot_report = normalize_root_to_ground(meshes)
+        material_report = inspect_materials(meshes)
         if canonical_bones is None:
             canonical_bones = bones
             canonical_actions = actions
@@ -266,6 +350,7 @@ def main():
         lod_reports[lod] = {
             "triangle_count_imported": triangles,
             "pivot": pivot_report,
+            "material_diagnostics": material_report,
             "published_triangle_count": EXPECTED_TRIANGLES[lod],
             "triangle_count_matches_published": triangles == EXPECTED_TRIANGLES[lod],
             "bounds_delta_from_lod0_m": bounds_delta,
@@ -292,6 +377,11 @@ def main():
         "skeleton_bones": canonical_bones,
         "validation": {
             "all_lods_have_matching_skeleton": True,
+            "all_lods_have_materials": all(record["material_diagnostics"]["material_count"] > 0 for record in lod_reports.values()),
+            "all_lods_have_principled_bsdf": all(record["material_diagnostics"]["all_have_principled_bsdf"] for record in lod_reports.values()),
+            "all_lods_have_base_color_textures": all(record["material_diagnostics"]["base_color_texture_count"] > 0 for record in lod_reports.values()),
+            "lod0_has_base_color_textures": lod_reports["LOD0"]["material_diagnostics"]["base_color_texture_count"] > 0,
+            "lod0_has_normal_textures": lod_reports["LOD0"]["material_diagnostics"]["normal_texture_count"] > 0,
             "all_lods_centered_on_ground_origin": all(record["pivot"]["pivot_validation_passed"] for record in lod_reports.values()),
             "all_lods_match_lod0_bounds": all(record["bounds_match_lod0"] for record in lod_reports.values()),
             "all_lods_match_published_triangle_counts": all(record["triangle_count_matches_published"] for record in lod_reports.values()),
