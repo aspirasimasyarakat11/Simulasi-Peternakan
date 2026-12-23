@@ -222,6 +222,7 @@ assert "ReadConditionsByAnimalAsync" in poultry_performance_workbench
 assert "No exact-age benchmark is available" in poultry_performance_workbench
 assert "not measured individual intake or FCR" in poultry_performance_workbench
 assert "AddComponent<PoultryPerformanceWorkbench>()" in bootstrap
+assert "Open poultry growth workbench" in bootstrap
 assert "InitializePersistent(_databaseBootstrap.Database," in bootstrap
 assert "PoultryPerformanceWorkbench" in (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
 assert "SqliteAnimalProductionStore AnimalProductionStore" in database_bootstrap
