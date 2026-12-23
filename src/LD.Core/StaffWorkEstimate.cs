@@ -57,8 +57,8 @@ namespace LivestockDynasty.Core
                 return new StaffWorkEstimate(requestedWorkUnits, 0, assignedHours, 0, efficiencyMultiplier);
 
             double rate = baseWorkUnitsPerHour * efficiencyMultiplier;
-            if (double.IsInfinity(rate))
-                throw new ArgumentOutOfRangeException(nameof(efficiencyMultiplier), "Effective work rate is too large.");
+            if (double.IsInfinity(rate) || rate <= 0)
+                throw new ArgumentOutOfRangeException(nameof(efficiencyMultiplier), "Effective work rate must be finite and positive.");
             double capacity = assignedHours * rate;
             if (double.IsInfinity(capacity)) capacity = double.MaxValue;
             double completed = Math.Min(requestedWorkUnits, capacity);
