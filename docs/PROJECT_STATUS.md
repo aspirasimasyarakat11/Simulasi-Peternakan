@@ -102,3 +102,11 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - The feed workbench emits the event only after the feeding operation has succeeded; presentation-listener failures are isolated so they cannot misreport or undo a committed feeding record.
 - The Unity actor remains presentation-only: feed quantities, nutrient adequacy, health, and biological state remain owned by domain/persistence services.
 - This is an event-driven prototype integration, not a complete autonomous locomotion/feeding AI. Runtime Unity Editor and Play Mode verification remain pending.
+
+
+## Horse training presentation integration update
+
+- A successfully persisted horse-training session now publishes an event keyed by the captured permanent Horse AnimalId.
+- The inspection controller routes the event to the matching actor and reports the saved session when that horse is selected.
+- Training discipline/intensity are not treated as proof of a particular gait; no Walk/Trot animation is inferred from a completed-session record.
+- Presentation-listener failures are isolated from the persisted training transaction. Unity Editor Play Mode verification remains pending.

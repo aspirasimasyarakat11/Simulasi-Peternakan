@@ -157,3 +157,10 @@ No milestone is called finished solely because its design document exists. Each 
 - [x] Connect successful feed-record events to the matching persistent animal's Graze animation state (presentation-only).
 - [ ] Verify the event-to-animation bridge in Unity Editor Play Mode with imported cattle assets.
 - [ ] Replace manual preview-only locomotion with authored, simulation-driven activity scheduling after domain activity events and movement/navigation are available.
+
+
+### Horse training presentation follow-up
+
+- [x] Publish successful persisted horse-training sessions by the captured permanent Horse AnimalId and route the status to the matching selected actor.
+- [x] Keep training-session records separate from inferred gait animation; no movement animation is triggered without measured/observed activity evidence.
+- [ ] Verify the horse-training event bridge in Unity Editor Play Mode with the final horse rig and authored animation controller.

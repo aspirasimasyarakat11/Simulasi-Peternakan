@@ -66,6 +66,7 @@ namespace LivestockDynasty.UnityPrototype
         private string _status = "Select a horse to inspect its training record.";
 
         public bool IsVisible => _visible;
+        public event Action<string> TrainingSessionRecorded;
 
         public void InitializePersistent(SqliteDatabase database, string farmId,
             PrototypeAnimalSelectionController selection)
@@ -387,6 +388,7 @@ namespace LivestockDynasty.UnityPrototype
 
                 double? distance = ParseOptionalPositive(_distanceKm, "Distance");
                 double? heartRate = ParseOptionalPositive(_heartRate, "Average heart rate");
+                string recordedHorseId = horseId.ToString();
                 var existing = await _trainingStore.ReadByHorseAsync(horseId);
                 if (existing.Any(item => start < item.EndedAt.TotalHours && end > item.StartedAt.TotalHours))
                     throw new InvalidOperationException("This horse already has a recorded session overlapping that time window.");
@@ -406,6 +408,7 @@ namespace LivestockDynasty.UnityPrototype
                 else
                     await _trainingStore.AppendWithStaffWorkAsync(_farmId, record, assignment.AssignmentId, 60d);
 
+                PublishTrainingSessionRecorded(recordedHorseId);
                 await RefreshSelectedHorseAsync();
                 _status = assignment == null
                     ? "Training session saved. No trainer work was assigned."
@@ -452,6 +455,20 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _busy = false;
+            }
+        }
+
+        private void PublishTrainingSessionRecorded(string horseId)
+        {
+            try
+            {
+                TrainingSessionRecorded?.Invoke(horseId);
+            }
+            catch (Exception exception)
+            {
+                // Presentation listeners must not turn a persisted training session into a false failure.
+                Debug.LogWarning("Training session was recorded, but a presentation listener failed: " +
+                    exception.Message);
             }
         }
 

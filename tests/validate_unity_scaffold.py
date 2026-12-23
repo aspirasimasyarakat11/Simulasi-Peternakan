@@ -344,3 +344,13 @@ assert "SimulationTime feedingAt = _currentTime;" in feed_presentation
 assert "feedingAt, rationSnapshot" in feed_presentation
 assert "foreach (var submittedLine in rationSnapshot)" in feed_presentation
 assert "finally\n            {\n                _feedingInProgress = false;" in feed_presentation
+
+
+horse_training_presentation = (UNITY / "Assets" / "Scripts" / "Prototype" / "HorseTrainingWorkbench.cs").read_text(encoding="utf-8")
+assert "event Action<string> TrainingSessionRecorded" in horse_training_presentation
+assert "PublishTrainingSessionRecorded(recordedHorseId)" in horse_training_presentation
+assert "TrainingSessionRecorded?.Invoke(horseId)" in horse_training_presentation
+assert "persisted training session into a false failure" in horse_training_presentation
+assert "_horseTrainingWorkbench.TrainingSessionRecorded += _selectionController.OnHorseTrainingSessionRecorded" in bootstrap
+assert "public void OnHorseTrainingSessionRecorded(string horseId)" in selection_controller
+assert "no gait animation is inferred from the training log" in selection_controller
