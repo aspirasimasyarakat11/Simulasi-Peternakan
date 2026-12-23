@@ -339,6 +339,9 @@ namespace LivestockDynasty.Persistence
             if (newStatus == AvianEggStatus.Failed &&
                 (!egg.IncubationStartedAt.HasValue || eventAt < egg.IncubationStartedAt.Value))
                 throw new InvalidOperationException("Failed incubation event must follow incubation start.");
+            if (newStatus == AvianEggStatus.Failed && egg.LastEmbryoViability == false &&
+                (!egg.LastCandledAt.HasValue || eventAt != egg.LastCandledAt.Value))
+                throw new InvalidOperationException("Non-viable candling failure must use the recorded candling time.");
         }
 
         private static PersistedAvianEgg ReadEgg(SqliteDataReader reader)
