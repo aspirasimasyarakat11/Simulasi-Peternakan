@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LivestockDynasty.Core;
+
+namespace LivestockDynasty.Persistence
+{
+    /// <summary>Builds an individual report from feed history and two measured condition observations.</summary>
+    public sealed class AnimalFeedingGrowthReportEngine
+    {
+        public AnimalFeedingGrowthReport Build(AnimalIdentity animal,
+            AnimalConditionSnapshot previous, AnimalConditionSnapshot current,
+            IEnumerable<AnimalFeedConsumptionSummary> feedingEvents,
+            IEnumerable<AnimalFeedDisappearanceSummary> disappearanceEvents)
+        {
+            if (animal == null) throw new ArgumentNullException(nameof(animal));
+            if (previous == null) throw new ArgumentNullException(nameof(previous));
+            if (current == null) throw new ArgumentNullException(nameof(current));
+            if (feedingEvents == null) throw new ArgumentNullException(nameof(feedingEvents));
+            if (disappearanceEvents == null) throw new ArgumentNullException(nameof(disappearanceEvents));
+
+            var trend = new AnimalGrowthTrendEngine().Assess(animal, previous, current);
+            var startHour = previous.ObservedAt.TotalHours;
+            var endHour = current.ObservedAt.TotalHours;
+            var feed = feedingEvents.ToArray();
+            var disappearance = disappearanceEvents.ToArray();
+
+            if (feed.Any(x => x == null) || disappearance.Any(x => x == null))
+                throw new ArgumentException("Feed history cannot contain null records.");
+            if (feed.Any(x => x.AnimalId != animal.Id.ToString()) ||
+                disappearance.Any(x => x.AnimalId != animal.Id.ToString()))
+                throw new InvalidOperationException("Every feed history record must belong to the reported animal.");
+
+            var windowFeed = feed.Where(x => x.SimulationHour >= startHour && x.SimulationHour <= endHour).ToArray();
+            var windowDisappearance = disappearance
+                .Where(x => x.SimulationHour >= startHour && x.SimulationHour <= endHour).ToArray();
+
+            var currencies = windowFeed.Select(x => x.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (currencies.Length > 1)
+                throw new InvalidOperationException("A report window cannot aggregate feed costs in multiple currencies.");
+
+            var offeredKg = windowFeed.Sum(x => x.TotalQuantityKgAsFed);
+            if (double.IsNaN(offeredKg) || double.IsInfinity(offeredKg))
+                throw new OverflowException("Offered-feed quantity total exceeds the supported numeric range.");
+
+            decimal totalCost = 0m;
+            foreach (var item in windowFeed)
+                totalCost = checked(totalCost + item.TotalCost);
+
+            var apparentKg = windowDisappearance.Sum(x => x.TotalApparentDisappearanceKgAsFed);
+            if (double.IsNaN(apparentKg) || double.IsInfinity(apparentKg))
+                throw new OverflowException("Apparent disappearance total exceeds the supported numeric range.");
+
+            decimal? costPerObservedGain = null;
+            if (trend.WeightChangeKg > 0 && windowFeed.Length > 0)
+                costPerObservedGain = totalCost / (decimal)trend.WeightChangeKg;
+
+            return new AnimalFeedingGrowthReport(animal.Id.ToString(), startHour, endHour,
+                trend, windowFeed.Length, offeredKg, totalCost,
+                currencies.Length == 0 ? null : currencies[0],
+                windowDisappearance.Length, apparentKg,
+                windowDisappearance.Count(x => x.AllLossesMeasured),
+                costPerObservedGain);
+        }
+    }
+}
