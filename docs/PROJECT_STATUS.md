@@ -17,14 +17,14 @@ Last updated: 2026-12-23
 
 ## Current verified snapshot
 
-<badge color="success">CI #561 passed</badge>
+<badge color="success">CI #590 passed</badge>
 
 - Release build: 0 warnings, 0 errors.
-- Automated tests: 212 passed, 0 failed, 0 skipped.
+- Automated tests: 233 passed, 0 failed, 0 skipped.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career, buildings, ownership, staff payroll, and staff assignments.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
-- [GitHub Actions #561](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51132060291)
+- [GitHub Actions #590](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51213173927)
 
 ## Implemented foundations
 
@@ -41,6 +41,7 @@ Last updated: 2026-12-23
 
 ### Feed, production and animal care
 - Feed ingredient nutrient model, ration evaluation, farm-scoped feed inventory, and atomic multi-ingredient ration consumption.
+- Individual offered-feed events are recorded with cost and immutable ingredient-level nutrient snapshots; per-animal history and ration-line detail can be read back and survive SQLite backup/restore. This is offered-feed accounting, not a claim of voluntary intake or nutrient assimilation.
 - Individual production records, lot traceability, production summaries, quality aggregation, and measured carcass processing.
 - Production lot inventory and sales are linked to farm finance atomically.
 - Individual condition snapshots, health observations, case lifecycle, and intervention records.
@@ -57,9 +58,9 @@ Last updated: 2026-12-23
 - Staff productivity is not yet connected to real production, feeding, cleaning, veterinary, or horse-training calculations. Equipment, logistics, processing chains, contracts, debt, and meaningful late-game money sinks remain incomplete.
 
 ### Persistence and save slots
-- SQLite migrations 0001–0013 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, and staff assignments.
+- SQLite migrations 0001–0014 cover core schema, feed, finance, production, health, genetics, horse career, building blueprints, ownership, production lots, building instances, staff payroll, staff assignments, and individual offered-feed history.
 - Migration runner applies versioned migrations transactionally, records SHA-256 checksums, and rejects checksum drift.
-- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, and staff assignments.
+- Persistence adapters cover animal identity/lineage, append-only events, world clock, feed stock, finance, production, condition/health, genetics, horse career, building blueprints/instances, ownership transfers, staff contracts/payroll, staff assignments, and immutable individual offered-feed events with ingredient-level ration snapshots.
 - SQLite backup/restore validates integrity and foreign keys.
 - Named save slots support safe identifiers, metadata, atomic file replacement, list/restore/delete, and round-trip tests.
 - Save slots snapshot the current SQLite database, but not all intended gameplay state exists in persistence yet. Complete farm-state orchestration, animal growth/condition progression snapshots, equipment, and all future gameplay aggregates remain open.
