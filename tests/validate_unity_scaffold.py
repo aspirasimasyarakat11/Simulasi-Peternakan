@@ -390,3 +390,7 @@ assert bootstrap.count("_farmIoInProgress = false;") == 2
 assert "_clockSaveElapsed = 0f;" in bootstrap
 assert bootstrap.count("await PersistWorldClockAsync();") >= 2
 assert "GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null" in bootstrap
+assert "PersistWorldClockAsync(bool allowDuringFarmIo = false)" in bootstrap
+assert "(_farmIoInProgress && !allowDuringFarmIo)" in bootstrap
+assert "PersistWorldClockAsync(allowDuringFarmIo: true)" in bootstrap
+assert "No new periodic write can start while _farmIoInProgress is true." not in bootstrap
