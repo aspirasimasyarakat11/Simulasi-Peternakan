@@ -183,6 +183,45 @@ namespace LivestockDynasty.Tests
             }
         }
 
+        [Fact]
+        public async Task FarmTradeHistoryIncludesBothPurchasesAndSalesButSellerHistoryRemainsSellerOnly()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path, "farm-origin", "farm-middle", "farm-final");
+                var finance = new SqliteFarmFinanceStore(database);
+                await OpenLedgerAsync(finance, "farm-origin", 1000m);
+                await OpenLedgerAsync(finance, "farm-middle", 5000m);
+                await OpenLedgerAsync(finance, "farm-final", 5000m);
+                AnimalId animalId = await SeedAnimalAsync(path, "farm-origin");
+                var trades = new SqliteAnimalTradeSettlementStore(database);
+                await trades.SettleSaleAsync(animalId, "farm-origin", "farm-middle",
+                    new SimulationTime(5), 500m, "IDR", "trade-origin-middle");
+                await trades.SettleSaleAsync(animalId, "farm-middle", "farm-final",
+                    new SimulationTime(10), 750m, "IDR", "trade-middle-final");
+
+                var history = new SqliteAnimalSaleHistoryStore(database);
+                var middleFarmTrades = await history.ReadSalesInvolvingFarmAsync("farm-middle", 0, 20);
+                var middleFarmSales = await history.ReadSellerSalesAsync("farm-middle", 0, 20);
+                var finalFarmTrades = await history.ReadSalesInvolvingFarmAsync("farm-final", 0, 20);
+                var originFarmTrades = await history.ReadSalesInvolvingFarmAsync("farm-origin", 0, 4);
+
+                Assert.Equal(2, middleFarmTrades.Count);
+                Assert.Equal(new[] { "trade-origin-middle", "trade-middle-final" },
+                    middleFarmTrades.Select(item => item.ReferenceCode).ToArray());
+                Assert.Single(middleFarmSales);
+                Assert.Equal("trade-middle-final", middleFarmSales[0].ReferenceCode);
+                Assert.Single(finalFarmTrades);
+                Assert.Equal("trade-middle-final", finalFarmTrades[0].ReferenceCode);
+                Assert.Empty(originFarmTrades);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
         private static async Task<SqliteDatabase> CreateDatabaseAsync(string path, params string[] farms)
         {
             string[] migrations =

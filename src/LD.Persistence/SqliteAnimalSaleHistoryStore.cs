@@ -18,7 +18,8 @@ namespace LivestockDynasty.Persistence
             _database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
-        public async Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSellerSalesAsync(
+        /// <summary>Reads completed animal trades where the farm was either seller or buyer.</summary>
+        public Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSalesInvolvingFarmAsync(
             string farmId, long startHour, long endHour,
             CancellationToken cancellationToken = default)
         {
@@ -26,7 +27,13 @@ namespace LivestockDynasty.Persistence
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
             if (startHour < 0 || endHour < startHour)
                 throw new ArgumentOutOfRangeException(nameof(endHour));
+            return ReadSalesAsync(farmId.Trim(), startHour, endHour, true, cancellationToken);
+        }
 
+        private async Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSalesAsync(
+            string farmId, long startHour, long endHour, bool includeBuyerSales,
+            CancellationToken cancellationToken)
+        {
             var results = new List<PersistedAnimalSaleSettlement>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
@@ -44,10 +51,11 @@ namespace LivestockDynasty.Persistence
                 INNER JOIN farm_finance_transactions buyer
                   ON buyer.farm_id = t.new_owner_farm_id
                  AND buyer.reference_code = t.reference_code
-                WHERE t.previous_owner_farm_id = $farm
+                WHERE (t.previous_owner_farm_id = $farm OR ($includeBuyer = 1 AND t.new_owner_farm_id = $farm))
                   AND t.simulation_hour >= $start AND t.simulation_hour <= $end
                 ORDER BY t.simulation_hour, t.recorded_at_utc, t.transfer_id";
-            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            command.Parameters.AddWithValue("$farm", farmId);
+            command.Parameters.AddWithValue("$includeBuyer", includeBuyerSales ? 1 : 0);
             command.Parameters.AddWithValue("$start", startHour);
             command.Parameters.AddWithValue("$end", endHour);
 
@@ -57,23 +65,29 @@ namespace LivestockDynasty.Persistence
                 if (reader.GetInt32(10) != (int)FinanceTransactionType.AnimalSale ||
                     reader.GetInt32(15) != (int)FinanceTransactionType.AnimalPurchase)
                     throw new InvalidOperationException("Animal transfer reference does not resolve to matching sale and purchase ledger entries.");
-
                 string currency = reader.GetString(8);
                 if (!string.Equals(currency, reader.GetString(13), StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Buyer and seller animal trade currencies do not match.");
-
                 results.Add(new PersistedAnimalSaleSettlement(
                     Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(11)),
                     Guid.Parse(reader.GetString(6)), new AnimalId(Guid.Parse(reader.GetString(1))),
-                    reader.GetString(2), reader.GetString(3),
-                    new SimulationTime(reader.GetInt64(4)),
-                    decimal.Parse(reader.GetString(7), CultureInfo.InvariantCulture),
-                    currency,
+                    reader.GetString(2), reader.GetString(3), new SimulationTime(reader.GetInt64(4)),
+                    decimal.Parse(reader.GetString(7), CultureInfo.InvariantCulture), currency,
                     decimal.Parse(reader.GetString(14), CultureInfo.InvariantCulture),
-                    decimal.Parse(reader.GetString(9), CultureInfo.InvariantCulture),
-                    reader.GetString(5)));
+                    decimal.Parse(reader.GetString(9), CultureInfo.InvariantCulture), reader.GetString(5)));
             }
             return results;
+        }
+
+        public Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSellerSalesAsync(
+            string farmId, long startHour, long endHour,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            if (startHour < 0 || endHour < startHour)
+                throw new ArgumentOutOfRangeException(nameof(endHour));
+            return ReadSalesAsync(farmId.Trim(), startHour, endHour, false, cancellationToken);
         }
     }
 }
