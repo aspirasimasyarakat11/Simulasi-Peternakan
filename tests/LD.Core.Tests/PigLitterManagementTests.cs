@@ -98,6 +98,8 @@ namespace LivestockDynasty.Tests
                 AnimalSex.Female, default);
             Assert.Throws<InvalidOperationException>(() =>
                 litter.CrossFoster(valid.Id, deadSow, false, at.AddHours(1)));
+            Assert.Throws<InvalidOperationException>(() =>
+                litter.CrossFoster(valid.Id, valid, true, at.AddHours(1)));
         }
     }
 }
