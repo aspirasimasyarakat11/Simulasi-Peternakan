@@ -13,6 +13,8 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal(6, catalog.AgeBandReferences.Count);
             Assert.Equal(3, catalog.BaliCattleReferences.Count);
+            Assert.Equal(1, catalog.GompertzReferences.Count);
+            Assert.Equal("local-white-muscovy", catalog.FindGompertzReference("duck", "local-white-muscovy").BreedId);
             Assert.Equal(2, catalog.FindAgeBandReferences("GOAT", "KACANG").Count);
             Assert.Equal(1, catalog.FindAgeBandReferences("sheep", "garut").Count);
             Assert.Equal(0, catalog.FindAgeBandReferences("pig", "commercial-swine").Count);
