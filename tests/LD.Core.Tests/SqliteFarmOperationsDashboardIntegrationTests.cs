@@ -113,6 +113,47 @@ namespace LivestockDynasty.Tests
             }
         }
 
+        [Fact]
+        public async Task DashboardIncludesExactSellerAnimalSaleProfitabilityWithinWindow()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var files = Directory.GetFiles(AppContext.BaseDirectory, "00*.sql")
+                    .OrderBy(file => Path.GetFileName(file), StringComparer.Ordinal).ToArray();
+                var database = new SqliteDatabase("Data Source=" + path);
+                await database.InitializeAsync(string.Join(Environment.NewLine, files.Select(File.ReadAllText)));
+                await SeedFarmsAndAnimalsAsync(path);
+
+                var finance = new SqliteFarmFinanceStore(database);
+                await finance.AppendAsync("farm-main", new FarmFinanceLedger(
+                    "IDR", 100000m, new SimulationTime(0)).Transactions[0]);
+                await finance.AppendAsync("farm-other", new FarmFinanceLedger(
+                    "IDR", 100000m, new SimulationTime(0)).Transactions[0]);
+
+                await new SqliteAnimalTradeSettlementStore(database).SettleSaleAsync(
+                    MainCattle, "farm-main", "farm-other", new SimulationTime(4),
+                    25000m, "IDR", "dashboard-animal-sale");
+
+                var snapshot = await new SqliteFarmOperationsDashboardService(database)
+                    .GetSnapshotAsync("farm-main", 0, 8);
+
+                var report = Assert.Single(snapshot.AnimalRealizedProfitabilityResults);
+                Assert.Equal(MainCattle.ToString(), report.AnimalId);
+                Assert.Equal("farm-main", report.FarmId);
+                Assert.Equal(0L, report.OwnershipStartHour);
+                Assert.Equal(4L, report.SaleHour);
+                Assert.Equal(25000m, report.RealizedSaleProceeds);
+                Assert.Equal(0m, report.AcquisitionCost);
+                Assert.Equal(25000m, report.NetRealizedMarginBeforeSharedCosts);
+                Assert.Equal("IDR", report.CurrencyCode);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
         private static async Task SeedFarmsAndAnimalsAsync(string path)
         {
             await using var connection = new SqliteConnection(
