@@ -67,8 +67,8 @@ namespace LivestockDynasty.UnityPrototype
             if (ActorsByPersistentId.TryGetValue(PersistentAnimalId, out var registered) && registered == this)
                 ActorsByPersistentId.Remove(PersistentAnimalId);
         }
+        private static Material _sharedSelectionMarkerMaterial;
         private GameObject _selectionMarker;
-        private Material _selectionMarkerMaterial;
         private Animator _presentationAnimator;
         private Coroutine _presentationCueRoutine;
         private static readonly int ActivityParameter = Animator.StringToHash("Activity");
@@ -99,26 +99,36 @@ namespace LivestockDynasty.UnityPrototype
             var collider = _selectionMarker.GetComponent<Collider>();
             if (collider != null) Destroy(collider);
             var renderer = _selectionMarker.GetComponent<Renderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
-                         Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
-            _selectionMarkerMaterial = new Material(shader);
-            _selectionMarkerMaterial.name = "LD_Runtime_SelectionMarker_Material";
-            _selectionMarkerMaterial.color = new Color(1f, 0.78f, 0.12f);
-            renderer.sharedMaterial = _selectionMarkerMaterial;
+            renderer.sharedMaterial = GetSharedSelectionMarkerMaterial();
             _selectionMarker.SetActive(false);
             NeedsAttention = needsAttention;
         }
 
-        private void OnDestroy()
+        private static Material GetSharedSelectionMarkerMaterial()
         {
-            if (_selectionMarkerMaterial != null)
+            if (_sharedSelectionMarkerMaterial != null)
+                return _sharedSelectionMarkerMaterial;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ??
+                         Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
+            if (shader == null)
+                throw new InvalidOperationException("No supported shader is available for animal selection markers.");
+
+            _sharedSelectionMarkerMaterial = new Material(shader)
             {
-                if (Application.isPlaying)
-                    Destroy(_selectionMarkerMaterial);
-                else
-                    DestroyImmediate(_selectionMarkerMaterial);
-                _selectionMarkerMaterial = null;
-            }
+                name = "LD_Runtime_SharedSelectionMarker_Material",
+                color = new Color(1f, 0.78f, 0.12f)
+            };
+            return _sharedSelectionMarkerMaterial;
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (_sharedSelectionMarkerMaterial == null)
+                return;
+
+            Destroy(_sharedSelectionMarkerMaterial);
+            _sharedSelectionMarkerMaterial = null;
         }
 
         public void SetPersistentAnimalId(string animalId, bool birthTimeKnown = false)
