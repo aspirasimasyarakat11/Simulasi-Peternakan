@@ -42,6 +42,17 @@ namespace LivestockDynasty.Tests
                     new SimulationTime(20), "horse-training-transfer");
                 Assert.Equal("farm-second", await ownershipStore.GetCurrentOwnerAsync(horseId));
 
+                await using (var ownershipCheck = await database.OpenConnectionAsync())
+                await using (var command = ownershipCheck.CreateCommand())
+                {
+                    command.CommandText = @"SELECT COUNT(*) FROM animals a
+                        INNER JOIN animal_current_ownership o ON o.animal_id = a.animal_id
+                        WHERE a.animal_id = $horse AND a.species_code = 'horse'
+                          AND o.farm_id = 'farm-second'";
+                    command.Parameters.AddWithValue("$horse", horseId.ToString());
+                    Assert.Equal(1L, (long)await command.ExecuteScalarAsync());
+                }
+
                 var secondSession = HorseTrainingSessionRecord.Create(horseId,
                     new SimulationTime(30), new SimulationTime(31),
                     HorseTrainingDiscipline.RaceConditioning, HorseTrainingIntensity.Light,
