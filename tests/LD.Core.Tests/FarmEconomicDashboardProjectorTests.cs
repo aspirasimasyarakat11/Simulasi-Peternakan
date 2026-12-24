@@ -73,6 +73,25 @@ namespace LivestockDynasty.Tests
                 new FarmEconomicDashboardProjector().Build("farm-a", wrongBalance, 0, 10));
         }
 
+
+        [Fact]
+        public void UsesLastKnownBalanceWhenWindowContainsNoTransactions()
+        {
+            var entries = new List<PersistedFinanceTransaction>
+            {
+                Entry(1, 0, FinanceTransactionType.OpeningBalance, 1000m, 1000m),
+                Entry(2, 2, FinanceTransactionType.FeedPurchase, 400m, 600m),
+                Entry(3, 12, FinanceTransactionType.OtherIncome, 200m, 800m)
+            };
+
+            var result = new FarmEconomicDashboardProjector().Build("farm-a", entries, 5, 10);
+
+            Assert.Equal(600m, result.OpeningCashBalance);
+            Assert.Equal(600m, result.ClosingCashBalance);
+            Assert.Equal(0m, result.NetCashFlow);
+            Assert.Equal(0, result.TransactionCount);
+        }
+
         [Fact]
         public void RejectsInvalidWindowAndEmptyLedger()
         {
