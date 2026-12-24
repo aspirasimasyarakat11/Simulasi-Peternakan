@@ -104,8 +104,9 @@ namespace LivestockDynasty.UnityPrototype.Editor
             var heroBones = new System.Collections.Generic.HashSet<Transform>(
                 animators[0].transform.GetComponentsInChildren<Transform>(true));
 
-            foreach (var lod in lods)
+            for (int lodIndex = 0; lodIndex < lods.Length; lodIndex++)
             {
+                var lod = lods[lodIndex];
                 if (lod.renderers == null || lod.renderers.Length == 0)
                     throw new InvalidOperationException("A cattle LOD has no renderers.");
                 foreach (var renderer in lod.renderers)
@@ -126,7 +127,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                     if (skinned.bones.Any(bone => bone == null || !heroBones.Contains(bone)))
                         throw new InvalidOperationException("A cattle LOD references a bone outside the authoritative hero skeleton.");
                     string meshAssetPath = AssetDatabase.GetAssetPath(skinned.sharedMesh);
-                    if (lod != lods[0] && !meshAssetPath.StartsWith("Assets/Art/Cattle/ReboundMeshes/", StringComparison.Ordinal))
+                    if (lodIndex > 0 && !meshAssetPath.StartsWith("Assets/Art/Cattle/ReboundMeshes/", StringComparison.Ordinal))
                         throw new InvalidOperationException("A lower cattle LOD mesh does not use a generated hero-rig rebound mesh asset.");
                     var bindposes = skinned.sharedMesh.bindposes;
                     for (int boneIndex = 0; boneIndex < skinned.bones.Length; boneIndex++)
