@@ -204,6 +204,8 @@ assert "_smallRuminantProductionWorkbench.InitializePersistent" in bootstrap
 assert "_smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open goat milk & sheep wool" in bootstrap
 assert "No milk or fleece quantity is auto-generated" in small_ruminant_workbench
+assert "kiddingAt < _animal.BirthTime" in small_ruminant_workbench
+assert "_currentTime < _animal.BirthTime" in small_ruminant_workbench
 
 assert "Demo milk-lot sale" not in bootstrap
 assert "manual_measurement" not in bootstrap
