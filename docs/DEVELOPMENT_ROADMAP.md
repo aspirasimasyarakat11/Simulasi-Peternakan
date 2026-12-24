@@ -264,3 +264,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Cattle lookdev render acceptance
 - Validate the saved look-development scene's camera, lighting roles, shadows, realtime reflection probe, and ground shader settings.
 - Follow source-level checks with a real Unity Editor render, close-up material review, and runtime LOD inspection.
+
+
+### Cattle interaction geometry
+- Validate the production prefab's vertical interaction capsule and finite positive dimensions.
+- Validate LOD reference size and center so distance-based LOD selection is not driven by invalid bounds.
+- Follow static checks with in-scene collider gizmo review and close/far camera testing in Unity Play Mode.
