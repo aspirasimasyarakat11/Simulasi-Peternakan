@@ -180,5 +180,32 @@ namespace LivestockDynasty.Persistence
                     reader.IsDBNull(9) ? null : reader.GetString(9)));
             return result.AsReadOnly();
         }
+
+        public async Task<IReadOnlyList<AnimalTreatmentRecord>> ReadByAnimalAndFarmAsync(
+            AnimalId animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var result = new List<AnimalTreatmentRecord>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT treatment_id, simulation_hour, treatment_code, description,
+                cost, currency_code, medication_or_service, provider, outcome_code, notes
+                FROM animal_treatment_events WHERE animal_id = $animal AND farm_id = $farm
+                ORDER BY simulation_hour, treatment_id";
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                result.Add(new AnimalTreatmentRecord(Guid.Parse(reader.GetString(0)), animalId,
+                    new SimulationTime(reader.GetInt64(1)), reader.GetString(2), reader.GetString(3),
+                    decimal.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetString(5),
+                    reader.IsDBNull(6) ? null : reader.GetString(6),
+                    reader.IsDBNull(7) ? null : reader.GetString(7),
+                    reader.IsDBNull(8) ? null : reader.GetString(8),
+                    reader.IsDBNull(9) ? null : reader.GetString(9)));
+            return result.AsReadOnly();
+        }
+
     }
 }
