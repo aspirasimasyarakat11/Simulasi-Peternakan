@@ -35,6 +35,24 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void HousingCapacityIsCappedBeforeConvertingVeryLargeMeasurementsToInteger()
+        {
+            var blueprint = new BuildingBlueprint(Guid.NewGuid(), "Oversized Cattle Barn", "cattle",
+                ConstructionMode.Freeform, double.MaxValue, double.MaxValue, int.MaxValue,
+                60, true, 40, 12, new[]
+                {
+                    new ConstructionMaterialLine("steel", 100, 20)
+                }, new[]
+                {
+                    new ConstructionLaborLine("builder", 1, 50)
+                });
+            var result = new HousingComplianceEngine().Assess(blueprint, Requirements());
+
+            Assert.True(result.IsCompliant);
+            Assert.Equal(12, result.MaximumSafeCapacity);
+        }
+
+        [Fact]
         public void HousingComplianceRejectsMissingWelfareRequirements()
         {
             var blueprint = Blueprint(ventilation: 20, dryBedding: false, shade: 10);

@@ -76,6 +76,8 @@ namespace LivestockDynasty.Core
         public decimal BaseValue { get; }
         public decimal AdjustmentRate { get; }
         public decimal FinalValue { get; }
+        /// <summary>Realized quote value per measured unit after all auditable adjustments.</summary>
+        public decimal FinalValuePerUnit => FinalValue / Quantity;
         public string CurrencyCode { get; }
         public string SourceReference { get; }
         public IReadOnlyList<MarketValueAdjustment> Adjustments { get; }
