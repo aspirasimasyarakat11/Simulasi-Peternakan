@@ -50,5 +50,6 @@
     <None Include="../../database/migrations/0031_cattle_neonatal_records.sql" Link="0031_cattle_neonatal_records.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0032_astra_care_assessment_history.sql" Link="0032_astra_care_assessment_history.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0033_piglet_neonatal_observations.sql" Link="0033_piglet_neonatal_observations.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0034_piglet_neonatal_self_nursing_guard.sql" Link="0034_piglet_neonatal_self_nursing_guard.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

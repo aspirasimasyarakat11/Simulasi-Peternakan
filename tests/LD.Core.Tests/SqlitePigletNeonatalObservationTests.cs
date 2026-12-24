@@ -130,6 +130,37 @@ namespace LivestockDynasty.Tests
             finally { if (File.Exists(path)) File.Delete(path); }
         }
 
+
+        [Fact]
+        public async Task DatabaseRejectsSelfNursingEvenWhenInsertedDirectly()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path);
+                const string farm = "piglet-self-nursing-db-guard";
+                await new SqliteFarmStore(database).EnsureExistsAsync(farm, "Self Nursing Guard Farm", DateTimeOffset.UtcNow);
+                await new SqliteBreedCatalogStore(database).EnsureDefaultsAsync(DefaultLivestockBreedCatalog.Create());
+                var piglet = new AnimalIdentity(AnimalId.NewId(), "pig", "landrace", farm,
+                    AnimalSex.Female, new SimulationTime(10));
+                await new SqliteAnimalRepository(database).AddAsync(piglet);
+
+                await using var connection = new SqliteConnection($"Data Source={path}");
+                await connection.OpenAsync();
+                await using var insert = connection.CreateCommand();
+                insert.CommandText = @"INSERT INTO piglet_neonatal_observations
+                    (piglet_id, farm_id, birth_hour, recorded_hour, vigor_observation_code,
+                     nursing_dam_id, survival_observation_code, created_at_utc)
+                    VALUES ($piglet, $farm, 10, 11, 'not_assessed', $dam, 'unknown', $created)";
+                insert.Parameters.AddWithValue("$piglet", piglet.Id.ToString());
+                insert.Parameters.AddWithValue("$farm", farm);
+                insert.Parameters.AddWithValue("$dam", piglet.Id.ToString());
+                insert.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+                await Assert.ThrowsAsync<SqliteException>(() => insert.ExecuteNonQueryAsync());
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
         private static async Task<SqliteDatabase> CreateDatabaseAsync(string path)
         {
             var database = new SqliteDatabase($"Data Source={path}");
