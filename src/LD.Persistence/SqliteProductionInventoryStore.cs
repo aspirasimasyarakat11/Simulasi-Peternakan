@@ -27,19 +27,20 @@ namespace LivestockDynasty.Persistence
             ValidateIds(farmId, lotId);
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = @"SELECT output_type, unit_code, quantity_produced, quantity_available,
+            command.CommandText = @"SELECT species_code, output_type, unit_code, quantity_produced, quantity_available,
                 quality_weighted_total, first_recorded_hour, last_recorded_hour
                 FROM farm_production_lots WHERE farm_id = $farm AND lot_id = $lot";
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             command.Parameters.AddWithValue("$lot", lotId.Trim());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
-            var outputType = (ProductionOutputType)reader.GetInt32(0);
+            string speciesCode = reader.IsDBNull(0) ? null : reader.GetString(0);
+            var outputType = (ProductionOutputType)reader.GetInt32(1);
             if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
                 throw new InvalidOperationException("Database contains an unknown production output type.");
             return new ProductionLotInventory(farmId.Trim(), lotId.Trim(), outputType,
-                reader.GetString(1), reader.GetDouble(2), reader.GetDouble(3),
-                reader.GetDouble(4), reader.GetInt64(5), reader.GetInt64(6));
+                reader.GetString(2), reader.GetDouble(3), reader.GetDouble(4),
+                reader.GetDouble(5), reader.GetInt64(6), reader.GetInt64(7), speciesCode);
         }
 
         public async Task<IReadOnlyList<ProductionLotInventory>> GetLotsByFarmAsync(string farmId,
@@ -50,19 +51,20 @@ namespace LivestockDynasty.Persistence
             var lots = new List<ProductionLotInventory>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = @"SELECT lot_id, output_type, unit_code, quantity_produced,
+            command.CommandText = @"SELECT lot_id, species_code, output_type, unit_code, quantity_produced,
                 quantity_available, quality_weighted_total, first_recorded_hour, last_recorded_hour
                 FROM farm_production_lots WHERE farm_id = $farm ORDER BY output_type, lot_id";
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var outputType = (ProductionOutputType)reader.GetInt32(1);
+                string speciesCode = reader.IsDBNull(1) ? null : reader.GetString(1);
+                var outputType = (ProductionOutputType)reader.GetInt32(2);
                 if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
                     throw new InvalidOperationException("Database contains an unknown production output type.");
                 lots.Add(new ProductionLotInventory(farmId.Trim(), reader.GetString(0), outputType,
-                    reader.GetString(2), reader.GetDouble(3), reader.GetDouble(4),
-                    reader.GetDouble(5), reader.GetInt64(6), reader.GetInt64(7)));
+                    reader.GetString(3), reader.GetDouble(4), reader.GetDouble(5),
+                    reader.GetDouble(6), reader.GetInt64(7), reader.GetInt64(8), speciesCode));
             }
             return lots.AsReadOnly();
         }
