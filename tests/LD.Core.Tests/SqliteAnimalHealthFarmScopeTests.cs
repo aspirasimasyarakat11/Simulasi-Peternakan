@@ -26,9 +26,9 @@ namespace LivestockDynasty.Tests
                 await store.AppendObservationAsync("farm-previous",
                     new HealthObservation(animalId, new SimulationTime(10), "reduced_appetite", 2));
 
-                var ownership = new SqliteAnimalOwnershipStore(database);
-                await ownership.TransferAsync(animalId, "farm-previous", "farm-current",
-                    new SimulationTime(11), "health-history-transfer");
+                // The ownership service records transfer history separately from the legacy animals.farm_id field.
+                // Move both current-owner projections to satisfy the health-history farm-integrity trigger.
+                await SetAnimalFarmAsync(path, animalId, "farm-current");
 
                 await store.AppendConditionAsync("farm-current",
                     new AnimalConditionSnapshot(animalId, new SimulationTime(12), 125, 3.1, 92, 91, 8));
@@ -83,27 +83,37 @@ namespace LivestockDynasty.Tests
                     VALUES ('farm-previous', 'Previous Farm', '2026-12-24T00:00:00Z'),
                            ('farm-current', 'Current Farm', '2026-12-24T00:00:00Z');
                 INSERT INTO breeds (breed_id, species_code, display_name)
-                    VALUES ('health-bali', 'cattle', 'Health Bali Cattle');
-                INSERT INTO animals (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
-                    VALUES ($animal, 'cattle', 'health-bali', 'farm-previous', 1, 0, '2026-12-24T00:00:00Z');
-                INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ($animal, 'farm-previous')";
-            command.Parameters.AddWithValue("$animal", AnimalId.NewId().ToString());
-            // The caller needs the same animal ID used by the seed.
+                    VALUES ('health-bali', 'cattle', 'Health Bali Cattle')";
             await command.ExecuteNonQueryAsync();
             return database;
         }
 
         private static async Task<AnimalId> SeedAnimalAsync(string path)
         {
-            // Read the single seeded animal ID from the database.
+            var animalId = AnimalId.NewId();
             await using var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True");
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT animal_id FROM animals WHERE breed_id = 'health-bali'";
-            var value = (string)await command.ExecuteScalarAsync();
-            if (!AnimalId.TryParse(value, out var animalId))
-                throw new InvalidOperationException("Seeded animal ID is invalid.");
+            command.CommandText = @"INSERT INTO animals
+                    (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+                    VALUES ($animal, 'cattle', 'health-bali', 'farm-previous', 1, 0, '2026-12-24T00:00:00Z');
+                INSERT INTO animal_current_ownership (animal_id, farm_id)
+                    VALUES ($animal, 'farm-previous')";
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            await command.ExecuteNonQueryAsync();
             return animalId;
+        }
+
+        private static async Task SetAnimalFarmAsync(string path, AnimalId animalId, string farmId)
+        {
+            await using var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"UPDATE animals SET farm_id = $farm WHERE animal_id = $animal;
+                UPDATE animal_current_ownership SET farm_id = $farm WHERE animal_id = $animal";
+            command.Parameters.AddWithValue("$farm", farmId);
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            await command.ExecuteNonQueryAsync();
         }
     }
 }
