@@ -276,3 +276,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Validate the production prefab's vertical interaction capsule and finite positive dimensions.
 - Validate LOD reference size and center so distance-based LOD selection is not driven by invalid bounds.
 - Follow static checks with in-scene collider gizmo review and close/far camera testing in Unity Play Mode.
+
+
+### Cattle interaction collider coverage
+- Generate the interaction capsule from the visible cattle bounds with full horizontal half-extent coverage.
+- Reject prefabs whose collider world bounds fail to cover any visible LOD bounds.
+- Verify actual selection volume and click interaction in Unity Editor Play Mode.
