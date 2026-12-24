@@ -122,6 +122,7 @@ namespace LivestockDynasty.UnityPrototype
 
             _selected = actor;
             _selected.SetSelected(true);
+            GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(actor.PersistentAnimalId);
             _message = "Selected " + actor.Species + ".";
         }
 
