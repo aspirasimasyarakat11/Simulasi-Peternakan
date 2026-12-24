@@ -42,6 +42,11 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
         private static bool MatrixApproximately(Matrix4x4 left, Matrix4x4 right, float tolerance)
         {
             for (int row = 0; row < 4; row++)
@@ -66,6 +71,11 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 throw new InvalidOperationException("The generated cattle prefab has no LODGroup.");
 
             var lods = lodGroup.GetLODs();
+            if (!IsFinite(lodGroup.size) || lodGroup.size <= 0f ||
+                !IsFinite(lodGroup.localReferencePoint.x) ||
+                !IsFinite(lodGroup.localReferencePoint.y) ||
+                !IsFinite(lodGroup.localReferencePoint.z))
+                throw new InvalidOperationException("Cattle LODGroup has invalid reference bounds.");
             if (lodGroup.fadeMode != LODFadeMode.CrossFade || !lodGroup.animateCrossFading)
                 throw new InvalidOperationException("Cattle LODGroup must use animated cross-fades.");
             if (lods.Length != 3)
@@ -73,6 +83,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
             if (!(lods[0].screenRelativeTransitionHeight > lods[1].screenRelativeTransitionHeight &&
                 lods[1].screenRelativeTransitionHeight > lods[2].screenRelativeTransitionHeight))
                 throw new InvalidOperationException("Cattle LOD transition thresholds must descend from hero to lowest detail.");
+
+            var collider = prefab.GetComponent<CapsuleCollider>();
+            if (collider == null || !collider.enabled || collider.direction != 1 ||
+                !IsFinite(collider.center.x) || !IsFinite(collider.center.y) || !IsFinite(collider.center.z) ||
+                !IsFinite(collider.height) || collider.height <= 0f ||
+                !IsFinite(collider.radius) || collider.radius <= 0f ||
+                collider.height < collider.radius * 2f)
+                throw new InvalidOperationException("Cattle interaction capsule must be enabled, vertical, and have finite positive dimensions.");
 
             var animators = prefab.GetComponentsInChildren<Animator>(true);
             if (animators.Length != 1 || animators[0].avatar == null ||
