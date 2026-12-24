@@ -21,6 +21,65 @@ namespace LivestockDynasty.Persistence
             _database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
+
+        public async Task<decimal> GetRecordedAcquisitionCostAsync(
+            PersistedAnimalSaleSettlement settlement, long ownershipStartHour,
+            CancellationToken cancellationToken = default)
+        {
+            if (settlement == null) throw new ArgumentNullException(nameof(settlement));
+            if (ownershipStartHour < 0 || ownershipStartHour > settlement.SettledAt.TotalHours)
+                throw new ArgumentOutOfRangeException(nameof(ownershipStartHour));
+
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"
+                WITH sale_transfer AS (
+                    SELECT previous_owner_farm_id, simulation_hour, recorded_at_utc
+                    FROM animal_ownership_transfers
+                    WHERE transfer_id = $saleTransfer AND animal_id = $animal
+                ),
+                latest_incoming AS (
+                    SELECT t.reference_code, t.new_owner_farm_id
+                    FROM animal_ownership_transfers t
+                    CROSS JOIN sale_transfer s
+                    WHERE t.animal_id = $animal
+                      AND t.new_owner_farm_id = $farm
+                      AND t.simulation_hour <= $ownershipStartHour
+                      AND (t.simulation_hour < s.simulation_hour OR
+                           (t.simulation_hour = s.simulation_hour AND t.recorded_at_utc < s.recorded_at_utc))
+                    ORDER BY t.simulation_hour DESC, t.recorded_at_utc DESC, t.transfer_id DESC
+                    LIMIT 1
+                )
+                SELECT s.previous_owner_farm_id, i.new_owner_farm_id,
+                       f.amount_decimal, f.currency_code, f.transaction_type
+                FROM sale_transfer s
+                LEFT JOIN latest_incoming i ON 1 = 1
+                LEFT JOIN farm_finance_transactions f
+                  ON f.farm_id = i.new_owner_farm_id AND f.reference_code = i.reference_code";
+            command.Parameters.AddWithValue("$saleTransfer", settlement.TransferId.ToString("D"));
+            command.Parameters.AddWithValue("$animal", settlement.AnimalId.ToString());
+            command.Parameters.AddWithValue("$farm", settlement.SellerFarmId.Trim());
+            command.Parameters.AddWithValue("$ownershipStartHour", ownershipStartHour);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("The sale settlement has no matching ownership transfer.");
+            if (!string.Equals(reader.GetString(0), settlement.SellerFarmId.Trim(), StringComparison.Ordinal))
+                throw new InvalidOperationException("Sale transfer does not identify the settlement seller as the previous owner.");
+            if (reader.IsDBNull(1)) return 0m;
+            if (!string.Equals(reader.GetString(1), settlement.SellerFarmId.Trim(), StringComparison.Ordinal))
+                throw new InvalidOperationException("The acquisition transfer does not identify the reporting seller as owner.");
+            if (reader.IsDBNull(2) || reader.IsDBNull(3) || reader.IsDBNull(4))
+                throw new InvalidOperationException("The incoming ownership transfer has no matching purchase ledger entry.");
+            if (reader.GetInt32(4) != (int)FinanceTransactionType.AnimalPurchase)
+                throw new InvalidOperationException("The incoming transfer reference is not an animal purchase.");
+            if (!string.Equals(reader.GetString(3), settlement.CurrencyCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Acquisition cost currency differs from sale settlement currency.");
+            decimal amount = decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture);
+            if (amount <= 0m) throw new InvalidOperationException("Recorded acquisition cost must be positive.");
+            return amount;
+        }
+
         public async Task<decimal> GetRecordedAcquisitionCostAsync(AnimalId animalId,
             string farmId, long ownershipStartHour, string currencyCode,
             CancellationToken cancellationToken = default)
