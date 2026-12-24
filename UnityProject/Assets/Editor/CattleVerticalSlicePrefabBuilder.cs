@@ -83,7 +83,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 collider.direction = 1;
                 collider.center = root.transform.InverseTransformPoint(bounds.center);
                 collider.height = Mathf.Max(0.1f, bounds.size.y);
-                collider.radius = Mathf.Max(0.1f, Mathf.Max(bounds.size.x, bounds.size.z) * 0.28f);
+                collider.radius = Mathf.Max(0.1f, Mathf.Max(bounds.size.x, bounds.size.z) * 0.5f);
 
                 EnsureFolder("Assets/Resources/Animals/Cattle");
                 var savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
