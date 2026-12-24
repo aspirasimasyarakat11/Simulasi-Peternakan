@@ -26,10 +26,13 @@ namespace LivestockDynasty.Tests
                     AnimalSex.Female, new SimulationTime(10));
                 var foster = new AnimalIdentity(AnimalId.NewId(), "pig", "yorkshire", farm,
                     AnimalSex.Female, new SimulationTime(10));
+                var boar = new AnimalIdentity(AnimalId.NewId(), "pig", "duroc", farm,
+                    AnimalSex.Male, new SimulationTime(10));
                 await new SqliteAnimalRepository(database).AddAsync(sow);
                 await new SqliteAnimalRepository(database).AddAsync(foster);
+                await new SqliteAnimalRepository(database).AddAsync(boar);
                 var piglet = new AnimalIdentity(AnimalId.NewId(), "pig", "landrace", farm,
-                    AnimalSex.Male, new SimulationTime(100), sow.Id, AnimalId.NewId());
+                    AnimalSex.Male, new SimulationTime(100), sow.Id, boar.Id);
                 await new SqliteAnimalRepository(database).AddAsync(piglet);
 
                 var store = new SqlitePigletNeonatalObservationStore(database);
