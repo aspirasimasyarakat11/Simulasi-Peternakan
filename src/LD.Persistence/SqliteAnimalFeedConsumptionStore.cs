@@ -69,6 +69,34 @@ namespace LivestockDynasty.Persistence
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        /// <summary>Reads only feeding events charged to the specified farm for this animal.</summary>
+        public async Task<IReadOnlyList<AnimalFeedConsumptionSummary>> ReadByAnimalAndFarmAsync(
+            string animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(animalId))
+                throw new ArgumentException("Animal ID is required.", nameof(animalId));
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+
+            var results = new List<AnimalFeedConsumptionSummary>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT feeding_event_id, farm_id, animal_id, simulation_hour,
+                total_quantity_kg_as_fed, total_cost_decimal, currency_code, reference_code, recorded_at_utc
+                FROM animal_feed_consumption_events
+                WHERE animal_id = $animal AND farm_id = $farm
+                ORDER BY simulation_hour, recorded_at_utc, feeding_event_id";
+            command.Parameters.AddWithValue("$animal", animalId.Trim());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(new AnimalFeedConsumptionSummary(reader.GetString(0), reader.GetString(1),
+                    reader.GetString(2), reader.GetInt64(3), reader.GetDouble(4),
+                    decimal.Parse(reader.GetString(5), CultureInfo.InvariantCulture), reader.GetString(6),
+                    reader.GetString(7), DateTimeOffset.Parse(reader.GetString(8), CultureInfo.InvariantCulture)));
+            return results.AsReadOnly();
+        }
+
         public async Task<IReadOnlyList<AnimalFeedConsumptionLineSnapshot>> ReadRationLinesAsync(
             string eventId, CancellationToken cancellationToken = default)
         {
