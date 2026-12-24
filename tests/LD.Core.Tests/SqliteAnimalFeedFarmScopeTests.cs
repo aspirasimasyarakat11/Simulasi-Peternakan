@@ -40,7 +40,17 @@ namespace LivestockDynasty.Tests
                             VALUES ('previous-feed', 'farm-previous', 'scope-animal', 12, 5, '200',
                                     'IDR', 'PREVIOUS-FEED', '2026-12-24T01:00:00Z'),
                                    ('current-feed', 'farm-current', 'scope-animal', 12, 4, '150',
-                                    'IDR', 'CURRENT-FEED', '2026-12-24T02:00:00Z')";
+                                    'IDR', 'CURRENT-FEED', '2026-12-24T02:00:00Z');
+                        INSERT INTO animal_feed_disappearance_events
+                            (disappearance_event_id, farm_id, animal_id, simulation_hour,
+                             total_offered_kg_as_fed, total_refused_kg_as_fed, total_spilled_kg_as_fed,
+                             total_apparent_disappearance_kg_as_fed, total_apparent_dry_matter_disappearance_kg,
+                             total_crude_protein_disappeared_grams, total_metabolizable_energy_disappeared_mj,
+                             all_losses_measured, reference_code, recorded_at_utc)
+                            VALUES ('previous-loss', 'farm-previous', 'scope-animal', 12, 5, 0, 0, 5, 4,
+                                    500, 40, 1, 'PREVIOUS-LOSS', '2026-12-24T01:30:00Z'),
+                                   ('current-loss', 'farm-current', 'scope-animal', 12, 4, 0, 0, 4, 3.2,
+                                    400, 32, 1, 'CURRENT-LOSS', '2026-12-24T02:30:00Z')";
                     await seed.ExecuteNonQueryAsync();
                 }
 
@@ -54,6 +64,16 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("current-feed", onlyCurrentOwnerEvent.EventId);
                 Assert.Equal("farm-current", onlyCurrentOwnerEvent.FarmId);
                 Assert.Equal(150m, onlyCurrentOwnerEvent.TotalCost);
+
+                var allDisappearance = await new SqliteAnimalFeedDisappearanceStore(database)
+                    .ReadByAnimalAsync("scope-animal");
+                var currentOwnerDisappearance = await new SqliteAnimalFeedDisappearanceStore(database)
+                    .ReadByAnimalAndFarmAsync("scope-animal", "farm-current");
+                Assert.Equal(2, allDisappearance.Count);
+                var onlyCurrentOwnerLoss = Assert.Single(currentOwnerDisappearance);
+                Assert.Equal("current-loss", onlyCurrentOwnerLoss.EventId);
+                Assert.Equal("farm-current", onlyCurrentOwnerLoss.FarmId);
+                Assert.Equal(3.2, onlyCurrentOwnerLoss.TotalApparentDryMatterDisappearanceKg, 6);
             }
             finally
             {
