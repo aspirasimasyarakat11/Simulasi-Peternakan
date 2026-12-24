@@ -68,6 +68,7 @@ def main():
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('horse-2', 'horse', 'thoroughbred', 'farm-1', 1, 1, '2026-12-23T00:00:00Z')""")
     connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript((ROOT / "database" / "migrations" / "0032_astra_care_assessment_history.sql").read_text(encoding="utf-8"))
     connection.executescript(PIGLET_NEONATAL_MIGRATION.read_text(encoding="utf-8"))
     connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('landrace', 'pig', 'Landrace')")
