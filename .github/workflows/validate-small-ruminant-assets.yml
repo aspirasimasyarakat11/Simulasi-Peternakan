@@ -1,0 +1,46 @@
+name: Validate small-ruminant source assets
+
+on:
+  pull_request:
+    paths:
+      - "tools/assets/validate_small_ruminant_glb.py"
+      - ".github/workflows/validate-small-ruminant-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validator
+        run: python3 -m py_compile tools/assets/validate_small_ruminant_glb.py
+
+  download-and-inspect:
+    if: github.event_name == 'workflow_dispatch'
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and validate GLB files
+        run: python3 tools/assets/validate_small_ruminant_glb.py artifacts/small-ruminants
+      - name: Upload validated source models
+        uses: actions/upload-artifact@v4
+        with:
+          name: small-ruminant-source-glb
+          path: artifacts/small-ruminants/
+          if-no-files-found: error
+          retention-days: 14
