@@ -9,6 +9,8 @@ SCRIPT = ROOT / "tools" / "blender" / "import_cc0_cattle_vertical_slice.py"
 MANIFEST = ROOT / "docs" / "assets" / "cattle_dairy_source_unassigned_v2.json"
 README = ROOT / "docs" / "assets" / "CATTLE_VERTICAL_SLICE_SOURCE.md"
 PREFAB_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs"
+BATCH_VALIDATOR = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleVerticalSliceBatchValidator.cs"
+LOOKDEV_BUILDER = ROOT / "UnityProject" / "Assets" / "Editor" / "CattleUrpLookDevSceneBuilder.cs"
 BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "cattle-asset-build.yml"
 PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish-cattle-assets.yml"
 
@@ -17,6 +19,8 @@ ast.parse(source, filename=str(SCRIPT))
 manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 readme = README.read_text(encoding="utf-8")
 prefab_builder = PREFAB_BUILDER.read_text(encoding="utf-8")
+batch_validator = BATCH_VALIDATOR.read_text(encoding="utf-8")
+lookdev_builder = LOOKDEV_BUILDER.read_text(encoding="utf-8")
 workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
 publish_workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
 
@@ -132,7 +136,22 @@ assert "LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:PASS" in prefab_builder
 assert "LIVESTOCK_DYNASTY_CATTLE_BATCH_VALIDATION:FAIL" in prefab_builder
 assert "EditorApplication.Exit(0)" in prefab_builder
 assert "EditorApplication.Exit(1)" in prefab_builder
-assert "-executeMethod LivestockDynasty.UnityPrototype.Editor.CattleVerticalSlicePrefabBuilder.BuildForBatchMode" in (ROOT / "UnityProject" / "README.md").read_text(encoding="utf-8")
+unity_readme = (ROOT / "UnityProject" / "README.md").read_text(encoding="utf-8")
+assert "-executeMethod LivestockDynasty.UnityPrototype.Editor.CattleVerticalSlicePrefabBuilder.BuildForBatchMode" in unity_readme
+assert "-executeMethod LivestockDynasty.UnityPrototype.Editor.CattleVerticalSliceBatchValidator.BuildAndValidateForBatchMode" in unity_readme
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:PASS" in unity_readme
+assert "not a substitute for visually inspecting the scene in Play Mode" in unity_readme
+assert "BuildAndValidateForBatchMode()" in batch_validator
+assert "BuildAndValidate();" in batch_validator
+assert "CattleUrpLookDevSceneBuilder.Build();" in batch_validator
+assert "ValidateGeneratedAssets();" in batch_validator
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:PASS" in batch_validator
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:FAIL" in batch_validator
+assert "new[] { \"Idle\", \"Graze\", \"Walk\", \"Trot\" }" in batch_validator
+assert "all cattle LODs" not in batch_validator
+assert "Assets/Scenes/CattleURPLookDev.unity" in batch_validator
+assert "BuildForBatchMode()" in lookdev_builder
+assert "LD_LookDev_ReflectionProbe" in lookdev_builder
 assert "new LOD(0.60f" in prefab_builder
 assert "renderer.bones = rebound" in prefab_builder
 assert "ValidateSavedPrefab" in prefab_builder
