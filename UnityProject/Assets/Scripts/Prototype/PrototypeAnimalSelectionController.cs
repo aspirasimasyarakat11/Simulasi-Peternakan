@@ -77,33 +77,18 @@ namespace LivestockDynasty.UnityPrototype
         public void OnHorseTrainingSessionRecorded(string horseId)
         {
             if (string.IsNullOrWhiteSpace(horseId)) return;
-            var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
-            foreach (var actor in actors)
-            {
-                if (actor != null && string.Equals(actor.PersistentAnimalId, horseId,
-                    System.StringComparison.OrdinalIgnoreCase))
-                {
-                    if (_selected == actor)
-                        _message = "Training session recorded for this horse. Session data is saved; no gait animation is inferred from the training log.";
-                    return;
-                }
-            }
+            if (PrototypeAnimalActor.TryFindByPersistentId(horseId, out var actor) && _selected == actor)
+                _message = "Training session recorded for this horse. Session data is saved; no gait animation is inferred from the training log.";
         }
 
         public void OnFeedingRecorded(string animalId)
         {
             if (string.IsNullOrWhiteSpace(animalId)) return;
-            var actors = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None);
-            foreach (var actor in actors)
+            if (PrototypeAnimalActor.TryFindByPersistentId(animalId, out var actor))
             {
-                if (actor != null && string.Equals(actor.PersistentAnimalId, animalId,
-                    System.StringComparison.OrdinalIgnoreCase))
-                {
-                    actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f);
-                    if (_selected == actor)
-                        _message = "Feeding recorded. Showing a short feeding animation cue; simulation record is saved separately.";
-                    return;
-                }
+                actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f);
+                if (_selected == actor)
+                    _message = "Feeding recorded. Showing a short feeding animation cue; simulation record is saved separately.";
             }
         }
 
