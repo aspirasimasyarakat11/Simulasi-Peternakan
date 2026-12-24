@@ -24,6 +24,7 @@ namespace LivestockDynasty.UnityPrototype
         private PrototypeAnimalSelectionController _selectionController;
         private HorseTrainingWorkbench _horseTrainingWorkbench;
         private AvianProductionWorkbench _avianProductionWorkbench;
+        private CattleMilkProductionWorkbench _cattleMilkProductionWorkbench;
         private AvianHatcheryWorkbench _avianHatcheryWorkbench;
         private PoultryPerformanceWorkbench _poultryPerformanceWorkbench;
         private AnimalRegistrationWorkbench _animalRegistrationWorkbench;
@@ -76,6 +77,8 @@ namespace LivestockDynasty.UnityPrototype
                 _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianProductionWorkbench != null && _clock != null)
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_cattleMilkProductionWorkbench != null && _clock != null)
+                _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianHatcheryWorkbench != null && _clock != null)
                 _avianHatcheryWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_poultryPerformanceWorkbench != null && _clock != null)
@@ -329,6 +332,10 @@ namespace LivestockDynasty.UnityPrototype
                             await _feedWorkbench.RefreshPersistentStateAsync();
                     });
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _cattleMilkProductionWorkbench = gameObject.AddComponent<CattleMilkProductionWorkbench>();
+                _cattleMilkProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _avianHatcheryWorkbench = gameObject.AddComponent<AvianHatcheryWorkbench>();
                 _avianHatcheryWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController, 41027);
@@ -808,6 +815,25 @@ namespace LivestockDynasty.UnityPrototype
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                }
+            }
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _cattleMilkProductionWorkbench != null;
+            if (GUILayout.Button(_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible
+                ? "Hide dairy milk production" : "Open dairy milk production"))
+            {
+                if (_cattleMilkProductionWorkbench != null) _cattleMilkProductionWorkbench.Toggle();
+                if (_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
