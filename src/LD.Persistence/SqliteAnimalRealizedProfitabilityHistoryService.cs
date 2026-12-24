@@ -55,7 +55,7 @@ namespace LivestockDynasty.Persistence
             decimal recordedAcquisitionCost, CancellationToken cancellationToken = default)
         {
             if (settlement == null) throw new ArgumentNullException(nameof(settlement));
-            var feed = await _feed.ReadByAnimalAsync(settlement.AnimalId.ToString(), cancellationToken)
+            var feed = await _feed.ReadByAnimalAndFarmAsync(settlement.AnimalId.ToString(), settlement.SellerFarmId, cancellationToken)
                 .ConfigureAwait(false);
             var treatments = await _treatments.ReadByAnimalAndFarmAsync(
                 settlement.AnimalId, settlement.SellerFarmId, cancellationToken).ConfigureAwait(false);
