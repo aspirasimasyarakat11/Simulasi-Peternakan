@@ -73,11 +73,11 @@ namespace LivestockDynasty.Tests
                     animalId, "farm-current", 5, "IDR"));
 
                 await trades.SettleSaleAsync(animalId, "farm-current", "farm-next",
-                    new SimulationTime(9), 2100m, "IDR", "acquisition-second-002");
+                    new SimulationTime(5), 2100m, "IDR", "acquisition-second-002");
                 Assert.Equal(2100m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
-                    animalId, "farm-next", 9, "IDR"));
+                    animalId, "farm-next", 5, "IDR"));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    acquisitionCosts.GetRecordedAcquisitionCostAsync(animalId, "farm-current", 9, "IDR"));
+                    acquisitionCosts.GetRecordedAcquisitionCostAsync(animalId, "farm-current", 5, "IDR"));
             }
             finally
             {
