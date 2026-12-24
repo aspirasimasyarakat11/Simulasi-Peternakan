@@ -255,6 +255,7 @@ namespace LivestockDynasty.UnityPrototype
                     _survivalIndex == 2 ? _mortalityReason : null,
                     string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim());
                 await _store.RecordAsync(observation);
+                _busy = false;
                 _birthWeightKg = "";
                 _firstColostrumHour = "";
                 _colostrumVolumeMl = "";
