@@ -92,8 +92,9 @@ namespace LivestockDynasty.UnityPrototype
 
         public void SetAnimalId(string animalId)
         {
-            if (!string.IsNullOrWhiteSpace(animalId))
-                _animalId = animalId.Trim();
+            // Selection is authoritative: clearing selection must not leave a stale
+            // animal ID in the feeding workbench.
+            _animalId = string.IsNullOrWhiteSpace(animalId) ? string.Empty : animalId.Trim();
         }
 
         public void SetSimulationTime(SimulationTime currentTime) => _currentTime = currentTime;
