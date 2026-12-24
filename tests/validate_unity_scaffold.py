@@ -659,6 +659,9 @@ assert "SqliteAnimalProductionStore" in milk_workbench
 assert "SqliteProductionInventoryStore" in milk_workbench
 assert "SellLotAsync" in milk_workbench
 assert "no yield is auto-generated" in milk_workbench.lower()
+assert 'private string _calvingHour = "";' in milk_workbench
+assert 'private string _lactationNumber = "";' in milk_workbench
+assert 'private string _qualityScore = "";' in milk_workbench
 assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
 assert "_cattleMilkProductionWorkbench.SetSimulationTime" in bootstrap
 assert "Open dairy milk production" in bootstrap
