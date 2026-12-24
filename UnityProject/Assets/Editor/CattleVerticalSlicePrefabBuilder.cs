@@ -42,6 +42,9 @@ namespace LivestockDynasty.UnityPrototype.Editor
             ValidateHeroAnimations(Lod0Path);
 
             GameObject root = new GameObject("LD_cattle_dairy_unassigned");
+            // Keep the production visual prefab self-contained: runtime identity,
+            // selection and presentation animation are owned by its root actor.
+            root.AddComponent<PrototypeAnimalActor>();
             try
             {
                 var lod0 = PrefabUtility.InstantiatePrefab(lod0Asset) as GameObject;
