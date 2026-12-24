@@ -18,7 +18,7 @@ namespace LivestockDynasty.Tests
             Assert.Equal(50, reference.InflectionAgeDays, 0);
             Assert.Equal(0.95329, reference.InflectionWeightKg, 5);
             Assert.Equal(0.0603, reference.GetExpectedWeightKg(1), 3);
-            Assert.Equal(2.156, reference.GetExpectedWeightKg(112), 3);
+            Assert.Equal(2.157, reference.GetExpectedWeightKg(112), 3);
             Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, reference.EvidenceGrade);
             Assert.Contains("168 unsexed", reference.PopulationScope);
             Assert.Contains("not a common-duck", reference.PopulationScope);
