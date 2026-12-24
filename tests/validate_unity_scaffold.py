@@ -177,11 +177,21 @@ assert "_horseTrainingWorkbench.InitializePersistent" in bootstrap
 assert "_horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open horse training workbench" in bootstrap
 assert "_selectionController.ClearSelection()" in bootstrap
-assert "AnimalProductionStore.AppendAsync" in bootstrap
-assert "ProductionInventoryStore.SellLotAsync" in bootstrap
-assert "RecordMeasuredMilk()" in bootstrap
+milk_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "CattleMilkProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "DairyMilkRecordingService().RecordMeasuredMilk" in milk_workbench
+assert "CattleDairyLactationAssessmentEngine().Assess" in milk_workbench
+assert "SqliteAnimalProductionStore" in milk_workbench
+assert "SqliteProductionInventoryStore" in milk_workbench
+assert "SellLotAsync" in milk_workbench
+assert "_selection.SelectedAnimal" in milk_workbench
+assert 'private string _calvingHour = "";' in milk_workbench
+assert 'private string _lactationNumber = "";' in milk_workbench
+assert 'private string _qualityScore = "";' in milk_workbench
+assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
+assert "_cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open dairy milk production" in bootstrap
 assert "Demo milk-lot sale" not in bootstrap
-assert "manual_measurement" in bootstrap
+assert "manual_measurement" not in bootstrap
 assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
 assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
 assert "SemaphoreSlim" in bootstrap
