@@ -45,7 +45,6 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$outcome", (object)treatment.OutcomeCode ?? DBNull.Value);
             command.Parameters.AddWithValue("$notes", (object)treatment.Notes ?? DBNull.Value);
             command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
-            command.Parameters.AddWithValue("$financeReference", (object)financeReferenceCode ?? DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -155,6 +154,7 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$outcome", (object)treatment.OutcomeCode ?? DBNull.Value);
             command.Parameters.AddWithValue("$notes", (object)treatment.Notes ?? DBNull.Value);
             command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+            command.Parameters.AddWithValue("$financeReference", (object)financeReferenceCode ?? DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
