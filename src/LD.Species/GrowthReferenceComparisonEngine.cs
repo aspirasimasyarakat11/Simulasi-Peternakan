@@ -40,7 +40,7 @@ namespace LivestockDynasty.Species
         private static bool MatchesSexScope(AnimalSex sex, string scope)
         {
             var normalized = scope.Trim().ToLowerInvariant();
-            if (normalized.Contains("not separately specified") || normalized.StartsWith("population"))
+            if (normalized.Contains("not separately specified") || normalized.Contains("mixed sex") || normalized.StartsWith("population"))
                 return true;
             if (normalized.Contains("female") || normalized.Contains("fill"))
                 return sex == AnimalSex.Female;
