@@ -20,3 +20,18 @@ BEGIN
         WHERE staff_id = NEW.trainer_staff_id AND farm_id = NEW.farm_id
     ) THEN RAISE(ABORT, 'training trainer must belong to the selected farm') END;
 END;
+
+-- Recovery measurements must inherit the farm recorded on their session.
+DROP TRIGGER IF EXISTS trg_horse_training_recovery_validate_insert;
+
+CREATE TRIGGER trg_horse_training_recovery_validate_insert
+BEFORE INSERT ON horse_training_recovery_observations
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1
+        FROM horse_training_sessions s
+        WHERE s.record_id = NEW.training_record_id
+          AND s.horse_id = NEW.horse_id
+          AND s.farm_id = NEW.farm_id
+    ) THEN RAISE(ABORT, 'recovery observation must match its training session farm and horse') END;
+END;
