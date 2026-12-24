@@ -10,6 +10,7 @@ namespace LivestockDynasty.Persistence
     {
         private readonly SqliteAnimalFeedConsumptionStore _feed;
         private readonly SqliteAnimalTreatmentStore _treatments;
+        private readonly SqliteAnimalAcquisitionCostStore _acquisitionCosts;
         private readonly AnimalRealizedProfitabilityHistoryProjector _projector =
             new AnimalRealizedProfitabilityHistoryProjector();
 
@@ -18,8 +19,27 @@ namespace LivestockDynasty.Persistence
             if (database == null) throw new ArgumentNullException(nameof(database));
             _feed = new SqliteAnimalFeedConsumptionStore(database);
             _treatments = new SqliteAnimalTreatmentStore(database);
+            _acquisitionCosts = new SqliteAnimalAcquisitionCostStore(database);
         }
 
+        /// <summary>
+        /// Builds a report using the acquisition price linked to the animal's latest
+        /// incoming ownership transfer and its exact AnimalPurchase finance entry.
+        /// </summary>
+        public async Task<AnimalRealizedProfitabilityHistoryReport> GetReportAsync(
+            PersistedAnimalSaleSettlement settlement, long ownershipStartHour,
+            CancellationToken cancellationToken = default)
+        {
+            if (settlement == null) throw new ArgumentNullException(nameof(settlement));
+            decimal acquisitionCost = await _acquisitionCosts.GetRecordedAcquisitionCostAsync(
+                settlement.AnimalId, settlement.SellerFarmId,
+                ownershipStartHour, settlement.CurrencyCode, cancellationToken)
+                .ConfigureAwait(false);
+            return await GetReportAsync(settlement, ownershipStartHour, acquisitionCost,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Builds a report with an explicitly supplied recorded acquisition cost.</summary>
         public async Task<AnimalRealizedProfitabilityHistoryReport> GetReportAsync(
             PersistedAnimalSaleSettlement settlement, long ownershipStartHour,
             decimal recordedAcquisitionCost, CancellationToken cancellationToken = default)
