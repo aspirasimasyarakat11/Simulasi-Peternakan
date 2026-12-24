@@ -702,3 +702,12 @@ assert "_animalId = string.IsNullOrWhiteSpace(animalId) ? string.Empty : animalI
 assert "GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(actor.PersistentAnimalId);" in selection_controller
 
 assert "GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(null);" in selection_controller
+
+
+# Piglet care claims the mutation guard before awaiting the database lease.
+piglet_care = (UNITY / "Assets" / "Scripts" / "Prototype" / "PigletNeonatalCareWorkbench.cs").read_text(encoding="utf-8")
+record_observation = piglet_care.split("private async void RecordObservation()", 1)[1]
+assert record_observation.index("if (_busy || !_ready || _piglets.Length == 0 || _database == null) return;") < record_observation.index("await _database.Operations.EnterMutationAsync()")
+assert record_observation.index("_busy = true;") < record_observation.index("await _database.Operations.EnterMutationAsync()")
+assert "_history = _history.Concat(new[] { observation }).ToArray();" in record_observation
+assert "await RefreshAsync();" not in record_observation
