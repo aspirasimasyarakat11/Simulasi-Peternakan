@@ -1,3 +1,4 @@
+using System.Collections;
 using LivestockDynasty.Core;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace LivestockDynasty.UnityPrototype
     {
         private GameObject _selectionMarker;
         private Animator _presentationAnimator;
+        private Coroutine _presentationCueRoutine;
         private static readonly int ActivityParameter = Animator.StringToHash("Activity");
 
         public string Species { get; private set; }
@@ -73,9 +75,48 @@ namespace LivestockDynasty.UnityPrototype
         /// <summary>Sets an authored presentation state. Simulation state remains owned by the domain.</summary>
         public void SetPresentationActivity(AnimalPresentationActivity activity)
         {
+            if (_presentationCueRoutine != null)
+            {
+                StopCoroutine(_presentationCueRoutine);
+                _presentationCueRoutine = null;
+            }
+            ApplyPresentationActivity(activity);
+        }
+
+        /// <summary>
+        /// Plays a short visual cue for a recorded event. The cue is presentation-only:
+        /// its duration never changes simulated feeding, welfare, or animal behaviour.
+        /// </summary>
+        public void PlayPresentationCue(AnimalPresentationActivity activity, float durationSeconds)
+        {
             if (_presentationAnimator == null || _presentationAnimator.runtimeAnimatorController == null)
                 return;
-            _presentationAnimator.SetInteger(ActivityParameter, (int)activity);
+
+            if (_presentationCueRoutine != null)
+                StopCoroutine(_presentationCueRoutine);
+
+            if (durationSeconds <= 0f)
+            {
+                ApplyPresentationActivity(AnimalPresentationActivity.Idle);
+                _presentationCueRoutine = null;
+                return;
+            }
+
+            ApplyPresentationActivity(activity);
+            _presentationCueRoutine = StartCoroutine(ResetPresentationCueAfter(durationSeconds));
+        }
+
+        private IEnumerator ResetPresentationCueAfter(float durationSeconds)
+        {
+            yield return new WaitForSeconds(durationSeconds);
+            ApplyPresentationActivity(AnimalPresentationActivity.Idle);
+            _presentationCueRoutine = null;
+        }
+
+        private void ApplyPresentationActivity(AnimalPresentationActivity activity)
+        {
+            if (_presentationAnimator != null && _presentationAnimator.runtimeAnimatorController != null)
+                _presentationAnimator.SetInteger(ActivityParameter, (int)activity);
         }
 
         public void MarkForCare()
