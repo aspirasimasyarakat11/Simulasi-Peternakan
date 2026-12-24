@@ -20,6 +20,7 @@ namespace LivestockDynasty.UnityPrototype
         private MammalianBreedingWorkbench _mammalianBreedingWorkbench;
         private AnimalGeneticsWorkbench _geneticsWorkbench;
         private MammalianBirthWorkbench _mammalianBirthWorkbench;
+        private PigletNeonatalCareWorkbench _pigletCareWorkbench;
         private AstraCareWorkbench _astraCareWorkbench;
 
         public PrototypeAnimalActor SelectedAnimal => _selected;
@@ -73,6 +74,7 @@ namespace LivestockDynasty.UnityPrototype
                 var mammalianBreeding = GetOrFindWorkbench(ref _mammalianBreedingWorkbench);
                 var genetics = GetOrFindWorkbench(ref _geneticsWorkbench);
                 var mammalianBirth = GetOrFindWorkbench(ref _mammalianBirthWorkbench);
+                var pigletCare = GetOrFindWorkbench(ref _pigletCareWorkbench);
                 var astraCare = GetOrFindWorkbench(ref _astraCareWorkbench);
                 return (feed != null && feed.IsVisible) || (training != null && training.IsVisible) ||
                     (poultry != null && poultry.IsVisible) ||
@@ -83,6 +85,7 @@ namespace LivestockDynasty.UnityPrototype
                     (mammalianBreeding != null && mammalianBreeding.IsVisible) ||
                     (genetics != null && genetics.IsVisible) ||
                     (mammalianBirth != null && mammalianBirth.IsVisible) ||
+                    (pigletCare != null && pigletCare.IsVisible) ||
                     (astraCare != null && astraCare.IsVisible);
             }
             return false;
