@@ -640,3 +640,10 @@ assert "GetOrFindWorkbench(ref _mammalianBreedingWorkbench)" in selection_contro
 assert "GetOrFindWorkbench(ref _geneticsWorkbench)" in selection_controller
 assert "GetOrFindWorkbench(ref _mammalianBirthWorkbench)" in selection_controller
 assert "GetOrFindWorkbench(ref _astraCareWorkbench)" in selection_controller
+
+
+# Selecting an animal synchronizes the feed target; clearing an ID cannot retain a stale target.
+assert "_animalId = string.IsNullOrWhiteSpace(animalId) ? string.Empty : animalId.Trim();" in feed_workbench
+assert "GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(actor.PersistentAnimalId);" in selection_controller
+
+assert "GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(null);" in selection_controller
