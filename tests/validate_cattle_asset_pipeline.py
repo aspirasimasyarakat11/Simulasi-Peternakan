@@ -181,6 +181,16 @@ assert "AnimatorController.CreateAnimatorControllerAtPath" in prefab_builder
 assert "stateMachine.AddAnyStateTransition(state)" in prefab_builder
 assert "settings.loopTime = true" in prefab_builder
 assert "LoadRequiredClip(modelPath, activity.Token)" in prefab_builder
+
+editor_validation_doc = (ROOT / "docs" / "UNITY_EDITOR_VALIDATION.md").read_text(encoding="utf-8")
+assert "BuildAndValidateForBatchMode" in editor_validation_doc
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:PASS" in editor_validation_doc
+assert "LIVESTOCK_DYNASTY_CATTLE_VERTICAL_SLICE_VALIDATION:FAIL" in editor_validation_doc
+assert "recalculated bind poses" in editor_validation_doc
+assert "looping Idle, Graze, Walk and Trot clips" in editor_validation_doc
+assert "does **not** establish that the animal looks realistic" in editor_validation_doc
+assert "Unity Profiler" in editor_validation_doc
+
 print("Cattle asset pipeline static validation passed.")
 
 assert "preview_conversions = optimize_textures_for_fbx(" in source
