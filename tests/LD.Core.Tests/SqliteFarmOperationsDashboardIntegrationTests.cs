@@ -35,13 +35,6 @@ namespace LivestockDynasty.Tests
                     "IDR", 100000m, new SimulationTime(0)).Transactions[0]);
                 await finance.AppendAsync("farm-other", new FarmFinanceLedger(
                     "IDR", 50000m, new SimulationTime(0)).Transactions[0]);
-                await finance.RecordAsync("farm-main", new SimulationTime(4),
-                    FinanceTransactionType.ProductionSale, 3000m,
-                    "Milk lot sale", "main-sale-001");
-                await finance.RecordAsync("farm-other", new SimulationTime(4),
-                    FinanceTransactionType.ProductionSale, 9000m,
-                    "Other farm sale", "other-sale-001");
-
                 var production = new SqliteAnimalProductionStore(database);
                 await production.AppendAsync("farm-main", new AnimalProductionRecord(
                     MainCattle, new SimulationTime(2), ProductionOutputType.Milk,
@@ -98,10 +91,6 @@ namespace LivestockDynasty.Tests
                 var finance = new SqliteFarmFinanceStore(database);
                 await finance.AppendAsync("farm-main", new FarmFinanceLedger(
                     "IDR", 100000m, new SimulationTime(0)).Transactions[0]);
-                await finance.RecordAsync("farm-main", new SimulationTime(4),
-                    FinanceTransactionType.ProductionSale, 3000m,
-                    "Milk lot sale", "main-sale-window");
-
                 var production = new SqliteAnimalProductionStore(database);
                 await production.AppendAsync("farm-main", new AnimalProductionRecord(
                     MainCattle, new SimulationTime(2), ProductionOutputType.Milk,
