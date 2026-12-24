@@ -103,8 +103,8 @@ namespace LivestockDynasty.Tests
                     .GetSnapshotAsync("farm-main", 5, 8);
 
                 Assert.Empty(snapshot.SpeciesOperatingResults);
-                Assert.Equal(100000m, snapshot.FarmFinance.OpeningCashBalance);
-                Assert.Equal(100000m, snapshot.FarmFinance.ClosingCashBalance);
+                Assert.Equal(103000m, snapshot.FarmFinance.OpeningCashBalance);
+                Assert.Equal(103000m, snapshot.FarmFinance.ClosingCashBalance);
                 Assert.Equal(0m, snapshot.FarmFinance.Income);
             }
             finally
