@@ -47,6 +47,10 @@ namespace LivestockDynasty.UnityPrototype.Editor
             Material metal = Mat("LD_Farm_GalvanizedMetal", new Color(0.42f, 0.48f, 0.50f), 0.72f, 0.58f);
             Material water = Mat("LD_Farm_Water", new Color(0.10f, 0.30f, 0.38f), 0.35f, 0.78f);
             Material leaf = Mat("LD_Farm_Foliage", new Color(0.12f, 0.25f, 0.10f), 0.0f, 0.0f);
+            Material leafLight = Mat("LD_Farm_Foliage_Light", new Color(0.20f, 0.34f, 0.14f), 0.0f, 0.0f);
+            Material trim = Mat("LD_Farm_Barn_Trim", new Color(0.78f, 0.69f, 0.52f), 0.0f, 0.12f);
+            Material glass = Mat("LD_Farm_Window_Glass", new Color(0.16f, 0.28f, 0.32f), 0.45f, 0.82f);
+            Material hay = Mat("LD_Farm_Hay", new Color(0.72f, 0.55f, 0.25f), 0.0f, 0.05f);
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Farm_Ground_40m";
@@ -54,11 +58,12 @@ namespace LivestockDynasty.UnityPrototype.Editor
             ground.transform.localScale = new Vector3(4, 1, 4);
             ground.GetComponent<Renderer>().sharedMaterial = grass;
 
-            BuildBarn(new Vector3(-7, 0, 4), barnWall, timber, roof, concrete);
+            BuildBarn(new Vector3(-7, 0, 4), barnWall, timber, roof, concrete, trim, metal, glass);
+            BuildFarmProps(new Vector3(-7, 0, 4), timber, metal, hay, concrete);
             BuildSilo(new Vector3(-13, 0, 7), metal, roof);
             BuildPaddock(new Vector3(5, 0, 3), timber, metal, earth);
             BuildFeedAndWater(new Vector3(3, 0, 2), timber, metal, water);
-            BuildTrees(leaf, timber);
+            BuildTrees(leaf, leafLight, timber);
             BuildPath(earth, concrete);
 
             var cattle = PrefabUtility.InstantiatePrefab(cattlePrefab) as GameObject;
@@ -117,7 +122,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
-        private static void BuildBarn(Vector3 p, Material wall, Material wood, Material roof, Material floor)
+        private static void BuildBarn(Vector3 p, Material wall, Material wood, Material roof, Material floor,
+            Material trim, Material metal, Material glass)
         {
             Cube("Barn_Foundation", p + new Vector3(0, 0.12f, 0), new Vector3(12, 0.24f, 8), floor);
             Cube("Barn_Back_Wall", p + new Vector3(0, 2.0f, 3.8f), new Vector3(12, 4, 0.35f), wall);
@@ -132,6 +138,73 @@ namespace LivestockDynasty.UnityPrototype.Editor
             rightRoof.transform.localRotation = Quaternion.Euler(0, 0, 24);
             Cube("Barn_Ridge", p + new Vector3(0, 5.85f, 0), new Vector3(0.3f, 0.3f, 8.7f), wood);
             Cube("Barn_Feed_Aisle", p + new Vector3(0, 0.25f, -2.4f), new Vector3(2.2f, 0.12f, 5.0f), concrete);
+
+            // Sliding double doors, framed openings, hardware and timber cladding.
+            Cube("Barn_Door_Left", p + new Vector3(-1.85f, 1.62f, -3.30f), new Vector3(3.45f, 3.05f, 0.16f), wood);
+            Cube("Barn_Door_Right", p + new Vector3(1.85f, 1.62f, -3.30f), new Vector3(3.45f, 3.05f, 0.16f), wood);
+            for (int i = -2; i <= 2; i++)
+            {
+                Cube("Barn_Door_Batten_L", p + new Vector3(-1.85f + i * 0.58f, 1.62f, -3.19f),
+                    new Vector3(0.075f, 2.88f, 0.045f), trim);
+                Cube("Barn_Door_Batten_R", p + new Vector3(1.85f + i * 0.58f, 1.62f, -3.19f),
+                    new Vector3(0.075f, 2.88f, 0.045f), trim);
+            }
+            Cube("Barn_Door_Header", p + new Vector3(0, 3.28f, -3.28f), new Vector3(7.6f, 0.22f, 0.28f), wood);
+            Cube("Barn_Door_Track", p + new Vector3(0, 3.48f, -3.30f), new Vector3(7.9f, 0.09f, 0.12f), metal);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Cube("Barn_Door_Handle", p + new Vector3(side * 0.22f, 1.55f, -3.08f),
+                    new Vector3(0.08f, 0.42f, 0.08f), metal);
+                Cube("Barn_Front_Trim", p + new Vector3(side * 5.82f, 2.0f, -3.48f),
+                    new Vector3(0.16f, 4.0f, 0.18f), trim);
+            }
+            // Narrow high windows with contrasting frames on the visible side wall.
+            BuildBarnWindow(p + new Vector3(-5.58f, 2.55f, -1.7f), wood, trim, glass);
+            BuildBarnWindow(p + new Vector3(-5.58f, 2.55f, 1.3f), wood, trim, glass);
+            // Raised roof seams and fascia make the roof read as corrugated farm metal.
+            for (int i = 0; i < 10; i++)
+            {
+                float x = -5.75f + i * 0.58f;
+                float y = 5.82f - Mathf.Abs(x) * 0.445f;
+                float angle = x < 0 ? -24f : 24f;
+                var rib = Cube("Barn_Roof_Rib", p + new Vector3(x, y, 0),
+                    new Vector3(0.055f, 0.075f, 8.45f), metal);
+                rib.transform.rotation = Quaternion.Euler(0, 0, angle);
+            }
+            Cube("Barn_Fascia_Front", p + new Vector3(0, 4.08f, -4.05f), new Vector3(12.2f, 0.18f, 0.16f), trim);
+            Cube("Barn_Fascia_Back", p + new Vector3(0, 4.08f, 4.05f), new Vector3(12.2f, 0.18f, 0.16f), trim);
+        }
+
+        private static void BuildBarnWindow(Vector3 p, Material wood, Material trim, Material glass)
+        {
+            Cube("Barn_Window_Frame", p, new Vector3(0.18f, 1.05f, 1.35f), wood);
+            Cube("Barn_Window_Glass", p + new Vector3(0.105f, 0, 0), new Vector3(0.045f, 0.82f, 1.10f), glass);
+            Cube("Barn_Window_Mullion_V", p + new Vector3(0.14f, 0, 0), new Vector3(0.08f, 0.88f, 0.07f), trim);
+            Cube("Barn_Window_Mullion_H", p + new Vector3(0.14f, 0, 0), new Vector3(0.08f, 0.07f, 1.16f), trim);
+        }
+
+        private static void BuildFarmProps(Vector3 p, Material wood, Material metal, Material hay, Material concrete)
+        {
+            // Stacked rectangular hay bales beside the service apron.
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -12.0f + (i % 3) * 1.05f;
+                float z = -1.5f + (i / 3) * 0.9f;
+                Cube("Hay_Bale", new Vector3(x, 0.48f + (i == 4 ? 0.92f : 0), z),
+                    new Vector3(0.92f, 0.88f, 0.78f), hay);
+            }
+            // Utility crates, feed drums and a small service work area.
+            Cube("Farm_Storage_Crate_A", p + new Vector3(6.9f, 0.48f, -2.0f), new Vector3(0.9f, 0.9f, 0.9f), wood);
+            Cube("Farm_Storage_Crate_B", p + new Vector3(7.9f, 0.38f, -2.2f), new Vector3(0.72f, 0.72f, 0.72f), hay);
+            for (int i = 0; i < 2; i++)
+            {
+                var drum = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                drum.name = "Farm_Feed_Drum";
+                drum.transform.position = p + new Vector3(7.2f + i * 0.9f, 0.58f, 0.0f);
+                drum.transform.localScale = new Vector3(0.62f, 0.58f, 0.62f);
+                drum.GetComponent<Renderer>().sharedMaterial = metal;
+            }
+            Cube("Farm_Service_Pad", p + new Vector3(7.0f, 0.04f, -0.9f), new Vector3(4.2f, 0.08f, 3.4f), concrete);
         }
 
         private static void BuildSilo(Vector3 p, Material metal, Material cap)
@@ -188,7 +261,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
             Cube("Water_Surface", p + new Vector3(3.0f, 0.82f, 1.2f), new Vector3(1.78f, 0.025f, 0.78f), water);
         }
 
-        private static void BuildTrees(Material leaf, Material wood)
+        private static void BuildTrees(Material leaf, Material leafLight, Material wood)
         {
             Vector3[] positions = { new Vector3(-17, 0, -8), new Vector3(-19, 0, 4), new Vector3(17, 0, -10), new Vector3(18, 0, 12), new Vector3(-2, 0, 17) };
             for (int i = 0; i < positions.Length; i++)
@@ -199,10 +272,20 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 trunk.transform.localScale = new Vector3(0.42f, 1.2f, 0.42f);
                 trunk.GetComponent<Renderer>().sharedMaterial = wood;
                 var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                crown.name = "Farm_Tree_Canopy";
+                crown.name = "Farm_Tree_Canopy_Core";
                 crown.transform.position = positions[i] + new Vector3(0, 3.0f, 0);
-                crown.transform.localScale = new Vector3(2.6f, 3.0f, 2.6f);
+                crown.transform.localScale = new Vector3(2.35f, 2.65f, 2.35f);
                 crown.GetComponent<Renderer>().sharedMaterial = leaf;
+                for (int cluster = 0; cluster < 3; cluster++)
+                {
+                    float angle = cluster * 2.094f + i * 0.37f;
+                    var foliage = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    foliage.name = "Farm_Tree_Foliage_Cluster";
+                    foliage.transform.position = positions[i] + new Vector3(Mathf.Cos(angle) * 0.85f,
+                        3.15f + (cluster % 2) * 0.48f, Mathf.Sin(angle) * 0.85f);
+                    foliage.transform.localScale = new Vector3(1.55f, 1.75f, 1.55f);
+                    foliage.GetComponent<Renderer>().sharedMaterial = cluster % 2 == 0 ? leaf : leafLight;
+                }
             }
         }
 

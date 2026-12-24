@@ -220,3 +220,12 @@ assert "BuildFeedAndWater(" in farm_visual
 assert "Farm_Cattle_Hero" in farm_visual
 assert "LD_Farm_Grass" in farm_visual
 assert "Farm_Reflection_Probe" in farm_visual
+
+# Farmyard detail pass adds authored facade details and practical set dressing.
+assert "BuildBarnWindow(" in farm_visual
+assert "Barn_Door_Left" in farm_visual
+assert "Barn_Roof_Rib" in farm_visual
+assert "Barn_Window_Glass" in farm_visual
+assert "BuildFarmProps(" in farm_visual
+assert "Hay_Bale" in farm_visual
+assert "Farm_Tree_Foliage_Cluster" in farm_visual
