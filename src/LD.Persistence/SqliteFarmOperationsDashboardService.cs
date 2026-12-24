@@ -1,5 +1,5 @@
 using System;
-using System.Threading;
+using System.Collections.Generic;\nusing System.Linq;\nusing System.Threading;
 using System.Threading.Tasks;
 
 namespace LivestockDynasty.Persistence
@@ -11,13 +11,13 @@ namespace LivestockDynasty.Persistence
     public sealed class SqliteFarmOperationsDashboardService
     {
         private readonly SqliteFarmEconomicDashboardService _farmFinance;
-        private readonly SqliteSpeciesOperatingResultService _speciesResults;
+        private readonly SqliteSpeciesOperatingResultService _speciesResults;\n        private readonly SqliteAnimalSaleHistoryStore _animalSales;\n        private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
 
         public SqliteFarmOperationsDashboardService(SqliteDatabase database)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             _farmFinance = new SqliteFarmEconomicDashboardService(database);
-            _speciesResults = new SqliteSpeciesOperatingResultService(database);
+            _speciesResults = new SqliteSpeciesOperatingResultService(database);\n            _animalSales = new SqliteAnimalSaleHistoryStore(database);\n            _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
         }
 
         public async Task<FarmOperationsDashboardSnapshot> GetSnapshotAsync(
