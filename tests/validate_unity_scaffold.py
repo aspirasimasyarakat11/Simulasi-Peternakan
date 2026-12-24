@@ -328,7 +328,8 @@ assert "FeedingRecorded?.Invoke(animalId)" in feed_presentation
 assert "Presentation listeners must never turn a committed feeding record into a false failure." in feed_presentation
 assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded" in bootstrap
 assert "public void OnFeedingRecorded(string animalId)" in selection_controller
-assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" in selection_controller
+assert "actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f)" in selection_controller
+assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" not in selection_controller
 assert "System.StringComparison.OrdinalIgnoreCase" in selection_controller
 
 assert "string targetAnimalId =" in feed_presentation
