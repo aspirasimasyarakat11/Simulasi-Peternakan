@@ -4,7 +4,7 @@ namespace LivestockDynasty.Persistence
 {
     /// <summary>
     /// Descriptive report joining offered-feed costs and measured apparent disappearance
-    /// with two observed weights. It is not a feed-conversion or biological-efficiency claim.
+    /// with two observed weights. Apparent disappearance is not voluntary intake or FCR.
     /// </summary>
     public sealed class AnimalFeedingGrowthReport
     {
@@ -18,13 +18,21 @@ namespace LivestockDynasty.Persistence
         public string CurrencyCode { get; }
         public int DisappearanceEventCount { get; }
         public double TotalApparentDisappearanceKgAsFed { get; }
+        public double TotalApparentDryMatterDisappearanceKg { get; }
+        public double TotalCrudeProteinDisappearedGrams { get; }
+        public double TotalMetabolizableEnergyDisappearedMj { get; }
         public int FullyMeasuredDisappearanceEventCount { get; }
+        public bool AllDisappearanceLossesMeasured { get; }
         public decimal? OfferedFeedCostPerObservedKgGain { get; }
+        public double? ApparentDryMatterDisappearancePerObservedKgGain { get; }
 
         internal AnimalFeedingGrowthReport(string animalId, long startHour, long endHour,
             AnimalGrowthTrend growthTrend, int feedingEventCount, double offeredKg,
             decimal feedCost, string currencyCode, int disappearanceEventCount,
-            double apparentDisappearanceKg, int fullyMeasuredCount, decimal? costPerKgGain)
+            double apparentDisappearanceKg, double apparentDryMatterKg,
+            double crudeProteinGrams, double metabolizableEnergyMj,
+            int fullyMeasuredCount, bool allLossesMeasured, decimal? costPerKgGain,
+            double? apparentDryMatterPerKgGain)
         {
             AnimalId = animalId;
             WindowStartHour = startHour;
@@ -36,8 +44,13 @@ namespace LivestockDynasty.Persistence
             CurrencyCode = currencyCode;
             DisappearanceEventCount = disappearanceEventCount;
             TotalApparentDisappearanceKgAsFed = apparentDisappearanceKg;
+            TotalApparentDryMatterDisappearanceKg = apparentDryMatterKg;
+            TotalCrudeProteinDisappearedGrams = crudeProteinGrams;
+            TotalMetabolizableEnergyDisappearedMj = metabolizableEnergyMj;
             FullyMeasuredDisappearanceEventCount = fullyMeasuredCount;
+            AllDisappearanceLossesMeasured = allLossesMeasured;
             OfferedFeedCostPerObservedKgGain = costPerKgGain;
+            ApparentDryMatterDisappearancePerObservedKgGain = apparentDryMatterPerKgGain;
         }
     }
 }
