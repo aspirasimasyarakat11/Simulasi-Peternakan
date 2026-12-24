@@ -13,6 +13,11 @@ namespace LivestockDynasty.UnityPrototype
 
         public PrototypeAnimalActor SelectedAnimal => _selected;
 
+        private void OnDisable()
+        {
+            ClearSelection();
+        }
+
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
