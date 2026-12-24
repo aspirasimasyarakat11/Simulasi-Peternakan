@@ -38,19 +38,26 @@ namespace LivestockDynasty.Tests
         public void RejectsFeedReportForDifferentAnimalAndCurrency()
         {
             var settlement = Settlement();
-            var wrongAnimal = new AnimalFeedingGrowthReport(
-                AnimalId.NewId().ToString(), 0, 24, null, 0, 0, 0m, "IDR",
-                0, 0, 0, 0, 0, 0, true, null, null);
+            var wrongAnimal = FeedingReport(AnimalId.NewId(), "IDR", 0m);
             Assert.Throws<InvalidOperationException>(() =>
                 new RealizedAnimalSaleProfitabilityProjector().Build(
                     settlement, wrongAnimal, 0, 0, 0, 0, 0, 0));
 
-            var wrongCurrency = new AnimalFeedingGrowthReport(
-                settlement.AnimalId.ToString(), 0, 24, null, 0, 0, 100m, "USD",
-                0, 0, 0, 0, 0, 0, true, null, null);
+            var wrongCurrency = FeedingReport(settlement.AnimalId, "USD", 100m);
             Assert.Throws<InvalidOperationException>(() =>
                 new RealizedAnimalSaleProfitabilityProjector().Build(
                     settlement, wrongCurrency, 0, 0, 0, 0, 0, 0));
+        }
+
+        private static AnimalFeedingGrowthReport FeedingReport(AnimalId id, string currency, decimal cost)
+        {
+            var identity = new AnimalIdentity(id, "cattle", "bali", "farm-seller",
+                AnimalSex.Female, default);
+            var previous = new AnimalWeightObservation(id, default, 100d);
+            var current = new AnimalWeightObservation(id, new SimulationTime(24), 101d);
+            var trend = new AnimalGrowthTrendEngine().Assess(identity, previous, current);
+            return new AnimalFeedingGrowthReport(id.ToString(), 0, 24, trend, 1, 10d,
+                cost, currency, 0, 0d, 0d, 0d, 0d, 0, true, null, null);
         }
 
         [Fact]
