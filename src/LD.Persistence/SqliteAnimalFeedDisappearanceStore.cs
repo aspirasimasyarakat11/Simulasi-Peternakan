@@ -106,6 +106,38 @@ namespace LivestockDynasty.Persistence
             return results.AsReadOnly();
         }
 
+        /// <summary>Reads only measured disappearance events charged to the specified farm for this animal.</summary>
+        public async Task<IReadOnlyList<AnimalFeedDisappearanceSummary>> ReadByAnimalAndFarmAsync(
+            string animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(animalId))
+                throw new ArgumentException("Animal ID is required.", nameof(animalId));
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+
+            var results = new List<AnimalFeedDisappearanceSummary>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT disappearance_event_id, farm_id, animal_id, simulation_hour,
+                total_offered_kg_as_fed, total_refused_kg_as_fed, total_spilled_kg_as_fed,
+                total_apparent_disappearance_kg_as_fed, total_apparent_dry_matter_disappearance_kg,
+                total_crude_protein_disappeared_grams, total_metabolizable_energy_disappeared_mj,
+                all_losses_measured, reference_code, recorded_at_utc
+                FROM animal_feed_disappearance_events
+                WHERE animal_id = $animal AND farm_id = $farm
+                ORDER BY simulation_hour, recorded_at_utc, disappearance_event_id";
+            command.Parameters.AddWithValue("$animal", animalId.Trim());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(new AnimalFeedDisappearanceSummary(reader.GetString(0), reader.GetString(1),
+                    reader.GetString(2), reader.GetInt64(3), reader.GetDouble(4), reader.GetDouble(5),
+                    reader.GetDouble(6), reader.GetDouble(7), reader.GetDouble(8), reader.GetDouble(9),
+                    reader.GetDouble(10), reader.GetInt32(11) == 1, reader.GetString(12),
+                    DateTimeOffset.Parse(reader.GetString(13), CultureInfo.InvariantCulture)));
+            return results.AsReadOnly();
+        }
+
         public async Task<IReadOnlyList<AnimalFeedDisappearanceLineSnapshot>> ReadLinesAsync(
             string eventId, CancellationToken cancellationToken = default)
         {
