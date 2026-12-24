@@ -89,7 +89,7 @@ namespace LivestockDynasty.Tests
             Assert.Throws<InvalidOperationException>(() =>
                 new AnimalDevelopmentAssessmentEngine().Assess(identity, condition,
                     nutritionProfile: researchProfile,
-                    plannedRation: new RationEvaluation(1, 2, 10, 10, 1, 1, 1m, true, Array.Empty<string>()),
+                    plannedRation: BuildRation(KubGrowerProfile()),
                     animalClass: "grower", productionStage: "growth"));
 
             var wrongBreed = KubGrowerProfile(breed: "broiler");
