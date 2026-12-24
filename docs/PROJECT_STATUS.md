@@ -1,8 +1,8 @@
 # Project Status — Livestock Dynasty
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
-> Baseline reconciliation: latest main commit is `5a712c7f5683190c63c69c1f3fa19db15b839dc3`. PR #121 workflow run `51351968824` passed build, .NET Standard 2.1 persistence build, automated tests, SQLite schema validation, Unity scaffold validation and cattle pipeline static validation. PR #122 workflow run `51353392552` passed the same checks; the Blender 5.3.0 asset build passed in run `51353618829`, and automatic asset publication passed in run `51353764699`. The latest domain test suite remains 497 passed, 0 failed, 0 skipped. The repository contains 32 versioned SQLite migrations.
+> Baseline reconciliation: PR #157 is merged as `0b80c4b645c803c7509ea264ed9fff876e554e0e`. Its GitHub Actions run `51468984739` passed build, .NET Standard 2.1 persistence build, 511 automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation. The Blender 5.3.0 cattle FBX build and asset publication remain reproducible through the dedicated workflows. The repository contains 32 versioned SQLite migrations.
 
 ## Confirmed project decisions
 
@@ -22,11 +22,11 @@ Last updated: 2026-12-23
 <badge color="success">Astra care persistence and Unity integration PR checks passed</badge>
 
 - Release test build: 0 errors.
-- Automated tests: 497 passed, 0 failed, 0 skipped in PR #113 workflow run `51347195303`.
+- Automated tests: 511 passed, 0 failed, 0 skipped in PR #157 workflow run `51468984739`.
 - SQLite schema validation and Unity scaffold validation passed with migrations 0001–0032, including trainer capacity guards, append-only recovery observations, and Astra care assessment provenance.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
-- Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, and prototype scripts.
+- Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, prototype scripts, persistence lease coverage, and strict cattle LOD/rig/animation acceptance logic.
 - Astra now has a deterministic care-priority engine, a provenance bridge from recorded health observations, append-only decision-trace persistence (migration 0032), and an operator-facing Unity care queue workbench. The workbench reloads observation IDs, records operator observations, accepts explicit normalized assessment inputs, validates provenance, ranks actions deterministically, and persists queue positions. It does not diagnose or prescribe treatment. The broader Astra orchestrator, species/domain auto-assessment adapters, staff/farm task planning, and optional LLM adapter remain open.
 - [GitHub Actions #51243717534](https://github.com/aspirasimasyarakat11/Simulasi-Peternakan/actions/runs/51244778015)
 
@@ -210,3 +210,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Lower LOD renderers must reference only hero skeleton transforms, with matching mesh bind-pose and bone counts.
 - [x] Validate descending LOD thresholds, exactly one configured Animator, and Idle/Graze/Walk/Trot controller states.
 - The stricter validator is source-checked in CI; actual Unity Editor execution remains a separate required gate.
+
+
+### Cattle animation and LOD transition validation (2026-12-24)
+- [x] Require animated LOD cross-fades, not only three ordered LOD thresholds.
+- [x] Require root motion disabled for simulation-driven animal locomotion.
+- [x] Require Idle/Graze/Walk/Trot states to reference non-empty looping AnimationClips.
+- Unity Editor runtime playback and visual transitions still require the separate Editor/Play Mode acceptance run.

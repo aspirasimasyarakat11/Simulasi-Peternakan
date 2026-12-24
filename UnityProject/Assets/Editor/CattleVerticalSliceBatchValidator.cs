@@ -57,6 +57,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 throw new InvalidOperationException("The generated cattle prefab has no LODGroup.");
 
             var lods = lodGroup.GetLODs();
+            if (lodGroup.fadeMode != LODFadeMode.CrossFade || !lodGroup.animateCrossFading)
+                throw new InvalidOperationException("Cattle LODGroup must use animated cross-fades.");
             if (lods.Length != 3)
                 throw new InvalidOperationException("The cattle prefab must contain exactly three LOD levels.");
             if (!(lods[0].screenRelativeTransitionHeight > lods[1].screenRelativeTransitionHeight &&
@@ -65,7 +67,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
 
             var animators = prefab.GetComponentsInChildren<Animator>(true);
             if (animators.Length != 1 || animators[0].avatar == null ||
-                animators[0].runtimeAnimatorController == null)
+                animators[0].runtimeAnimatorController == null || animators[0].applyRootMotion)
                 throw new InvalidOperationException("Cattle prefab must contain exactly one configured hero Animator.");
             var controller = animators[0].runtimeAnimatorController as AnimatorController;
             if (controller == null)
@@ -73,8 +75,19 @@ namespace LivestockDynasty.UnityPrototype.Editor
             var states = controller.layers[0].stateMachine.states
                 .Select(entry => entry.state.name).ToHashSet(StringComparer.Ordinal);
             foreach (string requiredState in new[] { "Idle", "Graze", "Walk", "Trot" })
+            {
                 if (!states.Contains(requiredState))
                     throw new InvalidOperationException("Cattle Animator Controller is missing state: " + requiredState);
+                var state = controller.layers[0].stateMachine.states
+                    .Select(entry => entry.state)
+                    .First(candidate => candidate.name == requiredState);
+                var clip = state.motion as AnimationClip;
+                if (clip == null || clip.length <= 0f)
+                    throw new InvalidOperationException("Cattle animation state has no usable clip: " + requiredState);
+                var clipSettings = AnimationUtility.GetAnimationClipSettings(clip);
+                if (!clipSettings.loopTime)
+                    throw new InvalidOperationException("Cattle animation clip is not configured to loop: " + requiredState);
+            }
 
             // The Animator's own hierarchy is the authoritative hero skeleton.
             // Using prefab.transform.root here would also include unbound source

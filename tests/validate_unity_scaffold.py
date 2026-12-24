@@ -512,3 +512,12 @@ assert "authoritative hero skeleton" in cattle_batch_validator
 assert "bindposes.Length != skinned.bones.Length" in cattle_batch_validator
 assert "LOD transition thresholds must descend" in cattle_batch_validator
 assert 'new[] { "Idle", "Graze", "Walk", "Trot" }' in cattle_batch_validator
+
+
+# Validate real cattle clip assignments and LOD fade behavior, not just state labels.
+assert "LODFadeMode.CrossFade" in cattle_batch_validator
+assert "animateCrossFading" in cattle_batch_validator
+assert "animators[0].applyRootMotion" in cattle_batch_validator
+assert "AnimationUtility.GetAnimationClipSettings(clip)" in cattle_batch_validator
+assert "clip.length <= 0f" in cattle_batch_validator
+assert "clipSettings.loopTime" in cattle_batch_validator
