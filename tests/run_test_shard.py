@@ -29,7 +29,7 @@ for line in listed.splitlines():
     if not name or "." not in name:
         continue
     # VSTest may append theory display arguments; the filter needs the method FQN.
-    name = re.sub(r"\\([^()]*\\)$", "", name)
+    name = re.sub(r"\(.*$", "", name)
     if name not in names:
         names.append(name)
 
