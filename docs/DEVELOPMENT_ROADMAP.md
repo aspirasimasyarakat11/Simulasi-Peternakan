@@ -287,3 +287,8 @@ No milestone is called finished solely because its design document exists. Each 
 ### Runtime visual resource lifecycle
 - Ensure temporary selection marker materials are explicitly released with their owning animal actor.
 - Profile repeated animal spawn/despawn cycles in Unity Play Mode to check native material counts and memory stability.
+
+
+### Animal inspection lifecycle
+- Clear active animal selection when the inspection controller is disabled so stale selection feedback cannot remain visible while the controller is inactive.
+- Verify enable/disable and actor despawn interactions in Unity Play Mode.
