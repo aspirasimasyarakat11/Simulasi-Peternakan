@@ -17,6 +17,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string CattlePrefabPath = "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab";
         private const string ScenePath = "Assets/Scenes/FarmEnvironmentLookDev.unity";
         private const string MaterialFolder = "Assets/Art/FarmEnvironment/Materials";
+        private const string TextureFolder = "Assets/Art/FarmEnvironment/Textures";
 
         [MenuItem("Livestock Dynasty/Build Farm Environment Lookdev")]
         public static void Build()
@@ -29,6 +30,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
             EnsureFolder("Assets/Art");
             EnsureFolder("Assets/Art/FarmEnvironment");
             EnsureFolder(MaterialFolder);
+            EnsureFolder(TextureFolder);
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -51,6 +53,15 @@ namespace LivestockDynasty.UnityPrototype.Editor
             Material trim = Mat("LD_Farm_Barn_Trim", new Color(0.78f, 0.69f, 0.52f), 0.0f, 0.12f);
             Material glass = Mat("LD_Farm_Window_Glass", new Color(0.16f, 0.28f, 0.32f), 0.45f, 0.82f);
             Material hay = Mat("LD_Farm_Hay", new Color(0.72f, 0.55f, 0.25f), 0.0f, 0.05f);
+
+            ApplySurfaceTexture(grass, "LD_Tex_Grass", new Color(0.22f, 0.34f, 0.16f), 0.18f, 11, false, new Vector2(9, 9));
+            ApplySurfaceTexture(earth, "LD_Tex_Earth", new Color(0.30f, 0.22f, 0.14f), 0.15f, 23, false, new Vector2(4, 4));
+            ApplySurfaceTexture(concrete, "LD_Tex_Concrete", new Color(0.43f, 0.44f, 0.41f), 0.08f, 31, false, new Vector2(3, 3));
+            ApplySurfaceTexture(timber, "LD_Tex_Timber", new Color(0.27f, 0.15f, 0.085f), 0.18f, 47, true, new Vector2(2, 3));
+            ApplySurfaceTexture(barnWall, "LD_Tex_BarnWall", new Color(0.60f, 0.36f, 0.24f), 0.07f, 59, false, new Vector2(3, 3));
+            ApplySurfaceTexture(roof, "LD_Tex_Roof", new Color(0.12f, 0.15f, 0.18f), 0.14f, 71, true, new Vector2(4, 4));
+            ApplySurfaceTexture(metal, "LD_Tex_Galvanized", new Color(0.46f, 0.52f, 0.54f), 0.08f, 83, true, new Vector2(3, 3));
+            ApplySurfaceTexture(hay, "LD_Tex_Hay", new Color(0.74f, 0.57f, 0.27f), 0.12f, 97, true, new Vector2(2, 2));
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Farm_Ground_40m";
@@ -303,6 +314,54 @@ namespace LivestockDynasty.UnityPrototype.Editor
             item.transform.localScale = scale;
             item.GetComponent<Renderer>().sharedMaterial = material;
             return item;
+        }
+
+        private static void ApplySurfaceTexture(Material material, string textureName, Color baseColor,
+            float variation, int seed, bool grain, Vector2 tiling)
+        {
+            string path = TextureFolder + "/" + textureName + ".asset";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null)
+            {
+                const int size = 128;
+                texture = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
+                {
+                    name = textureName,
+                    wrapMode = TextureWrapMode.Repeat,
+                    filterMode = FilterMode.Trilinear,
+                    anisoLevel = 4
+                };
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    float v = y / (float)size;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        // Integer-frequency waves make the generated tile seamless at its edges.
+                        float axis = grain ? v : u;
+                        float cross = grain ? u : v;
+                        float broad = Mathf.Sin((axis * 5f + seed * 0.013f) * Mathf.PI * 2f);
+                        float fine = Mathf.Cos((axis * 17f + seed * 0.021f) * Mathf.PI * 2f);
+                        float weave = Mathf.Sin((cross * 7f + seed * 0.017f) * Mathf.PI * 2f);
+                        float noise = broad * 0.19f + fine * (grain ? 0.055f : 0.025f) +
+                            weave * 0.045f + broad * weave * 0.07f;
+                        float value = Mathf.Clamp01(0.5f + noise);
+                        Color tint = Color.Lerp(baseColor * (1f - variation), baseColor * (1f + variation), value);
+                        tint.a = 1f;
+                        pixels[y * size + x] = tint;
+                    }
+                }
+                texture.SetPixels(pixels);
+                texture.Apply(true, false);
+                AssetDatabase.CreateAsset(texture, path);
+            }
+
+            material.mainTexture = texture;
+            material.mainTextureScale = tiling;
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+            EditorUtility.SetDirty(material);
         }
 
         private static Material Mat(string name, Color color, float metallic, float smoothness)
