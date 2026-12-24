@@ -26,10 +26,10 @@ namespace LivestockDynasty.UnityPrototype
         private readonly List<ProductionLotInventory> _milkLots = new List<ProductionLotInventory>();
         private string _farmId;
         private string _loadedAnimalId;
-        private string _calvingHour = "0";
-        private string _lactationNumber = "1";
+        private string _calvingHour = "";
+        private string _lactationNumber = "";
         private string _quantityLitres = "";
-        private string _qualityScore = "0";
+        private string _qualityScore = "";
         private string _unitPrice = "2500";
         private string _saleQuantity = "";
         private string _notes = "";
@@ -83,7 +83,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (!string.Equals(_loadedAnimalId, idText, StringComparison.Ordinal))
                     {
                         _quantityLitres = "";
-                        _qualityScore = "0";
+                        _qualityScore = "";
                         _notes = "";
                     }
                     _loadedAnimalId = idText;
