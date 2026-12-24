@@ -224,3 +224,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Recalculate every lower-LOD bind pose against the authoritative hero skeleton and final renderer transform after bone rebinding.
 - [x] Batch validator checks lower LOD mesh provenance and each bind-pose matrix against the expected hero-rig matrix.
 - This is source-validated in CI; Unity Editor generation and Play Mode LOD switching remain pending.
+
+
+### Feeding animation event cue (2026-12-24)
+- [x] A recorded feeding event now plays a short Graze presentation cue and automatically returns the visual actor to Idle.
+- [x] The cue is explicitly presentation-only; its display duration does not alter simulated feeding duration, intake, welfare, or behaviour.
+- [x] Manual animation previews cancel an active cue so inspection controls remain predictable.
+- Source-level validation is covered by CI; Unity Play Mode timing remains unverified.
