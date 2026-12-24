@@ -34,6 +34,14 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("goat", await ReadLotSpeciesAsync(path, "legacy-goat"));
                 Assert.Null(await ReadLotSpeciesAsync(path, "legacy-mixed"));
 
+                var inventory = new SqliteProductionInventoryStore(database);
+                Assert.Equal("cattle", (await inventory.GetLotAsync("farm-lot-provenance", "legacy-cattle")).SpeciesCode);
+                Assert.Equal("goat", (await inventory.GetLotAsync("farm-lot-provenance", "legacy-goat")).SpeciesCode);
+                Assert.Null((await inventory.GetLotAsync("farm-lot-provenance", "legacy-mixed")).SpeciesCode);
+                var farmLots = await inventory.GetLotsByFarmAsync("farm-lot-provenance");
+                Assert.Equal("cattle", Assert.Single(farmLots, x => x.LotId == "legacy-cattle").SpeciesCode);
+                Assert.Null(Assert.Single(farmLots, x => x.LotId == "legacy-mixed").SpeciesCode);
+
                 // Same-species additions remain valid after migration.
                 await store.AppendAsync("farm-lot-provenance", Milk(CattleId, "legacy-cattle", 2));
 

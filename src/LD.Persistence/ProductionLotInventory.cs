@@ -7,6 +7,8 @@ namespace LivestockDynasty.Persistence
     {
         public string FarmId { get; }
         public string LotId { get; }
+        /// <summary>Species provenance; null means a legacy lot could not be attributed safely.</summary>
+        public string SpeciesCode { get; }
         public ProductionOutputType OutputType { get; }
         public string UnitCode { get; }
         public double QuantityProduced { get; }
@@ -18,10 +20,12 @@ namespace LivestockDynasty.Persistence
 
         public ProductionLotInventory(string farmId, string lotId, ProductionOutputType outputType,
             string unitCode, double quantityProduced, double quantityAvailable,
-            double quantityWeightedQuality, long firstRecordedHour, long lastRecordedHour)
+            double quantityWeightedQuality, long firstRecordedHour, long lastRecordedHour,
+            string speciesCode = null)
         {
             FarmId = farmId;
             LotId = lotId;
+            SpeciesCode = speciesCode;
             OutputType = outputType;
             UnitCode = unitCode;
             QuantityProduced = quantityProduced;
