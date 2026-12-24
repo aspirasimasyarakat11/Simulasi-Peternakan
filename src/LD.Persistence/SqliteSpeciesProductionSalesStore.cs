@@ -31,20 +31,19 @@ namespace LivestockDynasty.Persistence
                 throw new ArgumentOutOfRangeException(nameof(windowEndHour),
                     "Sales reporting window must be a valid non-negative interval.");
 
-            var summaries = new List<SpeciesProductionSalesSummary>();
+            var groups = new List<SalesAccumulator>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = @"
                 SELECT l.species_code, l.output_type, l.unit_code, s.currency_code,
-                       SUM(s.quantity_sold), COUNT(*), COUNT(DISTINCT s.lot_id),
-                       MIN(s.simulation_hour), MAX(s.simulation_hour)
+                       s.quantity_sold, s.total_price_decimal, s.simulation_hour, s.lot_id
                 FROM farm_production_lot_sales s
                 INNER JOIN farm_production_lots l
                     ON l.farm_id = s.farm_id AND l.lot_id = s.lot_id
                 WHERE s.farm_id = $farm
                   AND s.simulation_hour >= $start AND s.simulation_hour <= $end
-                GROUP BY l.species_code, l.output_type, l.unit_code, s.currency_code
-                ORDER BY l.species_code, l.output_type, l.unit_code, s.currency_code";
+                ORDER BY l.species_code, l.output_type, l.unit_code, s.currency_code,
+                         s.simulation_hour, s.sale_id";
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             command.Parameters.AddWithValue("$start", windowStartHour);
             command.Parameters.AddWithValue("$end", windowEndHour);
@@ -57,38 +56,83 @@ namespace LivestockDynasty.Persistence
                 if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
                     throw new InvalidOperationException("Database contains an unknown production output type.");
 
-                // Decimal prices are stored as invariant text to avoid binary floating-point
-                // rounding. Sum the persisted sale values in decimal rather than SQL REAL.
-                decimal revenue = 0m;
-                await using (var revenueCommand = connection.CreateCommand())
-                {
-                    revenueCommand.CommandText = @"
-                        SELECT s.total_price_decimal
-                        FROM farm_production_lot_sales s
-                        INNER JOIN farm_production_lots l
-                            ON l.farm_id = s.farm_id AND l.lot_id = s.lot_id
-                        WHERE s.farm_id = $farm
-                          AND s.simulation_hour >= $start AND s.simulation_hour <= $end
-                          AND l.species_code IS $species
-                          AND l.output_type = $type AND l.unit_code = $unit
-                          AND s.currency_code = $currency";
-                    revenueCommand.Parameters.AddWithValue("$farm", farmId.Trim());
-                    revenueCommand.Parameters.AddWithValue("$start", windowStartHour);
-                    revenueCommand.Parameters.AddWithValue("$end", windowEndHour);
-                    revenueCommand.Parameters.AddWithValue("$species", (object)speciesCode ?? DBNull.Value);
-                    revenueCommand.Parameters.AddWithValue("$type", (int)outputType);
-                    revenueCommand.Parameters.AddWithValue("$unit", reader.GetString(2));
-                    revenueCommand.Parameters.AddWithValue("$currency", reader.GetString(3));
-                    await using var revenueReader = await revenueCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                    while (await revenueReader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                        revenue = checked(revenue + decimal.Parse(revenueReader.GetString(0), CultureInfo.InvariantCulture));
-                }
+                string unitCode = reader.GetString(2);
+                string currencyCode = reader.GetString(3);
+                double quantity = reader.GetDouble(4);
+                decimal revenue = decimal.Parse(reader.GetString(5), CultureInfo.InvariantCulture);
+                long hour = reader.GetInt64(6);
+                string lotId = reader.GetString(7);
 
-                summaries.Add(new SpeciesProductionSalesSummary(speciesCode, outputType,
-                    reader.GetString(2), reader.GetString(3), reader.GetDouble(4), revenue,
-                    reader.GetInt64(5), reader.GetInt64(6), reader.GetInt64(7), reader.GetInt64(8)));
+                SalesAccumulator group = null;
+                for (int i = 0; i < groups.Count; i++)
+                {
+                    if (groups[i].Matches(speciesCode, outputType, unitCode, currencyCode))
+                    {
+                        group = groups[i];
+                        break;
+                    }
+                }
+                if (group == null)
+                {
+                    group = new SalesAccumulator(speciesCode, outputType, unitCode, currencyCode, hour);
+                    groups.Add(group);
+                }
+                group.Add(quantity, revenue, hour, lotId);
             }
+
+            var summaries = new List<SpeciesProductionSalesSummary>(groups.Count);
+            foreach (var group in groups)
+                summaries.Add(group.ToSummary());
             return summaries.AsReadOnly();
+        }
+
+        private sealed class SalesAccumulator
+        {
+            private readonly HashSet<string> _lotIds = new HashSet<string>(StringComparer.Ordinal);
+            private double _quantity;
+            private decimal _revenue;
+            private long _saleCount;
+            private long _firstHour;
+            private long _lastHour;
+
+            public string SpeciesCode { get; }
+            public ProductionOutputType OutputType { get; }
+            public string UnitCode { get; }
+            public string CurrencyCode { get; }
+
+            public SalesAccumulator(string speciesCode, ProductionOutputType outputType,
+                string unitCode, string currencyCode, long firstHour)
+            {
+                SpeciesCode = speciesCode;
+                OutputType = outputType;
+                UnitCode = unitCode;
+                CurrencyCode = currencyCode;
+                _firstHour = firstHour;
+                _lastHour = firstHour;
+            }
+
+            public bool Matches(string speciesCode, ProductionOutputType outputType,
+                string unitCode, string currencyCode) =>
+                string.Equals(SpeciesCode, speciesCode, StringComparison.Ordinal) &&
+                OutputType == outputType &&
+                string.Equals(UnitCode, unitCode, StringComparison.Ordinal) &&
+                string.Equals(CurrencyCode, currencyCode, StringComparison.Ordinal);
+
+            public void Add(double quantity, decimal revenue, long hour, string lotId)
+            {
+                _quantity += quantity;
+                if (double.IsNaN(_quantity) || double.IsInfinity(_quantity))
+                    throw new InvalidOperationException("Production sale quantity exceeds the supported range.");
+                _revenue = checked(_revenue + revenue);
+                _saleCount++;
+                _lotIds.Add(lotId);
+                if (hour < _firstHour) _firstHour = hour;
+                if (hour > _lastHour) _lastHour = hour;
+            }
+
+            public SpeciesProductionSalesSummary ToSummary() =>
+                new SpeciesProductionSalesSummary(SpeciesCode, OutputType, UnitCode, CurrencyCode,
+                    _quantity, _revenue, _saleCount, _lotIds.Count, _firstHour, _lastHour);
         }
     }
 }
