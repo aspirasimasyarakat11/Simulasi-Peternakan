@@ -189,6 +189,11 @@ assert 'private string _lactationNumber = "";' in milk_workbench
 assert 'private string _qualityScore = "";' in milk_workbench
 assert "_loadedAnimalId = actor == null ? null : actor.PersistentAnimalId;" in milk_workbench
 assert "must not trigger a database refresh on every visible GUI frame" in milk_workbench
+
+avian_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "_loadedAnimalId = actor == null ? null : actor.PersistentAnimalId;" in avian_workbench
+assert "does not request the same database refresh on every rendered frame" in avian_workbench
+
 assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
 assert "_cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open dairy milk production" in bootstrap

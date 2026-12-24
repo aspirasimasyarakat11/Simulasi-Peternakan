@@ -97,7 +97,9 @@ namespace LivestockDynasty.UnityPrototype
                     _animal = null;
                     _latestCondition = null;
                     _schedule = null;
-                    _loadedAnimalId = null;
+                    // Keep the raw token for an unregistered prototype actor so OnGUI
+                    // does not request the same database refresh on every rendered frame.
+                    _loadedAnimalId = actor == null ? null : actor.PersistentAnimalId;
                     _eggLots.Clear();
                     _status = "Select a registered chicken or domestic duck in the farm.";
                     _balance = await _finance.GetBalanceAsync(_farmId);
