@@ -15,6 +15,8 @@ namespace LivestockDynasty.Species
         private readonly GompertzGrowthReferenceComparisonEngine _gompertzEngine =
             new GompertzGrowthReferenceComparisonEngine();
         private readonly SpeciesRationEvaluator _rationEvaluator;
+        private readonly AnimalFeedConversionAssessmentEngine _feedConversionEngine =
+            new AnimalFeedConversionAssessmentEngine();
 
         public AnimalDevelopmentAssessmentEngine()
             : this(new SpeciesRationEvaluator())
@@ -34,6 +36,7 @@ namespace LivestockDynasty.Species
             GeneticEvaluation geneticMerit = null,
             SpeciesNutrientRequirementProfile nutritionProfile = null,
             IEnumerable<RationLine> plannedRation = null,
+            IEnumerable<FeedConsumptionRecord> actualFeedEvents = null,
             string animalClass = null,
             string productionStage = null)
         {
@@ -63,10 +66,25 @@ namespace LivestockDynasty.Species
 
             var rationEvaluation = EvaluatePlannedRation(identity, nutritionProfile,
                 plannedRation, animalClass, productionStage);
+            var feedConversion = EvaluateActualFeedConversion(identity, previousCondition,
+                currentCondition, actualFeedEvents);
 
             return new AnimalDevelopmentAssessment(identity, currentCondition.ObservedAt,
                 trend, ageBandComparison, gompertzComparison, geneticMerit,
-                rationEvaluation, nutritionProfile);
+                rationEvaluation, feedConversion, nutritionProfile);
+        }
+
+        private AnimalFeedConversionAssessment EvaluateActualFeedConversion(AnimalIdentity identity,
+            AnimalConditionSnapshot previousCondition, AnimalConditionSnapshot currentCondition,
+            IEnumerable<FeedConsumptionRecord> actualFeedEvents)
+        {
+            if (actualFeedEvents == null) return null;
+            if (previousCondition == null)
+                throw new ArgumentException("Previous measured weight is required to assess actual feed conversion.");
+            return _feedConversionEngine.Assess(identity,
+                new AnimalWeightObservation(identity.Id, previousCondition.ObservedAt, previousCondition.LiveWeightKg),
+                new AnimalWeightObservation(identity.Id, currentCondition.ObservedAt, currentCondition.LiveWeightKg),
+                actualFeedEvents);
         }
 
         private RationEvaluation EvaluatePlannedRation(AnimalIdentity identity,

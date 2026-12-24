@@ -139,6 +139,54 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void IncludesActualFeedConversionOnlyFromLoggedFeedEvents()
+        {
+            var id = AnimalId.NewId();
+            var identity = new AnimalIdentity(id, "chicken", "kub", "farm",
+                AnimalSex.Male, new SimulationTime(0));
+            var previous = new AnimalConditionSnapshot(id, new SimulationTime(24),
+                0.50, 3, 90, 95, 5);
+            var current = new AnimalConditionSnapshot(id, new SimulationTime(48),
+                0.60, 3, 90, 95, 5);
+            var inventory = new FeedInventory();
+            inventory.Receive("test-feed", 2);
+            var finances = new FarmFinanceLedger("IDR", 100m, new SimulationTime(0));
+            var feed = new FeedIngredient("test-feed", 0.9, 2, 10, 10, 1, 1, 1m);
+            var record = new IndividualFeedConsumptionService().RecordFeeding(id.ToString(),
+                new SimulationTime(36), new[] { new RationLine(feed, 1) },
+                inventory, finances, "development-feed-fcr-001");
+
+            var assessment = new AnimalDevelopmentAssessmentEngine().Assess(identity, current,
+                previous, actualFeedEvents: new[] { record });
+
+            Assert.True(assessment.HasActualFeedConversion);
+            Assert.Equal(0.10, assessment.ActualFeedConversion.WeightGainKg, 6);
+            Assert.Equal(0.9, assessment.ActualFeedConversion.TotalFeedDryMatterKg, 6);
+            Assert.Equal(9.0, assessment.ActualFeedConversion.DryMatterFeedConversionRatio.Value, 6);
+        }
+
+        [Fact]
+        public void RequiresPreviousWeightToAssessActualFeedConversion()
+        {
+            var id = AnimalId.NewId();
+            var identity = new AnimalIdentity(id, "chicken", "kub", "farm",
+                AnimalSex.Male, new SimulationTime(0));
+            var current = new AnimalConditionSnapshot(id, new SimulationTime(48),
+                0.60, 3, 90, 95, 5);
+            var inventory = new FeedInventory();
+            inventory.Receive("test-feed", 2);
+            var finances = new FarmFinanceLedger("IDR", 100m, new SimulationTime(0));
+            var feed = new FeedIngredient("test-feed", 0.9, 2, 10, 10, 1, 1, 1m);
+            var record = new IndividualFeedConsumptionService().RecordFeeding(id.ToString(),
+                new SimulationTime(36), new[] { new RationLine(feed, 1) },
+                inventory, finances, "development-feed-fcr-002");
+
+            Assert.Throws<ArgumentException>(() =>
+                new AnimalDevelopmentAssessmentEngine().Assess(identity, current,
+                    actualFeedEvents: new[] { record }));
+        }
+
+        [Fact]
         public void KeepsObservedTrendWhenNoBiologicalReferenceIsAvailable()
         {
             var id = AnimalId.NewId();
