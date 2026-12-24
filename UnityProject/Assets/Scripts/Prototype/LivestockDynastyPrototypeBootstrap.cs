@@ -130,7 +130,8 @@ namespace LivestockDynasty.UnityPrototype
 
         private void SpawnSpecies()
         {
-            AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6));
+            AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6),
+                initialSex: AnimalSex.Female);
             AnimalPlaceholderFactory.Create("chicken", new Vector3(11, 0, 3),
                 initialSex: AnimalSex.Female, birthTimeKnown: true);
             AnimalPlaceholderFactory.Create("chicken", new Vector3(13, 0, 3),
