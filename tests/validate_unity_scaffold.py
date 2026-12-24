@@ -640,3 +640,18 @@ assert "GetOrFindWorkbench(ref _mammalianBreedingWorkbench)" in selection_contro
 assert "GetOrFindWorkbench(ref _geneticsWorkbench)" in selection_controller
 assert "GetOrFindWorkbench(ref _mammalianBirthWorkbench)" in selection_controller
 assert "GetOrFindWorkbench(ref _astraCareWorkbench)" in selection_controller
+
+
+# Dairy production workbench follows selected female cattle and persists measured-only output.
+milk_workbench = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "CattleMilkProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "class CattleMilkProductionWorkbench" in milk_workbench
+assert "_selection.SelectedAnimal" in milk_workbench
+assert "DairyMilkRecordingService().RecordMeasuredMilk" in milk_workbench
+assert "CattleDairyLactationAssessmentEngine().Assess" in milk_workbench
+assert "SqliteAnimalProductionStore" in milk_workbench
+assert "SqliteProductionInventoryStore" in milk_workbench
+assert "SellLotAsync" in milk_workbench
+assert "no yield is auto-generated" in milk_workbench.lower()
+assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
+assert "_cattleMilkProductionWorkbench.SetSimulationTime" in bootstrap
+assert "Open dairy milk production" in bootstrap
