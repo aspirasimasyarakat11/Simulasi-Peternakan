@@ -63,6 +63,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityPrototypeSaveService.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianProductionWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "SmallRuminantProductionWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs",
 ]
@@ -197,6 +198,20 @@ assert "does not request the same database refresh on every rendered frame" in a
 assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
 assert "_cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open dairy milk production" in bootstrap
+
+small_ruminant_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "SmallRuminantProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "GoatMilkRecordingService().RecordMeasuredMilk" in small_ruminant_workbench
+assert "SheepWoolRecordingService().RecordShearing" in small_ruminant_workbench
+assert "SqliteAnimalProductionStore" in small_ruminant_workbench
+assert "SqliteProductionInventoryStore" in small_ruminant_workbench
+assert "SellLotAsync" in small_ruminant_workbench
+assert "_smallRuminantProductionWorkbench.InitializePersistent" in bootstrap
+assert "_smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open goat milk & sheep wool" in bootstrap
+assert "No milk or fleece quantity is auto-generated" in small_ruminant_workbench
+assert "kiddingAt < _animal.BirthTime" in small_ruminant_workbench
+assert "_currentTime < _animal.BirthTime" in small_ruminant_workbench
+
 assert "Demo milk-lot sale" not in bootstrap
 assert "manual_measurement" not in bootstrap
 assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
