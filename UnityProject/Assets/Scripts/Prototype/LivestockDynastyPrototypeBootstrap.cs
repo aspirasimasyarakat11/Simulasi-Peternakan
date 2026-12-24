@@ -108,6 +108,20 @@ namespace LivestockDynasty.UnityPrototype
                  (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible) ||
                  (_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible)))
                 _astraCareWorkbench.SetVisible(false);
+            if (_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible &&
+                ((_feedWorkbench != null && _feedWorkbench.IsVisible) ||
+                 (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible) ||
+                 (_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible) ||
+                 (_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible) ||
+                 (_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible) ||
+                 (_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible) ||
+                 (_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible) ||
+                 (_animalRegistrationWorkbench != null && _animalRegistrationWorkbench.IsVisible) ||
+                 (_mammalianBreedingWorkbench != null && _mammalianBreedingWorkbench.IsVisible) ||
+                 (_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible) ||
+                 (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible) ||
+                 (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible)))
+                _pigletNeonatalCareWorkbench.SetVisible(false);
             if (_clockPersistenceReady && !_farmIoInProgress)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
