@@ -165,6 +165,8 @@ assert "ModelImporterAnimationType.Generic" in prefab_builder
 assert "ModelImporterAvatarSetup.CreateFromThisModel" in prefab_builder
 assert "LoadModel(Lod0Path, true)" in prefab_builder
 assert "Assets/Resources/Animals/Cattle/LD_cattle_dairy_unassigned.prefab" in prefab_builder
+assert "root.AddComponent<PrototypeAnimalActor>()" in prefab_builder
+assert "prefab.GetComponent<PrototypeAnimalActor>()" in batch_validator
 bootstrap = (ROOT / "UnityProject" / "Assets" / "Scripts" / "Prototype" / "LivestockDynastyPrototypeBootstrap.cs").read_text(encoding="utf-8")
 assert 'AnimalPlaceholderFactory.Create("cattle", new Vector3(-6, 0, 6),' in bootstrap
 assert "initialSex: AnimalSex.Female" in bootstrap
