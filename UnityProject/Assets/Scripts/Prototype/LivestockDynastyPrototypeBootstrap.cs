@@ -95,6 +95,7 @@ namespace LivestockDynasty.UnityPrototype
             if (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible &&
                 ((_feedWorkbench != null && _feedWorkbench.IsVisible) ||
                  (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible) ||
+                 (_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible) ||
                  (_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible) ||
                  (_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible) ||
                  (_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible) ||
