@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using LivestockDynasty.Core;
 using UnityEngine;
 
@@ -18,6 +20,53 @@ namespace LivestockDynasty.UnityPrototype
     /// </summary>
     public sealed class PrototypeAnimalActor : MonoBehaviour
     {
+        private static readonly Dictionary<string, PrototypeAnimalActor> ActorsByPersistentId =
+            new Dictionary<string, PrototypeAnimalActor>(StringComparer.OrdinalIgnoreCase);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetActorRegistry()
+        {
+            ActorsByPersistentId.Clear();
+        }
+
+        public static bool TryFindByPersistentId(string animalId, out PrototypeAnimalActor actor)
+        {
+            actor = null;
+            if (string.IsNullOrWhiteSpace(animalId) ||
+                !ActorsByPersistentId.TryGetValue(animalId, out var registered) || registered == null)
+            {
+                if (!string.IsNullOrWhiteSpace(animalId))
+                    ActorsByPersistentId.Remove(animalId);
+                return false;
+            }
+
+            actor = registered;
+            return true;
+        }
+
+        private void OnEnable()
+        {
+            RegisterPersistentIdentity();
+        }
+
+        private void OnDisable()
+        {
+            UnregisterPersistentIdentity();
+        }
+
+        private void RegisterPersistentIdentity()
+        {
+            if (!string.IsNullOrWhiteSpace(PersistentAnimalId))
+                ActorsByPersistentId[PersistentAnimalId] = this;
+        }
+
+        private void UnregisterPersistentIdentity()
+        {
+            if (string.IsNullOrWhiteSpace(PersistentAnimalId))
+                return;
+            if (ActorsByPersistentId.TryGetValue(PersistentAnimalId, out var registered) && registered == this)
+                ActorsByPersistentId.Remove(PersistentAnimalId);
+        }
         private GameObject _selectionMarker;
         private Material _selectionMarkerMaterial;
         private Animator _presentationAnimator;
@@ -76,8 +125,10 @@ namespace LivestockDynasty.UnityPrototype
         {
             if (!AnimalId.TryParse(animalId, out _))
                 throw new System.ArgumentException("A valid permanent AnimalId is required.", nameof(animalId));
+            UnregisterPersistentIdentity();
             PersistentAnimalId = animalId;
             BirthTimeKnown = birthTimeKnown;
+            RegisterPersistentIdentity();
         }
 
         public void SetSelected(bool selected)
