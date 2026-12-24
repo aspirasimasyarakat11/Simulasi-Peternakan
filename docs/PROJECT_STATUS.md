@@ -258,3 +258,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Increase the generated vertical capsule radius to cover the full horizontal renderer bounds rather than a narrow 28% approximation.
 - [x] Editor validation compares collider world bounds against the combined visible bounds across all production LOD renderers, with a small numerical tolerance.
 - Static checks verify the coverage gate exists; actual collider shape and click selection still require Unity Editor Play Mode review.
+
+
+### Runtime selection marker resource lifecycle (2026-12-24)
+- [x] Animal actors retain ownership of their runtime-created selection marker material.
+- [x] Destroy the material when the actor is destroyed, using the appropriate play/edit mode cleanup path.
+- Static source checks cover ownership and cleanup; repeated spawn/despawn memory behaviour still requires Unity Play Mode profiling.
