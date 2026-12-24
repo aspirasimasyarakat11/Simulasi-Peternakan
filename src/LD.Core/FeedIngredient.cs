@@ -38,6 +38,49 @@ namespace LivestockDynasty.Core
             CostPerKgAsFed = costPerKgAsFed;
         }
 
+        /// <summary>Dry matter delivered by a measured as-fed ration quantity.</summary>
+        public double GetDryMatterKg(double quantityKgAsFed)
+        {
+            ValidateQuantity(quantityKgAsFed);
+            return quantityKgAsFed * DryMatterFraction;
+        }
+
+        /// <summary>Metabolizable energy contributed by a measured as-fed quantity.</summary>
+        public double GetMetabolizableEnergyMj(double quantityKgAsFed)
+        {
+            return GetDryMatterKg(quantityKgAsFed) * MetabolizableEnergyMjPerKgDm;
+        }
+
+        /// <summary>Crude protein contributed by a measured as-fed quantity.</summary>
+        public double GetCrudeProteinGrams(double quantityKgAsFed)
+        {
+            return GetDryMatterKg(quantityKgAsFed) * CrudeProteinGramsPerKgDm;
+        }
+
+        /// <summary>Crude fibre contributed by a measured as-fed quantity.</summary>
+        public double GetCrudeFiberGrams(double quantityKgAsFed)
+        {
+            return GetDryMatterKg(quantityKgAsFed) * CrudeFiberGramsPerKgDm;
+        }
+
+        /// <summary>Calcium contributed by a measured as-fed quantity.</summary>
+        public double GetCalciumGrams(double quantityKgAsFed)
+        {
+            return GetDryMatterKg(quantityKgAsFed) * CalciumGramsPerKgDm;
+        }
+
+        /// <summary>Phosphorus contributed by a measured as-fed quantity.</summary>
+        public double GetPhosphorusGrams(double quantityKgAsFed)
+        {
+            return GetDryMatterKg(quantityKgAsFed) * PhosphorusGramsPerKgDm;
+        }
+
+        private static void ValidateQuantity(double quantityKgAsFed)
+        {
+            if (double.IsNaN(quantityKgAsFed) || double.IsInfinity(quantityKgAsFed) || quantityKgAsFed < 0)
+                throw new ArgumentOutOfRangeException(nameof(quantityKgAsFed));
+        }
+
         private static void ValidateNonNegative(double value, string name)
         {
             if (double.IsNaN(value) || double.IsInfinity(value) || value < 0)
