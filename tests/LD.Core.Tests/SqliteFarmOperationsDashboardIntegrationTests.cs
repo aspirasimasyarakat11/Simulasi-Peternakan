@@ -45,9 +45,9 @@ namespace LivestockDynasty.Tests
 
                 var inventory = new SqliteProductionInventoryStore(database);
                 await inventory.SellLotAsync("farm-main", "main-milk-lot", 3m,
-                    3000m, "IDR", new SimulationTime(4), "main-lot-sale");
+                    1000m, "IDR", new SimulationTime(4), "main-lot-sale");
                 await inventory.SellLotAsync("farm-other", "other-milk-lot", 9m,
-                    9000m, "IDR", new SimulationTime(4), "other-lot-sale");
+                    1000m, "IDR", new SimulationTime(4), "other-lot-sale");
 
                 var dashboard = new SqliteFarmOperationsDashboardService(database);
                 var main = await dashboard.GetSnapshotAsync("farm-main", 0, 8);
@@ -96,7 +96,7 @@ namespace LivestockDynasty.Tests
                     MainCattle, new SimulationTime(2), ProductionOutputType.Milk,
                     10, "litre", 95, "window-milk-lot"));
                 await new SqliteProductionInventoryStore(database).SellLotAsync(
-                    "farm-main", "window-milk-lot", 3m, 3000m, "IDR",
+                    "farm-main", "window-milk-lot", 3m, 1000m, "IDR",
                     new SimulationTime(4), "window-lot-sale");
 
                 var snapshot = await new SqliteFarmOperationsDashboardService(database)
