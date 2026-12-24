@@ -53,6 +53,39 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public async Task AcquisitionCostIsResolvedFromLatestIncomingPurchaseReference()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path, "farm-origin", "farm-current", "farm-next");
+                var finance = new SqliteFarmFinanceStore(database);
+                await OpenLedgerAsync(finance, "farm-origin", 1000m);
+                await OpenLedgerAsync(finance, "farm-current", 5000m);
+                await OpenLedgerAsync(finance, "farm-next", 5000m);
+                AnimalId animalId = await SeedAnimalAsync(path, "farm-origin");
+                var trades = new SqliteAnimalTradeSettlementStore(database);
+
+                await trades.SettleSaleAsync(animalId, "farm-origin", "farm-current",
+                    new SimulationTime(5), 1250m, "IDR", "acquisition-first-001");
+                var acquisitionCosts = new SqliteAnimalAcquisitionCostStore(database);
+                Assert.Equal(1250m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
+                    animalId, "farm-current", 5, "IDR"));
+
+                await trades.SettleSaleAsync(animalId, "farm-current", "farm-next",
+                    new SimulationTime(9), 2100m, "IDR", "acquisition-second-002");
+                Assert.Equal(2100m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
+                    animalId, "farm-next", 9, "IDR"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    acquisitionCosts.GetRecordedAcquisitionCostAsync(animalId, "farm-current", 9, "IDR"));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Fact]
         public async Task InsufficientBuyerFundsRollBackOwnershipAndBothLedgers()
         {
             string path = Path.GetTempFileName();
