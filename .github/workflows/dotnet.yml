@@ -7,8 +7,13 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  test-shards:
+    name: Domain tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - name: Setup .NET
@@ -21,8 +26,18 @@ jobs:
         run: dotnet build tests/LD.Core.Tests/LD.Core.Tests.csproj --configuration Release --no-restore
       - name: Build Unity-compatible persistence target
         run: dotnet build src/LD.Persistence/LD.Persistence.csproj --configuration Release --framework netstandard2.1
-      - name: Test
-        run: dotnet test tests/LD.Core.Tests/LD.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=domain-tests.trx"
+      - name: Run assigned test-method shard
+        run: python3 tests/run_test_shard.py --shard ${{ matrix.shard }} --shards 20
+
+  project-validation:
+    name: Project and data validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Validate SQLite schema
         run: python3 tests/validate_sqlite_schema.py
       - name: Validate Unity project scaffold
