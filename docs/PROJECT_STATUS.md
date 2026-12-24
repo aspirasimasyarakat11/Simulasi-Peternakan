@@ -217,3 +217,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Require root motion disabled for simulation-driven animal locomotion.
 - [x] Require Idle/Graze/Walk/Trot states to reference non-empty looping AnimationClips.
 - Unity Editor runtime playback and visual transitions still require the separate Editor/Play Mode acceptance run.
+
+
+### Lower-LOD skinning bind-pose correction (2026-12-24)
+- [x] Lower LOD meshes are copied into persistent generated mesh assets before prefab serialization.
+- [x] Recalculate every lower-LOD bind pose against the authoritative hero skeleton and final renderer transform after bone rebinding.
+- [x] Batch validator checks lower LOD mesh provenance and each bind-pose matrix against the expected hero-rig matrix.
+- This is source-validated in CI; Unity Editor generation and Play Mode LOD switching remain pending.
