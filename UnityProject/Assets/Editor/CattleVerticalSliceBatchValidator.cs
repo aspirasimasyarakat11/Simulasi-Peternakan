@@ -216,6 +216,10 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 groundRenderer.sharedMaterial.shader.name != UrpLitShaderName)
                 throw new InvalidOperationException("The cattle lookdev ground must use a URP/Lit material.");
 
+            if (RenderSettings.ambientMode != AmbientMode.Trilight ||
+                RenderSettings.reflectionIntensity <= 0f)
+                throw new InvalidOperationException("The cattle lookdev scene must use configured ambient and reflection lighting.");
+
             AssetDatabase.SaveAssets();
         }
     }
