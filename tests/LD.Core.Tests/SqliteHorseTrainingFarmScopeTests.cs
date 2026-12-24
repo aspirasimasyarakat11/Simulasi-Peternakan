@@ -52,6 +52,12 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(secondSession.RecordId, secondTraining[0].RecordId);
                 Assert.Equal("farm-first", firstTraining[0].FarmId);
                 Assert.Equal("farm-second", secondTraining[0].FarmId);
+                var firstLedger = await trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, "farm-first");
+                var secondLedger = await trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, "farm-second");
+                Assert.Single(firstLedger.Records);
+                Assert.Single(secondLedger.Records);
+                Assert.Equal(firstSession.RecordId, firstLedger.Records[0].RecordId);
+                Assert.Equal(secondSession.RecordId, secondLedger.Records[0].RecordId);
 
                 var firstObservations = await recoveryStore.ReadByHorseAndFarmAsync(horseId, "farm-first");
                 var secondObservations = await recoveryStore.ReadByHorseAndFarmAsync(horseId, "farm-second");
