@@ -619,3 +619,18 @@ assert "UnregisterPersistentIdentity();" in animal_actor
 assert "TryFindByPersistentId(horseId" in selection_controller
 assert "TryFindByPersistentId(animalId" in selection_controller
 assert "FindObjectsByType<PrototypeAnimalActor>" not in selection_controller
+
+# Right-side UI hit testing reuses cached workbench references instead of searching the scene on every click.
+assert "private bool IsPointerOverPrototypeGui()" in selection_controller
+assert "private static T GetOrFindWorkbench<T>(ref T cached)" in selection_controller
+assert "FindFirstObjectByType<T>()" in selection_controller
+assert "GetOrFindWorkbench(ref _feedWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _trainingWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _poultryWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _hatcheryWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _performanceWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _registrationWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _mammalianBreedingWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _geneticsWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _mammalianBirthWorkbench)" in selection_controller
+assert "GetOrFindWorkbench(ref _astraCareWorkbench)" in selection_controller
