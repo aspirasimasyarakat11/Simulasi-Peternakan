@@ -24,7 +24,7 @@ namespace LivestockDynasty.Persistence
             if (animalId == default) throw new ArgumentException("Animal ID is required.", nameof(animalId));
             if (string.IsNullOrWhiteSpace(farmId)) throw new ArgumentException("Farm ID is required.", nameof(farmId));
             var neonatal = await _neonatal.ReadByFarmAsync(farmId, cancellationToken).ConfigureAwait(false);
-            var conditions = await _health.ReadConditionsByAnimalAsync(animalId, cancellationToken).ConfigureAwait(false);
+            var conditions = await _health.ReadConditionsByAnimalAndFarmAsync(animalId, farmId, cancellationToken).ConfigureAwait(false);
             return new AnimalWeightHistoryProjector().Build(animalId, farmId, neonatal, conditions);
         }
     }
