@@ -655,3 +655,6 @@ assert "no yield is auto-generated" in milk_workbench.lower()
 assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
 assert "_cattleMilkProductionWorkbench.SetSimulationTime" in bootstrap
 assert "Open dairy milk production" in bootstrap
+
+assert "RecordMeasuredMilk();" not in bootstrap
+assert "SellMilkLot();" not in bootstrap
