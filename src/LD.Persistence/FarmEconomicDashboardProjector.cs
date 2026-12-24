@@ -139,7 +139,11 @@ namespace LivestockDynasty.Persistence
                     }
                 }
                 else if (entry.RecordedAt.TotalHours < windowStartHour)
+                {
                     openingBalance = entry.BalanceAfter;
+                    closingBalance = entry.BalanceAfter;
+                    hasWindowBalance = true;
+                }
                 else if (entry.RecordedAt.TotalHours <= windowEndHour)
                 {
                     if (!hasWindowBalance)
