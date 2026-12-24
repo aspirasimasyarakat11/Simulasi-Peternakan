@@ -251,6 +251,8 @@ assert "No diagnosis, survival probability, treatment, or automatic growth effec
 assert "_pigletNeonatalCareWorkbench.InitializePersistent" in bootstrap
 assert "_pigletNeonatalCareWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open piglet neonatal care" in bootstrap
+assert "BeginScrollView(_hudScroll)" in bootstrap
+assert "EndScrollView()" in bootstrap
 assert "pigletCare != null && pigletCare.IsVisible" in selection_controller
 assert "(_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible)" in bootstrap
 assert "new HealthObservation(item.ObservationId" in astra_workbench
