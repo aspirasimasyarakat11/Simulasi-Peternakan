@@ -92,6 +92,20 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 collider.height < collider.radius * 2f)
                 throw new InvalidOperationException("Cattle interaction capsule must be enabled, vertical, and have finite positive dimensions.");
 
+            var visualBounds = lods.SelectMany(lod => lod.renderers)
+                .Where(renderer => renderer != null)
+                .Select(renderer => renderer.bounds)
+                .Aggregate((left, right) => { left.Encapsulate(right); return left; });
+            var colliderBounds = collider.bounds;
+            const float colliderCoverageTolerance = 0.02f;
+            if (colliderBounds.min.x > visualBounds.min.x + colliderCoverageTolerance ||
+                colliderBounds.max.x < visualBounds.max.x - colliderCoverageTolerance ||
+                colliderBounds.min.y > visualBounds.min.y + colliderCoverageTolerance ||
+                colliderBounds.max.y < visualBounds.max.y - colliderCoverageTolerance ||
+                colliderBounds.min.z > visualBounds.min.z + colliderCoverageTolerance ||
+                colliderBounds.max.z < visualBounds.max.z - colliderCoverageTolerance)
+                throw new InvalidOperationException("Cattle interaction capsule does not cover the visual bounds of the production LODs.");
+
             var animators = prefab.GetComponentsInChildren<Animator>(true);
             if (animators.Length != 1 || animators[0].avatar == null ||
                 animators[0].runtimeAnimatorController == null || animators[0].applyRootMotion)
