@@ -247,3 +247,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Cattle animation acceptance
 - Extend the Editor validator to inspect actual state motion assignments, clip duration, loop settings, root-motion mode, and animated LOD cross-fades.
 - Next: verify animation playback and transition quality in Play Mode after running the Unity Editor batch validation.
+
+
+### Cattle LOD skinning correction
+- Rebind lower-detail meshes to the hero skeleton and regenerate bind-pose matrices against the final renderer transform.
+- Persist generated rebound meshes as Unity assets so the prefab does not rely on transient in-memory Mesh objects.
+- Validate every bind-pose matrix in the Editor batch gate, then visually test LOD cross-fades in Play Mode.
