@@ -54,12 +54,15 @@ namespace LivestockDynasty.Persistence
                 string.IsNullOrWhiteSpace(x.ReferenceCode) || x.TotalOfferedKgAsFed < 0 ||
                 x.TotalRefusedKgAsFed < 0 || x.TotalSpilledKgAsFed < 0 ||
                 x.TotalApparentDisappearanceKgAsFed < 0 ||
-                double.IsNaN(x.TotalOfferedKgAsFed) || double.IsInfinity(x.TotalOfferedKgAsFed) ||
-                double.IsNaN(x.TotalRefusedKgAsFed) || double.IsInfinity(x.TotalRefusedKgAsFed) ||
-                double.IsNaN(x.TotalSpilledKgAsFed) || double.IsInfinity(x.TotalSpilledKgAsFed) ||
-                double.IsNaN(x.TotalApparentDisappearanceKgAsFed) || double.IsInfinity(x.TotalApparentDisappearanceKgAsFed)))
+                x.TotalApparentDryMatterDisappearanceKg < 0 ||
+                x.TotalCrudeProteinDisappearedGrams < 0 ||
+                x.TotalMetabolizableEnergyDisappearedMj < 0 ||
+                !IsFinite(x.TotalOfferedKgAsFed) || !IsFinite(x.TotalRefusedKgAsFed) ||
+                !IsFinite(x.TotalSpilledKgAsFed) || !IsFinite(x.TotalApparentDisappearanceKgAsFed) ||
+                !IsFinite(x.TotalApparentDryMatterDisappearanceKg) ||
+                !IsFinite(x.TotalCrudeProteinDisappearedGrams) ||
+                !IsFinite(x.TotalMetabolizableEnergyDisappearedMj)))
                 throw new InvalidOperationException("Feed-disappearance history contains invalid measured quantities.");
-
 
             var windowFeed = feed.Where(x => x.SimulationHour >= startHour && x.SimulationHour <= endHour).ToArray();
             var windowDisappearance = disappearance
@@ -70,7 +73,7 @@ namespace LivestockDynasty.Persistence
                 throw new InvalidOperationException("A report window cannot aggregate feed costs in multiple currencies.");
 
             var offeredKg = windowFeed.Sum(x => x.TotalQuantityKgAsFed);
-            if (double.IsNaN(offeredKg) || double.IsInfinity(offeredKg))
+            if (!IsFinite(offeredKg))
                 throw new OverflowException("Offered-feed quantity total exceeds the supported numeric range.");
 
             decimal totalCost = 0m;
@@ -78,19 +81,37 @@ namespace LivestockDynasty.Persistence
                 totalCost = checked(totalCost + item.TotalCost);
 
             var apparentKg = windowDisappearance.Sum(x => x.TotalApparentDisappearanceKgAsFed);
-            if (double.IsNaN(apparentKg) || double.IsInfinity(apparentKg))
-                throw new OverflowException("Apparent disappearance total exceeds the supported numeric range.");
+            var apparentDryMatterKg = windowDisappearance.Sum(x => x.TotalApparentDryMatterDisappearanceKg);
+            var crudeProteinGrams = windowDisappearance.Sum(x => x.TotalCrudeProteinDisappearedGrams);
+            var metabolizableEnergyMj = windowDisappearance.Sum(x => x.TotalMetabolizableEnergyDisappearedMj);
+            if (!IsFinite(apparentKg) || !IsFinite(apparentDryMatterKg) ||
+                !IsFinite(crudeProteinGrams) || !IsFinite(metabolizableEnergyMj))
+                throw new OverflowException("Feed-disappearance nutrient totals exceed the supported numeric range.");
+
+            var fullyMeasuredCount = windowDisappearance.Count(x => x.AllLossesMeasured);
+            var allLossesMeasured = windowDisappearance.Length > 0 &&
+                fullyMeasuredCount == windowDisappearance.Length;
 
             decimal? costPerObservedGain = null;
-            if (trend.WeightChangeKg > 0 && windowFeed.Length > 0)
-                costPerObservedGain = totalCost / (decimal)trend.WeightChangeKg;
+            double? apparentDryMatterPerObservedGain = null;
+            if (trend.WeightChangeKg > 0)
+            {
+                if (windowFeed.Length > 0)
+                    costPerObservedGain = totalCost / (decimal)trend.WeightChangeKg;
+                // This is deliberately labelled apparent disappearance, never FCR/intake.
+                if (allLossesMeasured)
+                    apparentDryMatterPerObservedGain = apparentDryMatterKg / trend.WeightChangeKg;
+            }
 
             return new AnimalFeedingGrowthReport(animal.Id.ToString(), startHour, endHour,
                 trend, windowFeed.Length, offeredKg, totalCost,
                 currencies.Length == 0 ? null : currencies[0],
-                windowDisappearance.Length, apparentKg,
-                windowDisappearance.Count(x => x.AllLossesMeasured),
-                costPerObservedGain);
+                windowDisappearance.Length, apparentKg, apparentDryMatterKg,
+                crudeProteinGrams, metabolizableEnergyMj, fullyMeasuredCount,
+                allLossesMeasured, costPerObservedGain, apparentDryMatterPerObservedGain);
         }
+
+        private static bool IsFinite(double value) =>
+            !double.IsNaN(value) && !double.IsInfinity(value);
     }
 }
