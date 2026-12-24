@@ -74,7 +74,10 @@ namespace LivestockDynasty.Tests
                            ('lot-goat', 'goat', 'Lot Goat');
                 INSERT INTO animals (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
                     VALUES ('b1000000-0000-4000-8000-000000000001', 'cattle', 'lot-cattle', 'farm-lot-provenance', 1, 0, '2026-12-24T00:00:00Z'),
-                           ('b2000000-0000-4000-8000-000000000002', 'goat', 'lot-goat', 'farm-lot-provenance', 1, 0, '2026-12-24T00:00:00Z')";
+                           ('b2000000-0000-4000-8000-000000000002', 'goat', 'lot-goat', 'farm-lot-provenance', 1, 0, '2026-12-24T00:00:00Z');
+                INSERT INTO animal_current_ownership (animal_id, farm_id)
+                    VALUES ('b1000000-0000-4000-8000-000000000001', 'farm-lot-provenance'),
+                           ('b2000000-0000-4000-8000-000000000002', 'farm-lot-provenance')";
             await seed.ExecuteNonQueryAsync();
             return database;
         }
