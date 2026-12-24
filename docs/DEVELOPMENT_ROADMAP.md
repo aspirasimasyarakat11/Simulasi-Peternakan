@@ -282,3 +282,8 @@ No milestone is called finished solely because its design document exists. Each 
 - Generate the interaction capsule from the visible cattle bounds with full horizontal half-extent coverage.
 - Reject prefabs whose collider world bounds fail to cover any visible LOD bounds.
 - Verify actual selection volume and click interaction in Unity Editor Play Mode.
+
+
+### Runtime visual resource lifecycle
+- Ensure temporary selection marker materials are explicitly released with their owning animal actor.
+- Profile repeated animal spawn/despawn cycles in Unity Play Mode to check native material counts and memory stability.
