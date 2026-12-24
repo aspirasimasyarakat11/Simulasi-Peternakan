@@ -51,7 +51,7 @@ namespace LivestockDynasty.Tests
         {
             var sales = new[]
             {
-                new SpeciesProductionSalesSummary("chicken", ProductionOutputType.Eggs, "piece", "IDR", 30, 45000m, 2, 1, 1, 2)
+                new SpeciesProductionSalesSummary("chicken", ProductionOutputType.Egg, "piece", "IDR", 30, 45000m, 2, 1, 1, 2)
             };
             var expenses = new[]
             {
