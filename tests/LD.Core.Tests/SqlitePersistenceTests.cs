@@ -79,8 +79,24 @@ namespace LivestockDynasty.Tests
                 var avianLayingMigration = new SqliteMigration("0027_avian_laying_schedule_history", avianLayingSchema);
                 var avianMatingSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0028_avian_mating_history.sql"));
                 var avianMatingMigration = new SqliteMigration("0028_avian_mating_history", avianMatingSchema);
-                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration, avianLayingMigration, avianMatingMigration };
-                Assert.Equal(28, (await migrationRunner.ApplyAsync(migrations)).Count);
+                var mammalianCyclesSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0029_mammalian_reproductive_cycles.sql"));
+                var mammalianCyclesMigration = new SqliteMigration("0029_mammalian_reproductive_cycles", mammalianCyclesSchema);
+                var breedingPolicySchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0030_mammalian_breeding_policy_snapshots.sql"));
+                var breedingPolicyMigration = new SqliteMigration("0030_mammalian_breeding_policy_snapshots", breedingPolicySchema);
+                var cattleNeonatalSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0031_cattle_neonatal_records.sql"));
+                var cattleNeonatalMigration = new SqliteMigration("0031_cattle_neonatal_records", cattleNeonatalSchema);
+                var astraCareSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0032_astra_care_assessment_history.sql"));
+                var astraCareMigration = new SqliteMigration("0032_astra_care_assessment_history", astraCareSchema);
+                var pigletNeonatalSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0033_piglet_neonatal_observations.sql"));
+                var pigletNeonatalMigration = new SqliteMigration("0033_piglet_neonatal_observations", pigletNeonatalSchema);
+                var pigletGuardSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0034_piglet_neonatal_self_nursing_guard.sql"));
+                var pigletGuardMigration = new SqliteMigration("0034_piglet_neonatal_self_nursing_guard", pigletGuardSchema);
+                var treatmentOwnershipSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0035_treatment_current_ownership.sql"));
+                var treatmentOwnershipMigration = new SqliteMigration("0035_treatment_current_ownership", treatmentOwnershipSchema);
+                var productionLotSpeciesSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "0036_production_lot_species_provenance.sql"));
+                var productionLotSpeciesMigration = new SqliteMigration("0036_production_lot_species_provenance", productionLotSpeciesSchema);
+                var migrations = new[] { migration, feedMigration, financeMigration, productionMigration, healthMigration, geneticsMigration, horseMigration, buildingMigration, ownershipMigration, lotMigration, buildingInstanceMigration, staffMigration, assignmentMigration, feedingHistoryMigration, disappearanceHistoryMigration, treatmentHistoryMigration, birthTimeMigration, feedIngredientMigration, prototypeBuildingsMigration, staffTaskWorkMigration, horseTrainingMigration, horseTrainingStaffWorkMigration, horseTrainingSkillAuditMigration, horseTrainingCapacityMigration, horseRecoveryMigration, avianEggMigration, avianLayingMigration, avianMatingMigration, mammalianCyclesMigration, breedingPolicyMigration, cattleNeonatalMigration, astraCareMigration, pigletNeonatalMigration, pigletGuardMigration, treatmentOwnershipMigration, productionLotSpeciesMigration };
+                Assert.Equal(36, (await migrationRunner.ApplyAsync(migrations)).Count);
                 Assert.Empty(await migrationRunner.ApplyAsync(migrations));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => migrationRunner.ApplyAsync(
                     new[] { new SqliteMigration("0001_core_schema", schema + "\n-- changed after application") }));
