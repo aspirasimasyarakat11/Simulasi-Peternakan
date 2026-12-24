@@ -142,7 +142,7 @@ namespace LivestockDynasty.UnityPrototype
                     var ledger = new AnimalProductionLedger(_animal.Id);
                     record = new GoatMilkRecordingService().RecordMeasuredMilk(
                         _animal, ledger, kiddingAt, _currentTime, parity, quantity, quality,
-                        lotId, "Measured goat milking event.");
+                        lotId, string.IsNullOrWhiteSpace(_notes) ? "Measured goat milking event." : _notes.Trim());
                 }
                 else if (_animal.SpeciesCode == "sheep")
                 {
@@ -153,7 +153,8 @@ namespace LivestockDynasty.UnityPrototype
                     lotId = "sheep-wool-" + Guid.NewGuid().ToString("N");
                     var ledger = new AnimalProductionLedger(_animal.Id);
                     record = new SheepWoolRecordingService().RecordShearing(
-                        _animal, ledger, _currentTime, quantity, quality, lotId, _fleeceType.Trim());
+                        _animal, ledger, _currentTime, quantity, quality, lotId, _fleeceType.Trim(),
+                        string.IsNullOrWhiteSpace(_notes) ? "Measured fleece weight at shearing." : _notes.Trim());
                 }
                 else
                     throw new InvalidOperationException("Select a female goat or a sheep to record this output.");
