@@ -47,6 +47,8 @@ namespace LivestockDynasty.Persistence
             if (pigletId == default) throw new ArgumentException("Piglet ID is required.", nameof(pigletId));
             if (nursingDamId.HasValue && nursingDamId.Value == default)
                 throw new ArgumentException("Nursing dam ID cannot be empty.", nameof(nursingDamId));
+            if (nursingDamId.HasValue && nursingDamId.Value == pigletId)
+                throw new ArgumentException("A piglet cannot be its own nursing dam.", nameof(nursingDamId));
             if (string.IsNullOrWhiteSpace(farmId)) throw new ArgumentException("Farm ID is required.", nameof(farmId));
             if (recordedAt < birthAt) throw new ArgumentException("Observation cannot predate piglet birth.", nameof(recordedAt));
             if (birthWeightKg.HasValue && (!IsFinite(birthWeightKg.Value) || birthWeightKg.Value <= 0))
