@@ -36,6 +36,21 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void RejectsBreedingAcrossDifferentFarms()
+        {
+            var female = Make(AnimalSex.Female, 0);
+            var male = new AnimalIdentity(AnimalId.NewId(), "cattle", "breed", "farm-other",
+                AnimalSex.Male, new SimulationTime(0));
+            var pedigree = new PedigreeAnalyzer().Analyze(new[] { female, male });
+
+            var result = new BreedingEligibilityEngine().Assess(Candidate(female), Candidate(male),
+                Policy(), new SimulationTime(500), pedigree);
+
+            Assert.False(result.IsEligible);
+            Assert.Equal("different_farms", result.ReasonCode);
+        }
+
+        [Fact]
         public void RejectsPregnantFemale()
         {
             var female = Make(AnimalSex.Female, 0);
