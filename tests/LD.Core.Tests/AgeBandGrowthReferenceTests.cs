@@ -63,6 +63,26 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void NorthInsanaLocalPigReferenceRetainsBroadMixedSexAgeBandsWithoutInterpolation()
+        {
+            var reference = NorthInsanaLocalPigGrowthReferenceFactory.Create();
+
+            Assert.Equal("pig", reference.SpeciesCode);
+            Assert.Equal("north-insana-local", reference.BreedId);
+            Assert.Contains("Mixed sex", reference.SexScope);
+            Assert.Equal(4.34, reference.FindBenchmark(90).MeanWeightKg);
+            Assert.Equal(1.62, reference.FindBenchmark(90).StandardDeviationKg);
+            Assert.Equal(47.95, reference.FindBenchmark(240).MeanWeightKg);
+            Assert.Equal(14.91, reference.FindBenchmark(240).StandardDeviationKg);
+            Assert.Equal(97.37, reference.FindBenchmark(500).MeanWeightKg);
+            Assert.Equal(4.39, reference.FindBenchmark(500).StandardDeviationKg);
+            Assert.Null(reference.FindBenchmark(135));
+            Assert.Equal(BiologicalEvidenceGrade.PeerReviewed, reference.EvidenceGrade);
+            Assert.Contains("85 local pigs", reference.PopulationScope);
+            Assert.Contains("not a universal", reference.PopulationScope);
+        }
+
+        [Fact]
         public void GarutSheepBenchmarksRetainExactAgePointsWithoutInventedInterpolation()
         {
             var reference = GarutSheepGrowthReferenceFactory.Create();

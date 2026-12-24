@@ -163,6 +163,31 @@ namespace LivestockDynasty.Species
     /// Thoroughbred foal body-weight and withers-height benchmarks from a 119-foal
     /// Brazilian population study. These are age-band references, not individual growth guarantees.
     /// </summary>
+    /// <summary>
+    /// Descriptive age-band means for the sampled North Insana local pig population.
+    /// Month-to-day boundaries are approximate calendar-month conversions; the study
+    /// reports broad age classes, not a continuous growth trajectory or universal breed standard.
+    /// </summary>
+    public static class NorthInsanaLocalPigGrowthReferenceFactory
+    {
+        public static AgeBandGrowthReference Create()
+        {
+            return new AgeBandGrowthReference("pig", "north-insana-local",
+                "Mixed sex; sex-specific results not reported",
+                new[]
+                {
+                    new AgeBandGrowthPoint(30, 120, 4.34, 1.62),
+                    new AgeBandGrowthPoint(150, 360, 47.95, 14.91),
+                    new AgeBandGrowthPoint(361, long.MaxValue, 97.37, 4.39)
+                },
+                "Age-related variation in body weight and morphometric traits of local pigs in the northern coastal area of North Insana District, Timor Tengah Utara Regency, Indonesia",
+                "https://doi.org/10.46549/jipvet.v16i1.618",
+                "Jurnal Ilmiah Peternakan Terpadu (JIPVET), 16(1), 42–49 (2026)",
+                "85 local pigs from North Insana, Timor Tengah Utara, Indonesia: piglets 1–4 months (n=24), young pigs 5–12 months (n=21), adults >12 months (n=40). Mixed-sex population; month-to-day boundaries are approximate. Smallholder regional sample, not a universal local-pig standard.",
+                BiologicalEvidenceGrade.PeerReviewed);
+        }
+    }
+
     public static class ThoroughbredGrowthReferenceFactory
     {
         private const string SourceTitle = "Body Development from Birth to 18 Months of Age of Thoroughbred Foals in Brazil";
