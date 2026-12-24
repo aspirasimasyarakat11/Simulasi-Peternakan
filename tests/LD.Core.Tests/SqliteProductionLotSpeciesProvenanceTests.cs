@@ -60,6 +60,50 @@ namespace LivestockDynasty.Tests
             }
         }
 
+        [Fact]
+        public async Task RealizedProductionSalesAreGroupedBySpeciesAndReportingWindow()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseBeforeSpeciesMigrationAsync(path);
+                var production = new SqliteAnimalProductionStore(database);
+                await production.AppendAsync("farm-lot-provenance", Milk(CattleId, "sale-cattle", 12));
+                await production.AppendAsync("farm-lot-provenance", Milk(GoatId, "sale-goat", 8));
+                await ApplySpeciesMigrationAsync(path);
+
+                var finance = new SqliteFarmFinanceStore(database);
+                var opening = new FarmFinanceLedger("IDR", 10000m, new SimulationTime(0));
+                await finance.AppendAsync("farm-lot-provenance", opening.Transactions[0]);
+
+                var inventory = new SqliteProductionInventoryStore(database);
+                await inventory.SellLotAsync("farm-lot-provenance", "sale-cattle",
+                    4m, 100m, "IDR", new SimulationTime(1), "cattle-milk-sale-001");
+                await inventory.SellLotAsync("farm-lot-provenance", "sale-goat",
+                    2m, 80m, "IDR", new SimulationTime(2), "goat-milk-sale-001");
+
+                var report = new SqliteSpeciesProductionSalesService(database);
+                var firstWindow = await report.ReadAsync("farm-lot-provenance", 0, 1);
+                var allSales = await report.ReadAsync("farm-lot-provenance", 0, 2);
+
+                var cattle = Assert.Single(firstWindow);
+                Assert.Equal("cattle", cattle.SpeciesCode);
+                Assert.Equal(4m, cattle.QuantitySold);
+                Assert.Equal(400m, cattle.RealizedRevenue);
+                Assert.Equal(1, cattle.SaleCount);
+
+                Assert.Equal(2, allSales.Count);
+                Assert.Contains(allSales, x => x.SpeciesCode == "goat" &&
+                    x.QuantitySold == 2m && x.RealizedRevenue == 160m);
+                Assert.Contains(allSales, x => x.SpeciesCode == "cattle" &&
+                    x.QuantitySold == 4m && x.RealizedRevenue == 400m);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
         private static AnimalProductionRecord Milk(AnimalId animalId, string lotId, double quantity) =>
             new AnimalProductionRecord(animalId, new SimulationTime(12),
                 ProductionOutputType.Milk, quantity, "litre", 90, lotId);
