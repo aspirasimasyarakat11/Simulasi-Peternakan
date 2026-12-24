@@ -552,3 +552,13 @@ assert 'keyLight.shadows != LightShadows.Soft' in cattle_batch_validator
 assert 'fill.type != LightType.Point' in cattle_batch_validator
 assert 'reflectionProbe.mode != ReflectionProbeMode.Realtime' in cattle_batch_validator
 assert 'groundRenderer.sharedMaterial.shader.name != UrpLitShaderName' in cattle_batch_validator
+
+
+# Validate cattle interaction collision geometry and LOD reference bounds.
+assert "GetComponent<CapsuleCollider>()" in cattle_batch_validator
+assert "collider.enabled" in cattle_batch_validator
+assert "collider.direction != 1" in cattle_batch_validator
+assert "collider.height < collider.radius * 2f" in cattle_batch_validator
+assert "IsFinite(lodGroup.size)" in cattle_batch_validator
+assert "lodGroup.localReferencePoint" in cattle_batch_validator
+assert "RenderSettings.ambientMode != AmbientMode.Trilight" in cattle_batch_validator
