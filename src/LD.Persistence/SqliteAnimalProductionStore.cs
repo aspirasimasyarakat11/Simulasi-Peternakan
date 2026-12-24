@@ -127,19 +127,33 @@ namespace LivestockDynasty.Persistence
             return ReadAsync("farm_id", farmId.Trim(), cancellationToken);
         }
 
+        /// <summary>Reads one animal's production history recorded by the specified farm.</summary>
+        public Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadByAnimalAndFarmAsync(
+            AnimalId animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            return ReadAsync("animal_id", animalId.ToString(), cancellationToken, farmId.Trim());
+        }
+
         private async Task<IReadOnlyList<PersistedAnimalProductionRecord>> ReadAsync(
-            string filterColumn, string filterValue, CancellationToken cancellationToken)
+            string filterColumn, string filterValue, CancellationToken cancellationToken,
+            string farmId = null)
         {
             if (filterColumn != "animal_id" && filterColumn != "farm_id")
                 throw new ArgumentOutOfRangeException(nameof(filterColumn));
+            if (farmId != null && string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
             var records = new List<PersistedAnimalProductionRecord>();
             await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = $@"SELECT record_id, farm_id, animal_id, simulation_hour,
                 output_type, quantity, unit_code, quality_score, lot_id, production_stage_code, notes
                 FROM animal_production_records WHERE {filterColumn} = $value
+                {(farmId == null ? string.Empty : "AND farm_id = $farm")}
                 ORDER BY simulation_hour, record_id";
             command.Parameters.AddWithValue("$value", filterValue);
+            if (farmId != null) command.Parameters.AddWithValue("$farm", farmId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {

@@ -53,6 +53,41 @@ namespace LivestockDynasty.Tests
             finally { if (File.Exists(path)) File.Delete(path); }
         }
 
+        [Fact]
+        public async Task AnimalProductionHistoryCanBeReadWithinFarmBoundaryAfterTransfer()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path);
+                var store = new SqliteAnimalProductionStore(database);
+                await store.AppendAsync("farm-production", new AnimalProductionRecord(
+                    CattleId, new SimulationTime(10), ProductionOutputType.Milk,
+                    8, "litre", 90, "before-transfer"));
+
+                var ownership = new SqliteAnimalOwnershipStore(database);
+                await ownership.TransferAsync(CattleId, "farm-production", "farm-production-buyer",
+                    new SimulationTime(11), "production-history-transfer");
+
+                await store.AppendAsync("farm-production-buyer", new AnimalProductionRecord(
+                    CattleId, new SimulationTime(12), ProductionOutputType.Milk,
+                    9, "litre", 95, "after-transfer"));
+
+                var all = await store.ReadByAnimalAsync(CattleId);
+                var previousFarm = await store.ReadByAnimalAndFarmAsync(CattleId, "farm-production");
+                var currentFarm = await store.ReadByAnimalAndFarmAsync(CattleId, "farm-production-buyer");
+
+                Assert.Equal(2, all.Count);
+                Assert.Equal(8, Assert.Single(previousFarm).Quantity);
+                Assert.Equal("before-transfer", previousFarm[0].LotId);
+                Assert.Equal(9, Assert.Single(currentFarm).Quantity);
+                Assert.Equal("after-transfer", currentFarm[0].LotId);
+                await Assert.ThrowsAsync<ArgumentException>(() =>
+                    store.ReadByAnimalAndFarmAsync(CattleId, " "));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
         private static async Task<SqliteDatabase> CreateDatabaseAsync(string path)
         {
             var files = Directory.GetFiles(AppContext.BaseDirectory, "00*.sql")
@@ -64,7 +99,8 @@ namespace LivestockDynasty.Tests
             await connection.OpenAsync();
             await using var seed = connection.CreateCommand();
             seed.CommandText = @"INSERT INTO farms (farm_id, farm_name, created_at_utc)
-                    VALUES ('farm-production', 'Production Farm', '2026-12-24T00:00:00Z');
+                    VALUES ('farm-production', 'Production Farm', '2026-12-24T00:00:00Z'),
+                           ('farm-production-buyer', 'Buyer Farm', '2026-12-24T00:00:00Z');
                 INSERT INTO breeds (breed_id, species_code, display_name)
                     VALUES ('production-cattle', 'cattle', 'Production Cattle'),
                            ('production-chicken', 'chicken', 'Production Chicken');
