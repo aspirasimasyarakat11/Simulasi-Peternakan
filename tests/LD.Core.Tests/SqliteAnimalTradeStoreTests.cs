@@ -77,7 +77,8 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(2100m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
                     animalId, "farm-next", 5, "IDR"));
                 var report = await new SqliteAnimalRealizedProfitabilityHistoryService(database)
-                    .GetReportAsync(secondSale, 5);
+                    .GetReportAsync(secondSale);
+                Assert.Equal(5L, report.OwnershipStartHour);
                 Assert.Equal(1250m, report.AcquisitionCost);
                 Assert.Equal(850m, report.NetRealizedMarginBeforeSharedCosts);
             }
