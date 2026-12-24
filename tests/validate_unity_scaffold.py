@@ -123,7 +123,7 @@ database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDat
 assert "Application.persistentDataPath" in database_bootstrap
 assert "Application.streamingAssetsPath" in database_bootstrap
 assert "new SqliteMigrationRunner(Database).ApplyAsync(migrations)" in database_bootstrap
-assert "migrationFiles.Length < 32" in database_bootstrap
+assert "migrationFiles.Length < 33" in database_bootstrap
 assert "SqliteAstraCareAssessmentStore AstraCareAssessmentStore" in database_bootstrap
 assert "new SqliteAstraCareAssessmentStore(Database)" in database_bootstrap
 assert (ROOT / "src" / "LD.Persistence" / "SqliteAstraCareAssessmentStore.cs").is_file()
