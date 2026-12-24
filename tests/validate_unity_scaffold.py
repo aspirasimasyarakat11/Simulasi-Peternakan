@@ -447,7 +447,8 @@ assert "IsActiveExclusiveLease" in coordinator
 assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();") == 2
 assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
 assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
-assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
+assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 1
+assert "using var lease = await _database.Operations.EnterMutationAsync();" in milk_workbench
 
 
 # Save-slot deletion shares the exclusive farm-operation boundary.
