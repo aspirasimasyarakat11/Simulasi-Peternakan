@@ -259,3 +259,8 @@ No milestone is called finished solely because its design document exists. Each 
 - Recorded events should trigger bounded visual feedback rather than leave an animal stuck in an activity animation indefinitely.
 - Keep cue duration separate from biological simulation time and expose persistent activities only when supported by actual simulation state.
 - Verify cue interruption and reset behaviour in Unity Play Mode.
+
+
+### Cattle lookdev render acceptance
+- Validate the saved look-development scene's camera, lighting roles, shadows, realtime reflection probe, and ground shader settings.
+- Follow source-level checks with a real Unity Editor render, close-up material review, and runtime LOD inspection.
