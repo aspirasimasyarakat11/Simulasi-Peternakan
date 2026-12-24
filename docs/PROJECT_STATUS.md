@@ -238,3 +238,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Require a directional key light with soft shadows plus valid point fill/rim lights.
 - [x] Require an enabled realtime reflection probe and URP/Lit ground material.
 - These checks validate scene configuration only; final visual quality still requires an actual Unity render and human review.
+
+
+### Cattle Animator transition acceptance (2026-12-24)
+- [x] Require the Animator Controller's Activity parameter to be integer typed.
+- [x] Require each Idle/Graze/Walk/Trot state to be reachable from Any State using its exact Activity value.
+- [x] Reject exit-time-dependent or self transitions and excessively long cross-fades.
+- CI validates controller-building source and transition acceptance rules; generated controller transitions still require Unity Editor validation.

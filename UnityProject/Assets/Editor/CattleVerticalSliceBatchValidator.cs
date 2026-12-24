@@ -101,6 +101,35 @@ namespace LivestockDynasty.UnityPrototype.Editor
             // The Animator's own hierarchy is the authoritative hero skeleton.
             // Using prefab.transform.root here would also include unbound source
             // skeletons from lower LOD imports and could mask a failed bone rebind.
+            var activityParameter = controller.parameters
+                .SingleOrDefault(parameter => parameter.name == "Activity");
+            if (activityParameter == null || activityParameter.type != AnimatorControllerParameterType.Int)
+                throw new InvalidOperationException("Cattle Animator Controller requires an integer Activity parameter.");
+
+            var anyStateTransitions = controller.layers[0].stateMachine.anyStateTransitions;
+            var expectedActivities = new[]
+            {
+                new { Name = "Idle", Value = 0 },
+                new { Name = "Graze", Value = 1 },
+                new { Name = "Walk", Value = 2 },
+                new { Name = "Trot", Value = 3 }
+            };
+            foreach (var activity in expectedActivities)
+            {
+                bool hasValidTransition = anyStateTransitions.Any(transition =>
+                    transition.destinationState != null &&
+                    transition.destinationState.name == activity.Name &&
+                    !transition.hasExitTime &&
+                    !transition.canTransitionToSelf &&
+                    transition.duration > 0f && transition.duration <= 0.5f &&
+                    transition.conditions.Any(condition =>
+                        condition.parameter == "Activity" &&
+                        condition.mode == AnimatorConditionMode.Equals &&
+                        Mathf.Abs(condition.threshold - activity.Value) < 0.001f));
+                if (!hasValidTransition)
+                    throw new InvalidOperationException("Cattle Animator Controller has no valid Activity transition to: " + activity.Name);
+            }
+
             var heroBones = new System.Collections.Generic.HashSet<Transform>(
                 animators[0].transform.GetComponentsInChildren<Transform>(true));
 
