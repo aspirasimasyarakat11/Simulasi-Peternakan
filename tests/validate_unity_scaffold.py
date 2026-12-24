@@ -177,11 +177,21 @@ assert "_horseTrainingWorkbench.InitializePersistent" in bootstrap
 assert "_horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open horse training workbench" in bootstrap
 assert "_selectionController.ClearSelection()" in bootstrap
-assert "AnimalProductionStore.AppendAsync" in bootstrap
-assert "ProductionInventoryStore.SellLotAsync" in bootstrap
-assert "RecordMeasuredMilk()" in bootstrap
+milk_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "CattleMilkProductionWorkbench.cs").read_text(encoding="utf-8")
+assert "DairyMilkRecordingService().RecordMeasuredMilk" in milk_workbench
+assert "CattleDairyLactationAssessmentEngine().Assess" in milk_workbench
+assert "SqliteAnimalProductionStore" in milk_workbench
+assert "SqliteProductionInventoryStore" in milk_workbench
+assert "SellLotAsync" in milk_workbench
+assert "_selection.SelectedAnimal" in milk_workbench
+assert 'private string _calvingHour = "";' in milk_workbench
+assert 'private string _lactationNumber = "";' in milk_workbench
+assert 'private string _qualityScore = "";' in milk_workbench
+assert "_cattleMilkProductionWorkbench.InitializePersistent" in bootstrap
+assert "_cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open dairy milk production" in bootstrap
 assert "Demo milk-lot sale" not in bootstrap
-assert "manual_measurement" in bootstrap
+assert "manual_measurement" not in bootstrap
 assert "PrototypeBuildings.PlacePurchasedBarnAsync" in bootstrap
 assert "PrototypeBuildings.ReadByFarmAsync" in bootstrap
 assert "SemaphoreSlim" in bootstrap
@@ -394,7 +404,7 @@ assert "if (_farmIoInProgress)" in bootstrap
 assert bootstrap.count("_farmIoInProgress = true;") == 2
 assert bootstrap.count("_farmIoInProgress = false;") == 2
 assert "_clockSaveElapsed = 0f;" in bootstrap
-assert bootstrap.count("await PersistWorldClockAsync();") >= 2
+assert bootstrap.count("await PersistWorldClockAsync();") >= 1
 assert "GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null" in bootstrap
 assert "PersistWorldClockAsync(bool allowDuringFarmIo = false)" in bootstrap
 assert "(_farmIoInProgress && !allowDuringFarmIo)" in bootstrap
@@ -437,7 +447,8 @@ assert "IsActiveExclusiveLease" in coordinator
 assert bootstrap.count("using var exclusiveLease = await _databaseBootstrap.Database.Operations.EnterExclusiveAsync();") == 2
 assert "SaveUnderExclusiveLeaseAsync(" in bootstrap
 assert "RestoreUnderExclusiveLeaseAsync(" in bootstrap
-assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 3
+assert bootstrap.count("using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();") == 1
+assert "using var lease = await _database.Operations.EnterMutationAsync();" in milk_workbench
 
 
 # Save-slot deletion shares the exclusive farm-operation boundary.

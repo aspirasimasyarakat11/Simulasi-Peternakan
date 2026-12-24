@@ -24,6 +24,7 @@ namespace LivestockDynasty.UnityPrototype
         private PrototypeAnimalSelectionController _selectionController;
         private HorseTrainingWorkbench _horseTrainingWorkbench;
         private AvianProductionWorkbench _avianProductionWorkbench;
+        private CattleMilkProductionWorkbench _cattleMilkProductionWorkbench;
         private AvianHatcheryWorkbench _avianHatcheryWorkbench;
         private PoultryPerformanceWorkbench _poultryPerformanceWorkbench;
         private AnimalRegistrationWorkbench _animalRegistrationWorkbench;
@@ -38,9 +39,7 @@ namespace LivestockDynasty.UnityPrototype
         private int _economyReference;
         private bool _paused;
         private string _lastAction = "Welcome to the farm.";
-        private string _milkQuantityInput = "10";
-        private string _milkPriceInput = "2500";
-        private readonly List<GameObject> _barns = new List<GameObject>();
+         private readonly List<GameObject> _barns = new List<GameObject>();
 
         private void Start()
         {
@@ -76,6 +75,8 @@ namespace LivestockDynasty.UnityPrototype
                 _horseTrainingWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianProductionWorkbench != null && _clock != null)
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_cattleMilkProductionWorkbench != null && _clock != null)
+                _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianHatcheryWorkbench != null && _clock != null)
                 _avianHatcheryWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_poultryPerformanceWorkbench != null && _clock != null)
@@ -329,6 +330,10 @@ namespace LivestockDynasty.UnityPrototype
                             await _feedWorkbench.RefreshPersistentStateAsync();
                     });
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _cattleMilkProductionWorkbench = gameObject.AddComponent<CattleMilkProductionWorkbench>();
+                _cattleMilkProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _avianHatcheryWorkbench = gameObject.AddComponent<AvianHatcheryWorkbench>();
                 _avianHatcheryWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController, 41027);
@@ -401,94 +406,6 @@ namespace LivestockDynasty.UnityPrototype
             _ = PersistWorldClockAsync();
         }
 
-
-        private async void RecordMeasuredMilk()
-        {
-            try
-            {
-                if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
-                    _databaseBootstrap.AnimalProductionStore == null)
-                    throw new InvalidOperationException("Persistent production records are not ready.");
-                using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();
-
-                if (!double.TryParse(_milkQuantityInput, NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out double quantityLitres) ||
-                    double.IsNaN(quantityLitres) || double.IsInfinity(quantityLitres) || quantityLitres <= 0)
-                    throw new ArgumentException("Enter a measured milk quantity greater than zero (litres).");
-
-                var dairyActor = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
-                    .FirstOrDefault(actor => actor.Species == "cattle" &&
-                        AnimalId.TryParse(actor.PersistentAnimalId, out _));
-                if (dairyActor == null ||
-                    !AnimalId.TryParse(dairyActor.PersistentAnimalId, out var animalId))
-                    throw new InvalidOperationException("No registered prototype dairy cow is available.");
-
-                var animal = await new SqliteAnimalRepository(_databaseBootstrap.Database).GetAsync(animalId);
-                if (animal == null || animal.SpeciesCode != "cattle" || animal.Sex != AnimalSex.Female)
-                    throw new InvalidOperationException("Milk can only be recorded against a registered female cattle animal.");
-
-                string lotId = "milk-" + Guid.NewGuid().ToString("N");
-                var record = new AnimalProductionRecord(animal.Id, _clock.CurrentTime,
-                    ProductionOutputType.Milk, quantityLitres, "litre", 0,
-                    lotId, "manual_measurement",
-                    "Player-entered measured quantity; no yield estimate was generated.");
-                await _databaseBootstrap.AnimalProductionStore.AppendAsync(
-                    UnityFarmDatabaseBootstrap.PlayerFarmId, record);
-
-                _lastAction = "Recorded " + quantityLitres.ToString("0.###", CultureInfo.InvariantCulture) +
-                    " L against dairy cow " + animal.Id + ". Lot " + lotId +
-                    " is now in traceable SQLite production inventory (quality unmeasured).";
-            }
-            catch (Exception exception)
-            {
-                _lastAction = "Milk recording failed: " + exception.Message;
-            }
-        }
-
-        private async void SellMilkLot()
-        {
-            try
-            {
-                if (_databaseBootstrap == null || !_databaseBootstrap.IsReady ||
-                    _databaseBootstrap.ProductionInventoryStore == null)
-                    throw new InvalidOperationException("Persistent production inventory is not ready.");
-                using var mutationLease = await _databaseBootstrap.Database.Operations.EnterMutationAsync();
-
-                if (!decimal.TryParse(_milkPriceInput, NumberStyles.Number,
-                    CultureInfo.InvariantCulture, out decimal unitPrice) || unitPrice <= 0)
-                    throw new ArgumentException("Enter a sale price greater than zero (Rp per litre).");
-
-                var availableLots = await _databaseBootstrap.ProductionInventoryStore.GetLotsByFarmAsync(
-                    UnityFarmDatabaseBootstrap.PlayerFarmId);
-                var lot = availableLots
-                    .Where(item => item.OutputType == ProductionOutputType.Milk &&
-                        string.Equals(item.UnitCode, "litre", StringComparison.OrdinalIgnoreCase) &&
-                        item.QuantityAvailable > 0)
-                    .OrderBy(item => item.FirstRecordedHour)
-                    .ThenBy(item => item.LotId, StringComparer.Ordinal)
-                    .FirstOrDefault();
-                if (lot == null)
-                    throw new InvalidOperationException("No measured milk is available to sell. Record a milk quantity first.");
-
-                decimal quantityToSell = checked((decimal)lot.QuantityAvailable);
-                var sale = await _databaseBootstrap.ProductionInventoryStore.SellLotAsync(
-                    UnityFarmDatabaseBootstrap.PlayerFarmId, lot.LotId, quantityToSell,
-                    unitPrice, "IDR", _clock.CurrentTime,
-                    "milk-sale-" + Guid.NewGuid().ToString("N"));
-                await PersistWorldClockAsync();
-                if (_feedWorkbench != null && _feedWorkbench.IsPersistentReady)
-                    await _feedWorkbench.RefreshPersistentStateAsync();
-
-                _lastAction = "Sold " + quantityToSell.ToString("0.###", CultureInfo.InvariantCulture) +
-                    " L from lot " + lot.LotId + " at Rp " + unitPrice.ToString("N0") +
-                    "/L. Revenue: Rp " + sale.TotalPrice.ToString("N0") +
-                    "; inventory decrement and finance credit committed atomically.";
-            }
-            catch (Exception exception)
-            {
-                _lastAction = "Milk sale failed: " + exception.Message;
-            }
-        }
 
         private async void BuildExtraBarn()
         {
@@ -811,6 +728,26 @@ namespace LivestockDynasty.UnityPrototype
                 }
             }
             GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _cattleMilkProductionWorkbench != null;
+            if (GUILayout.Button(_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible
+                ? "Hide dairy milk production" : "Open dairy milk production"))
+            {
+                if (_cattleMilkProductionWorkbench != null) _cattleMilkProductionWorkbench.Toggle();
+                if (_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                    if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
+                }
+            }
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
                 _avianHatcheryWorkbench != null;
             if (GUILayout.Button(_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible
                 ? "Hide avian hatchery workbench" : "Open mating & hatchery workbench"))
@@ -916,18 +853,6 @@ namespace LivestockDynasty.UnityPrototype
                 }
             }
             GUI.enabled = !_farmIoInProgress && true;
-            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
-                _databaseBootstrap.AnimalProductionStore != null;
-            GUILayout.Label("Measured milk output (litres):");
-            _milkQuantityInput = GUILayout.TextField(_milkQuantityInput);
-            if (GUILayout.Button("Record measured milk into a new lot"))
-                RecordMeasuredMilk();
-            GUILayout.Label("Sale price (Rp per litre):");
-            _milkPriceInput = GUILayout.TextField(_milkPriceInput);
-            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
-                _databaseBootstrap.ProductionInventoryStore != null;
-            if (GUILayout.Button("Sell oldest available milk lot"))
-                SellMilkLot();
             GUI.enabled = !_farmIoInProgress && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
                 BuildExtraBarn();
