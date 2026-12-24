@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -58,6 +59,28 @@ namespace LivestockDynasty.UnityPrototype.Editor
             var lods = lodGroup.GetLODs();
             if (lods.Length != 3)
                 throw new InvalidOperationException("The cattle prefab must contain exactly three LOD levels.");
+            if (!(lods[0].screenRelativeTransitionHeight > lods[1].screenRelativeTransitionHeight &&
+                lods[1].screenRelativeTransitionHeight > lods[2].screenRelativeTransitionHeight))
+                throw new InvalidOperationException("Cattle LOD transition thresholds must descend from hero to lowest detail.");
+
+            var animators = prefab.GetComponentsInChildren<Animator>(true);
+            if (animators.Length != 1 || animators[0].avatar == null ||
+                animators[0].runtimeAnimatorController == null)
+                throw new InvalidOperationException("Cattle prefab must contain exactly one configured hero Animator.");
+            var controller = animators[0].runtimeAnimatorController as AnimatorController;
+            if (controller == null)
+                throw new InvalidOperationException("Cattle prefab Animator Controller is not a valid AnimatorController.");
+            var states = controller.layers[0].stateMachine.states
+                .Select(entry => entry.state.name).ToHashSet(StringComparer.Ordinal);
+            foreach (string requiredState in new[] { "Idle", "Graze", "Walk", "Trot" })
+                if (!states.Contains(requiredState))
+                    throw new InvalidOperationException("Cattle Animator Controller is missing state: " + requiredState);
+
+            // The Animator's own hierarchy is the authoritative hero skeleton.
+            // Using prefab.transform.root here would also include unbound source
+            // skeletons from lower LOD imports and could mask a failed bone rebind.
+            var heroBones = new System.Collections.Generic.HashSet<Transform>(
+                animators[0].transform.GetComponentsInChildren<Transform>(true));
 
             foreach (var lod in lods)
             {
@@ -74,6 +97,14 @@ namespace LivestockDynasty.UnityPrototype.Editor
                         if (!material.HasProperty("_BaseMap") || material.GetTexture("_BaseMap") == null)
                             throw new InvalidOperationException("A cattle URP/Lit material has no base-colour texture.");
                     }
+                    var skinned = renderer as SkinnedMeshRenderer;
+                    if (skinned == null || skinned.sharedMesh == null || skinned.bones == null ||
+                        skinned.bones.Length == 0 || skinned.sharedMesh.bindposes.Length != skinned.bones.Length)
+                        throw new InvalidOperationException("Every cattle LOD must have a skinned mesh with matching bone and bind-pose counts.");
+                    if (skinned.bones.Any(bone => bone == null || !heroBones.Contains(bone)))
+                        throw new InvalidOperationException("A cattle LOD references a bone outside the authoritative hero skeleton.");
+                    if (skinned.rootBone != null && !heroBones.Contains(skinned.rootBone))
+                        throw new InvalidOperationException("A cattle LOD root bone is outside the authoritative hero skeleton.");
                 }
             }
 
