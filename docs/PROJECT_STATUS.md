@@ -203,3 +203,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Guard public scene-animal registration with a mutation lease.
 - [x] Add an exact-exclusive-lease registration path for restore-time scene reconstruction, avoiding nested mutation acquisition while the farm is exclusive.
 - All identified Unity workbench write handlers now have mutation leases; world-clock persistence remains protected by its dedicated semaphore and save/restore lifecycle guard.
+
+
+### Strict cattle LOD skeleton acceptance (2026-12-24)
+- [x] Batch validator now derives the allowed bone set only from the hero Animator transform hierarchy.
+- [x] Lower LOD renderers must reference only hero skeleton transforms, with matching mesh bind-pose and bone counts.
+- [x] Validate descending LOD thresholds, exactly one configured Animator, and Idle/Graze/Walk/Trot controller states.
+- The stricter validator is source-checked in CI; actual Unity Editor execution remains a separate required gate.
