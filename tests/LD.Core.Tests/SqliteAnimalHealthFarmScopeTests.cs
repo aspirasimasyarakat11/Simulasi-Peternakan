@@ -21,12 +21,16 @@ namespace LivestockDynasty.Tests
                 var animalId = await SeedAnimalAsync(path);
                 var store = new SqliteAnimalHealthStore(database);
 
+                await SetAnimalFarmAsync(path, animalId, "farm-previous");
                 await store.AppendConditionAsync("farm-previous",
                     new AnimalConditionSnapshot(animalId, new SimulationTime(10), 120, 3, 90, 90, 10));
+                await SetAnimalFarmAsync(path, animalId, "farm-current");
                 await store.AppendConditionAsync("farm-current",
                     new AnimalConditionSnapshot(animalId, new SimulationTime(12), 125, 3.1, 92, 91, 8));
+                await SetAnimalFarmAsync(path, animalId, "farm-previous");
                 await store.AppendObservationAsync("farm-previous",
                     new HealthObservation(animalId, new SimulationTime(10), "reduced_appetite", 2));
+                await SetAnimalFarmAsync(path, animalId, "farm-current");
                 await store.AppendObservationAsync("farm-current",
                     new HealthObservation(animalId, new SimulationTime(12), "cough_observed", 1));
 
@@ -86,6 +90,17 @@ namespace LivestockDynasty.Tests
             // The caller needs the same animal ID used by the seed.
             await command.ExecuteNonQueryAsync();
             return database;
+        }
+
+        private static async Task SetAnimalFarmAsync(string path, AnimalId animalId, string farmId)
+        {
+            await using var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE animals SET farm_id = $farm WHERE animal_id = $animal";
+            command.Parameters.AddWithValue("$farm", farmId);
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            await command.ExecuteNonQueryAsync();
         }
 
         private static async Task<AnimalId> SeedAnimalAsync(string path)
