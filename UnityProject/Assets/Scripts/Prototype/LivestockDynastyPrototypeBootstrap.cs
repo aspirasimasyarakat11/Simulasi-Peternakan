@@ -32,6 +32,7 @@ namespace LivestockDynasty.UnityPrototype
         private MammalianBreedingWorkbench _mammalianBreedingWorkbench;
         private AnimalGeneticsWorkbench _animalGeneticsWorkbench;
         private MammalianBirthWorkbench _mammalianBirthWorkbench;
+        private PigletNeonatalCareWorkbench _pigletNeonatalCareWorkbench;
         private AstraCareWorkbench _astraCareWorkbench;
         private bool _clockPersistenceReady;
         private bool _farmIoInProgress;
@@ -39,6 +40,7 @@ namespace LivestockDynasty.UnityPrototype
         private float _clockSaveElapsed;
         private int _economyReference;
         private bool _paused;
+        private Vector2 _hudScroll;
         private string _lastAction = "Welcome to the farm.";
          private readonly List<GameObject> _barns = new List<GameObject>();
 
@@ -90,6 +92,8 @@ namespace LivestockDynasty.UnityPrototype
                 _mammalianBreedingWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_mammalianBirthWorkbench != null && _clock != null)
                 _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_pigletNeonatalCareWorkbench != null && _clock != null)
+                _pigletNeonatalCareWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_astraCareWorkbench != null && _clock != null)
                 _astraCareWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible &&
@@ -102,8 +106,23 @@ namespace LivestockDynasty.UnityPrototype
                  (_animalRegistrationWorkbench != null && _animalRegistrationWorkbench.IsVisible) ||
                  (_mammalianBreedingWorkbench != null && _mammalianBreedingWorkbench.IsVisible) ||
                  (_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible) ||
-                 (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible)))
+                 (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible) ||
+                 (_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible)))
                 _astraCareWorkbench.SetVisible(false);
+            if (_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible &&
+                ((_feedWorkbench != null && _feedWorkbench.IsVisible) ||
+                 (_horseTrainingWorkbench != null && _horseTrainingWorkbench.IsVisible) ||
+                 (_avianProductionWorkbench != null && _avianProductionWorkbench.IsVisible) ||
+                 (_cattleMilkProductionWorkbench != null && _cattleMilkProductionWorkbench.IsVisible) ||
+                 (_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible) ||
+                 (_avianHatcheryWorkbench != null && _avianHatcheryWorkbench.IsVisible) ||
+                 (_poultryPerformanceWorkbench != null && _poultryPerformanceWorkbench.IsVisible) ||
+                 (_animalRegistrationWorkbench != null && _animalRegistrationWorkbench.IsVisible) ||
+                 (_mammalianBreedingWorkbench != null && _mammalianBreedingWorkbench.IsVisible) ||
+                 (_animalGeneticsWorkbench != null && _animalGeneticsWorkbench.IsVisible) ||
+                 (_mammalianBirthWorkbench != null && _mammalianBirthWorkbench.IsVisible) ||
+                 (_astraCareWorkbench != null && _astraCareWorkbench.IsVisible)))
+                _pigletNeonatalCareWorkbench.SetVisible(false);
             if (_clockPersistenceReady && !_farmIoInProgress)
             {
                 _clockSaveElapsed += Time.unscaledDeltaTime;
@@ -364,6 +383,10 @@ namespace LivestockDynasty.UnityPrototype
                 _mammalianBirthWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
                 _mammalianBirthWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _pigletNeonatalCareWorkbench = gameObject.AddComponent<PigletNeonatalCareWorkbench>();
+                _pigletNeonatalCareWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId);
+                _pigletNeonatalCareWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _astraCareWorkbench = gameObject.AddComponent<AstraCareWorkbench>();
                 _astraCareWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController,
@@ -641,6 +664,7 @@ namespace LivestockDynasty.UnityPrototype
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(16, 16, 480, 610), GUI.skin.box);
+            _hudScroll = GUILayout.BeginScrollView(_hudScroll);
             GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
@@ -697,6 +721,7 @@ namespace LivestockDynasty.UnityPrototype
                     if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
                     if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                     if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                    if (_pigletNeonatalCareWorkbench != null) _pigletNeonatalCareWorkbench.SetVisible(false);
                 }
             }
             GUI.enabled = !_farmIoInProgress && true;
@@ -881,6 +906,28 @@ namespace LivestockDynasty.UnityPrototype
                     if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
                 }
             }
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _pigletNeonatalCareWorkbench != null;
+            if (GUILayout.Button(_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible
+                ? "Hide piglet neonatal care" : "Open piglet neonatal care"))
+            {
+                if (_pigletNeonatalCareWorkbench != null) _pigletNeonatalCareWorkbench.Toggle();
+                if (_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_cattleMilkProductionWorkbench != null) _cattleMilkProductionWorkbench.SetVisible(false);
+                    if (_smallRuminantProductionWorkbench != null) _smallRuminantProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                    if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
+                }
+            }
             GUI.enabled = !_farmIoInProgress && true;
             GUI.enabled = !_farmIoInProgress && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
@@ -892,6 +939,7 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("Named SQLite slot: Main Farm. Scene transforms use a prototype sidecar.");
             GUILayout.Label("Measured milk records, lot inventory, sales and barn placements are stored in SQLite.");
             GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
     }
