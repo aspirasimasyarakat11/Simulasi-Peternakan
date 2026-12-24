@@ -70,12 +70,13 @@ namespace LivestockDynasty.Tests
 
             var record = new SheepWoolRecordingService().RecordShearing(
                 sheep, ledger, new SimulationTime(24), 4.8, 92,
-                "fleece-lot-01", "fine-wool");
+                "fleece-lot-01", "fine-wool", "Staple length checked; clean fleece.");
 
             Assert.Equal(ProductionOutputType.Wool, record.OutputType);
             Assert.Equal(4.8, record.Quantity);
             Assert.Equal("kg", record.UnitCode);
             Assert.Equal("fine-wool", record.ProductionStageCode);
+            Assert.Equal("Staple length checked; clean fleece.", record.Notes);
             Assert.Single(ledger.Records);
         }
 
