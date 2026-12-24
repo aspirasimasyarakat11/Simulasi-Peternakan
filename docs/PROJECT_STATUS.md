@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-24
 
-> Baseline reconciliation: PR #157 is merged as `0b80c4b645c803c7509ea264ed9fff876e554e0e`. Its GitHub Actions run `51468984739` passed build, .NET Standard 2.1 persistence build, 511 automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation. The Blender 5.3.0 cattle FBX build and asset publication remain reproducible through the dedicated workflows. The repository contains 32 versioned SQLite migrations.
+> Baseline reconciliation: PR #157 is merged as `0b80c4b645c803c7509ea264ed9fff876e554e0e`. Its GitHub Actions run `51468984739` passed build, .NET Standard 2.1 persistence build, 511 automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation. The Blender 5.3.0 cattle FBX build and asset publication remain reproducible through the dedicated workflows. The repository contains 33 versioned SQLite migrations.
 
 ## Confirmed project decisions
 
@@ -23,7 +23,7 @@ Last updated: 2026-12-24
 
 - Release test build: 0 errors.
 - Automated tests: 511 passed, 0 failed, 0 skipped in PR #157 workflow run `51468984739`.
-- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0032, including trainer capacity guards, append-only recovery observations, and Astra care assessment provenance.
+- SQLite schema validation and Unity scaffold validation passed with migrations 0001–0032 in the latest baseline; migration 0033 adds append-only piglet neonatal observations and is under CI verification in PR #192.
 - LD.Persistence builds for both net8.0 and netstandard2.1.
 - SQLite schema validation covers all seven playable species, animal lineage, feed, finance, production, health, genetics, horse career/training, buildings, ownership, staff payroll, staff assignments, horse-training staff work, historical trainer-skill audit, trainer capacity guards, and horse recovery observations.
 - Unity scaffold static validation checks the Unity 6 project metadata, local packages, assembly definitions, prototype scripts, persistence lease coverage, and strict cattle LOD/rig/animation acceptance logic.
@@ -49,7 +49,7 @@ Last updated: 2026-12-24
 - Individual offered-feed events are recorded with cost and immutable ingredient-level nutrient snapshots; per-animal history and ration-line detail can be read back and survive SQLite backup/restore. This is offered-feed accounting, not a claim of voluntary intake or nutrient assimilation.
 - Individual production records, lot traceability, production summaries, quality aggregation, and measured carcass processing.
 - Production lot inventory and sales are linked to farm finance atomically.
-- Persistent Unity production workbenches now cover measured cattle milk, chicken/domestic-duck egg laying, female-goat milk, and sheep fleece. They follow the selected registered animal, require explicit observations/measurements and traceable lots, and sell inventory through the shared SQLite finance workflow. These are player-entered measured events; automatic daily yield simulation and complete production curves remain open.
+- Persistent Unity production workbenches now cover measured cattle milk, chicken/domestic-duck egg laying, female-goat milk, and sheep fleece. Piglet neonatal care observations now have an append-only SQLite store for birth weight, observed vigor, colostrum timing/volume/Brix, nursing-sow identity/cross-fostering, survival observation and notes; Unity farrowing-care UI remains open. They follow the selected registered animal, require explicit observations/measurements and traceable lots, and sell inventory through the shared SQLite finance workflow. These are player-entered measured events; automatic daily yield simulation and complete production curves remain open.
 - PRs #183, #188 and #189 add/complete the cattle dairy workbench, goat-milk/sheep-wool workbench, and small-ruminant observation-note persistence. PR #187 fixes repeated refresh for invalid poultry selection. PR #180 fixes feed-target synchronization; PR #186 fixes invalid dairy selection refresh. The corresponding PR workflows passed; the post-merge main push for PR #188 also passed.
 - A procedural farm-environment look-development builder is now committed with a detailed barn facade, roof seams, windows, hay bales, feed drums, crates, layered foliage, and deterministic tiled albedo textures for grass, earth, concrete, timber, barn wall, metal and hay. This is still procedural lookdev, not final authored/scanned art; Unity Editor scene generation and visual review remain pending.
 - Individual condition snapshots, health observations, case lifecycle, and intervention records.

@@ -23,6 +23,7 @@ TREATMENT_MIGRATION = ROOT / "database" / "migrations" / "0016_animal_treatment_
 BIRTH_TIME_MIGRATION = ROOT / "database" / "migrations" / "0017_animal_birth_time_confidence.sql"
 FEED_INGREDIENT_MIGRATION = ROOT / "database" / "migrations" / "0018_farm_feed_ingredient_profiles.sql"
 PROTOTYPE_BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0019_prototype_scene_buildings.sql"
+PIGLET_NEONATAL_MIGRATION = ROOT / "database" / "migrations" / "0033_piglet_neonatal_observations.sql"
 
 def expect_integrity_error(connection, statement):
     try:
@@ -67,7 +68,39 @@ def main():
         (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
         VALUES ('horse-2', 'horse', 'thoroughbred', 'farm-1', 1, 1, '2026-12-23T00:00:00Z')""")
     connection.executescript(OWNERSHIP_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript((ROOT / "database" / "migrations" / "0032_astra_care_assessment_history.sql").read_text(encoding="utf-8"))
+    connection.executescript(PIGLET_NEONATAL_MIGRATION.read_text(encoding="utf-8"))
+    connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('landrace', 'pig', 'Landrace')")
+    connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('duroc', 'pig', 'Duroc')")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('pig-sow', 'pig', 'landrace', 'farm-1', 1, 10, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('pig-boar', 'pig', 'duroc', 'farm-1', 2, 10, '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, dam_id, sire_id, created_at_utc)
+        VALUES ('piglet-1', 'pig', 'landrace', 'farm-1', 1, 100, 'pig-sow', 'pig-boar',
+                '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('pig-sow', 'farm-1')")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('pig-boar', 'farm-1')")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('piglet-1', 'farm-1')")
+    connection.execute("""INSERT INTO piglet_neonatal_observations
+        (piglet_id, farm_id, birth_hour, recorded_hour, birth_weight_kg, vigor_observation_code,
+         first_colostrum_hour, colostrum_volume_ml, colostrum_brix_percent, nursing_dam_id,
+         survival_observation_code, notes, created_at_utc)
+        VALUES ('piglet-1', 'farm-1', 100, 102, 1.4, 'alert', 101, 220, 22.5, 'pig-sow',
+                'alive_observed', 'first nursing observation', '2026-12-23T00:00:00Z')""")
+    assert connection.execute("SELECT count(*) FROM piglet_neonatal_observations WHERE farm_id='farm-1'").fetchone()[0] == 1
+    expect_integrity_error(connection, """INSERT INTO piglet_neonatal_observations
+        (piglet_id, farm_id, birth_hour, recorded_hour, vigor_observation_code,
+         nursing_dam_id, survival_observation_code, created_at_utc)
+        VALUES ('piglet-1', 'farm-1', 100, 103, 'alert', 'pig-boar',
+                'alive_observed', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """UPDATE piglet_neonatal_observations
+        SET vigor_observation_code='weak_observed' WHERE piglet_id='piglet-1'""")
+
     connection.execute("""INSERT INTO animal_health_observations
         (observation_id, farm_id, animal_id, simulation_hour, sign_code, severity, recorded_at_utc)
         VALUES ('obs-astra-1', 'farm-1', 'animal-1', 12, 'reduced_appetite_observed', 2,
@@ -405,7 +438,7 @@ def main():
     connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
-    connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
+
     connection.executescript(FEED_INGREDIENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(PROTOTYPE_BUILDING_MIGRATION.read_text(encoding="utf-8"))
     assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-1'").fetchone()[0] == 1
