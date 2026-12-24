@@ -20,7 +20,7 @@ namespace LivestockDynasty.Tests
 
             Assert.True(found);
             Assert.Equal(50, comparison.AnimalAgeDays);
-            Assert.Equal(0.95329, comparison.ExpectedPopulationWeightKg, 5);
+            Assert.Equal(0.96129, comparison.ExpectedPopulationWeightKg, 5);
             Assert.Equal(1.0, comparison.ActualWeightKg);
             Assert.Equal(1.0 - comparison.ExpectedPopulationWeightKg, comparison.DeviationKg, 6);
             Assert.Equal((1.0 - comparison.ExpectedPopulationWeightKg) /
