@@ -26,9 +26,9 @@ namespace LivestockDynasty.Tests
                 await store.AppendObservationAsync("farm-previous",
                     new HealthObservation(animalId, new SimulationTime(10), "reduced_appetite", 2));
 
-                // The ownership service records transfer history separately from the legacy animals.farm_id field.
-                // Move both current-owner projections to satisfy the health-history farm-integrity trigger.
-                await SetAnimalFarmAsync(path, animalId, "farm-current");
+                await new SqliteAnimalOwnershipStore(database).TransferAsync(
+                    animalId, "farm-previous", "farm-current",
+                    new SimulationTime(11), "health-history-transfer");
 
                 await store.AppendConditionAsync("farm-current",
                     new AnimalConditionSnapshot(animalId, new SimulationTime(12), 125, 3.1, 92, 91, 8));
@@ -104,16 +104,5 @@ namespace LivestockDynasty.Tests
             return animalId;
         }
 
-        private static async Task SetAnimalFarmAsync(string path, AnimalId animalId, string farmId)
-        {
-            await using var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True");
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = @"UPDATE animals SET farm_id = $farm WHERE animal_id = $animal;
-                UPDATE animal_current_ownership SET farm_id = $farm WHERE animal_id = $animal";
-            command.Parameters.AddWithValue("$farm", farmId);
-            command.Parameters.AddWithValue("$animal", animalId.ToString());
-            await command.ExecuteNonQueryAsync();
-        }
     }
 }
