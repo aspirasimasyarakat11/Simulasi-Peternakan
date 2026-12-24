@@ -19,7 +19,7 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
-        public void CalculatesDryMatterFcrFromActualFeedEventsAndMeasuredGain()
+        public void CalculatesDryMatterFcrAndFeedCostPerKgGainFromActualFeedEvents()
         {
             var id = AnimalId.NewId();
             var identity = new AnimalIdentity(id, "cattle", "bali", "farm",
@@ -42,11 +42,12 @@ namespace LivestockDynasty.Tests
             Assert.Equal(8m, assessment.TotalFeedCost);
             Assert.Equal(2, assessment.FeedingEventCount);
             Assert.Equal(1.8, assessment.DryMatterFeedConversionRatio.Value, 6);
+            Assert.Equal(4.0, assessment.FeedCostPerKgWeightGain.Value, 6);
             Assert.Equal(FeedConversionAssessmentStatus.Calculated, assessment.Status);
         }
 
         [Fact]
-        public void DoesNotInventFcrWhenNoFeedingEventsExist()
+        public void DoesNotInventFcrOrCostEfficiencyWhenNoFeedingEventsExist()
         {
             var id = AnimalId.NewId();
             var identity = new AnimalIdentity(id, "goat", "kacang", "farm",
@@ -58,11 +59,12 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal(FeedConversionAssessmentStatus.NoRecordedFeed, assessment.Status);
             Assert.Null(assessment.DryMatterFeedConversionRatio);
+            Assert.Null(assessment.FeedCostPerKgWeightGain);
             Assert.Equal(0, assessment.TotalFeedDryMatterKg);
         }
 
         [Fact]
-        public void DoesNotReportFcrWhenWeightGainIsZeroOrNegative()
+        public void DoesNotReportEfficiencyWhenWeightGainIsZeroOrNegative()
         {
             var id = AnimalId.NewId();
             var identity = new AnimalIdentity(id, "sheep", "garut", "farm",
@@ -76,6 +78,7 @@ namespace LivestockDynasty.Tests
 
             Assert.Equal(FeedConversionAssessmentStatus.NonPositiveWeightGain, assessment.Status);
             Assert.Null(assessment.DryMatterFeedConversionRatio);
+            Assert.Null(assessment.FeedCostPerKgWeightGain);
         }
 
         [Fact]
