@@ -572,3 +572,12 @@ assert "collider.height < collider.radius * 2f" in cattle_batch_validator
 assert "IsFinite(lodGroup.size)" in cattle_batch_validator
 assert "lodGroup.localReferencePoint" in cattle_batch_validator
 assert "RenderSettings.ambientMode != AmbientMode.Trilight" in cattle_batch_validator
+
+
+# The generated interaction capsule must cover the visible production cattle bounds.
+assert 'Mathf.Max(bounds.size.x, bounds.size.z) * 0.5f' in cattle_prefab_builder
+assert 'var visualBounds = lods.SelectMany(lod => lod.renderers)' in cattle_batch_validator
+assert 'var colliderBounds = collider.bounds' in cattle_batch_validator
+assert 'colliderBounds.min.x > visualBounds.min.x' in cattle_batch_validator
+assert 'colliderBounds.max.z < visualBounds.max.z' in cattle_batch_validator
+assert 'colliderCoverageTolerance = 0.02f' in cattle_batch_validator

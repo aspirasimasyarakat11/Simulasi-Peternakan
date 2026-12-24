@@ -252,3 +252,9 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] LODGroup reference size and local reference point must be finite and valid.
 - [x] Lookdev scene must retain its configured ambient/reflection lighting mode.
 - Static CI checks cover validator source; actual prefab collider fit and camera/LOD behaviour still require Unity Editor Play Mode review.
+
+
+### Cattle interaction collider coverage (2026-12-24)
+- [x] Increase the generated vertical capsule radius to cover the full horizontal renderer bounds rather than a narrow 28% approximation.
+- [x] Editor validation compares collider world bounds against the combined visible bounds across all production LOD renderers, with a small numerical tolerance.
+- Static checks verify the coverage gate exists; actual collider shape and click selection still require Unity Editor Play Mode review.
