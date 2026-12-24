@@ -49,6 +49,41 @@ namespace LivestockDynasty.Persistence
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
+
+        /// <summary>
+        /// Summarizes measured production by species, output type, and unit.
+        /// This is a physical-output report only; it does not invent sales or revenue.
+        /// </summary>
+        public async Task<IReadOnlyList<SpeciesProductionSummary>> GetFarmSummaryBySpeciesAsync(
+            string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var summaries = new List<SpeciesProductionSummary>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT a.species_code, p.output_type, p.unit_code, SUM(p.quantity),
+                CASE WHEN SUM(p.quantity) = 0 THEN 0 ELSE SUM(p.quantity * p.quality_score) / SUM(p.quantity) END,
+                COUNT(*), COUNT(DISTINCT p.lot_id), MIN(p.simulation_hour), MAX(p.simulation_hour)
+                FROM animal_production_records p
+                INNER JOIN animals a ON a.animal_id = p.animal_id
+                WHERE p.farm_id = $farm
+                GROUP BY a.species_code, p.output_type, p.unit_code
+                ORDER BY a.species_code, p.output_type, p.unit_code";
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var outputType = (ProductionOutputType)reader.GetInt32(1);
+                if (!Enum.IsDefined(typeof(ProductionOutputType), outputType))
+                    throw new InvalidOperationException("Database contains an unknown production output type.");
+                summaries.Add(new SpeciesProductionSummary(reader.GetString(0), outputType,
+                    reader.GetString(2), reader.GetDouble(3), reader.GetDouble(4),
+                    reader.GetInt64(5), reader.GetInt64(6), reader.GetInt64(7), reader.GetInt64(8)));
+            }
+            return summaries.AsReadOnly();
+        }
+
         /// <summary>
         /// Summarizes production without combining incompatible units. Quality is weighted
         /// by produced quantity; lot count excludes unassigned lots.
