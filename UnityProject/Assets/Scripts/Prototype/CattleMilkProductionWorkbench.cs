@@ -74,7 +74,9 @@ namespace LivestockDynasty.UnityPrototype
                 if (actor == null || !AnimalId.TryParse(actor.PersistentAnimalId, out var id))
                 {
                     _animal = null;
-                    _loadedAnimalId = null;
+                    // Cache the raw selection token too: an unregistered prototype actor
+                    // must not trigger a database refresh on every visible GUI frame.
+                    _loadedAnimalId = actor == null ? null : actor.PersistentAnimalId;
                     _status = "Select a registered female cattle in the farm.";
                 }
                 else
