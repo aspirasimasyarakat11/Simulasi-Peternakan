@@ -13,6 +13,7 @@ namespace LivestockDynasty.UnityPrototype
         private FeedManagementWorkbench _feedWorkbench;
         private HorseTrainingWorkbench _trainingWorkbench;
         private AvianProductionWorkbench _poultryWorkbench;
+        private SmallRuminantProductionWorkbench _smallRuminantWorkbench;
         private AvianHatcheryWorkbench _hatcheryWorkbench;
         private PoultryPerformanceWorkbench _performanceWorkbench;
         private AnimalRegistrationWorkbench _registrationWorkbench;
@@ -65,6 +66,7 @@ namespace LivestockDynasty.UnityPrototype
                 var feed = GetOrFindWorkbench(ref _feedWorkbench);
                 var training = GetOrFindWorkbench(ref _trainingWorkbench);
                 var poultry = GetOrFindWorkbench(ref _poultryWorkbench);
+                var smallRuminants = GetOrFindWorkbench(ref _smallRuminantWorkbench);
                 var hatchery = GetOrFindWorkbench(ref _hatcheryWorkbench);
                 var performance = GetOrFindWorkbench(ref _performanceWorkbench);
                 var registration = GetOrFindWorkbench(ref _registrationWorkbench);
@@ -73,7 +75,9 @@ namespace LivestockDynasty.UnityPrototype
                 var mammalianBirth = GetOrFindWorkbench(ref _mammalianBirthWorkbench);
                 var astraCare = GetOrFindWorkbench(ref _astraCareWorkbench);
                 return (feed != null && feed.IsVisible) || (training != null && training.IsVisible) ||
-                    (poultry != null && poultry.IsVisible) || (hatchery != null && hatchery.IsVisible) ||
+                    (poultry != null && poultry.IsVisible) ||
+                    (smallRuminants != null && smallRuminants.IsVisible) ||
+                    (hatchery != null && hatchery.IsVisible) ||
                     (performance != null && performance.IsVisible) ||
                     (registration != null && registration.IsVisible) ||
                     (mammalianBreeding != null && mammalianBreeding.IsVisible) ||
