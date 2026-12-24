@@ -79,7 +79,7 @@ namespace LivestockDynasty.Persistence
             return results;
         }
 
-        public async Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSellerSalesAsync(
+        public Task<IReadOnlyList<PersistedAnimalSaleSettlement>> ReadSellerSalesAsync(
             string farmId, long startHour, long endHour,
             CancellationToken cancellationToken = default)
         {
