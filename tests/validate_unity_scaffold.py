@@ -502,3 +502,13 @@ assert "using var mutationLease = await Database.Operations.EnterMutationAsync()
 assert "RegisterSceneAnimalsUnderExclusiveLeaseAsync(IDisposable exclusiveLease)" in database_bootstrap
 assert "IsActiveExclusiveLease(exclusiveLease)" in database_bootstrap
 assert "RegisterSceneAnimalsUnderExclusiveLeaseAsync(exclusiveLease)" in prototype_bootstrap
+
+
+# Strict cattle LOD validation must only accept the hero Animator skeleton.
+cattle_batch_validator = (UNITY / "Assets" / "Editor" / "CattleVerticalSliceBatchValidator.cs").read_text(encoding="utf-8")
+assert "animators[0].transform.GetComponentsInChildren<Transform>(true)" in cattle_batch_validator
+assert "animators[0].transform.root.GetComponentsInChildren<Transform>(true)" not in cattle_batch_validator
+assert "authoritative hero skeleton" in cattle_batch_validator
+assert "bindposes.Length != skinned.bones.Length" in cattle_batch_validator
+assert "LOD transition thresholds must descend" in cattle_batch_validator
+assert 'new[] { "Idle", "Graze", "Walk", "Trot" }' in cattle_batch_validator
