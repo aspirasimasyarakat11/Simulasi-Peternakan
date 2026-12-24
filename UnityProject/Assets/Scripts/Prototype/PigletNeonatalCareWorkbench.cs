@@ -224,11 +224,13 @@ namespace LivestockDynasty.UnityPrototype
 
         private async void RecordObservation()
         {
-            using var lease = await _database.Operations.EnterMutationAsync();
-            if (_busy || !_ready || _piglets.Length == 0) return;
+            // Claim the UI mutation synchronously before awaiting the database lease.
+            // Otherwise two rapid clicks can queue and both append duplicate observations.
+            if (_busy || !_ready || _piglets.Length == 0 || _database == null) return;
             _busy = true;
             try
             {
+                using var lease = await _database.Operations.EnterMutationAsync();
                 var piglet = _piglets[_pigletIndex];
                 if (_currentTime < piglet.BirthTime)
                     throw new InvalidOperationException("Observation time cannot precede verified piglet birth.");
@@ -255,14 +257,13 @@ namespace LivestockDynasty.UnityPrototype
                     _survivalIndex == 2 ? _mortalityReason : null,
                     string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim());
                 await _store.RecordAsync(observation);
-                _busy = false;
+                _history = _history.Concat(new[] { observation }).ToArray();
                 _birthWeightKg = "";
                 _firstColostrumHour = "";
                 _colostrumVolumeMl = "";
                 _colostrumBrix = "";
                 _mortalityReason = "";
                 _notes = "";
-                await RefreshAsync();
                 _status = "Saved append-only piglet observation at simulation hour " +
                     _currentTime.TotalHours + ".";
             }
