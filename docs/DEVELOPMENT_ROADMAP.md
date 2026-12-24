@@ -242,3 +242,8 @@ No milestone is called finished solely because its design document exists. Each 
 - Tighten LOD validation so source skeletons imported with lower-detail FBXs cannot accidentally satisfy the hero-bone check.
 - Check bind-pose/bone cardinality, descending LOD thresholds, single Animator, and the four required controller states.
 - Run the unified validator in Unity Editor before declaring the vertical slice accepted.
+
+
+### Cattle animation acceptance
+- Extend the Editor validator to inspect actual state motion assignments, clip duration, loop settings, root-motion mode, and animated LOD cross-fades.
+- Next: verify animation playback and transition quality in Play Mode after running the Unity Editor batch validation.
