@@ -33,7 +33,7 @@ namespace LivestockDynasty.Persistence
             if (settlement == null) throw new ArgumentNullException(nameof(settlement));
             decimal acquisitionCost = await _acquisitionCosts.GetRecordedAcquisitionCostAsync(
                 settlement.AnimalId, settlement.SellerFarmId,
-                settlement.SettledAt.TotalHours, settlement.CurrencyCode, cancellationToken)
+                ownershipStartHour, settlement.CurrencyCode, cancellationToken)
                 .ConfigureAwait(false);
             return await GetReportAsync(settlement, ownershipStartHour, acquisitionCost,
                 cancellationToken).ConfigureAwait(false);
