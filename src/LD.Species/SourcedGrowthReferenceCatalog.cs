@@ -14,11 +14,15 @@ namespace LivestockDynasty.Species
     {
         private readonly List<AgeBandGrowthReference> _ageBandReferences =
             new List<AgeBandGrowthReference>();
+        private readonly List<SourcedGompertzGrowthReference> _gompertzReferences =
+            new List<SourcedGompertzGrowthReference>();
         private readonly List<BaliCattleGrowthReference> _baliCattleReferences =
             new List<BaliCattleGrowthReference>();
 
         public IReadOnlyList<AgeBandGrowthReference> AgeBandReferences =>
             new ReadOnlyCollection<AgeBandGrowthReference>(_ageBandReferences);
+        public IReadOnlyList<SourcedGompertzGrowthReference> GompertzReferences =>
+            new ReadOnlyCollection<SourcedGompertzGrowthReference>(_gompertzReferences);
         public IReadOnlyList<BaliCattleGrowthReference> BaliCattleReferences =>
             new ReadOnlyCollection<BaliCattleGrowthReference>(_baliCattleReferences);
 
@@ -31,6 +35,26 @@ namespace LivestockDynasty.Species
                 string.Equals(existing.SexScope, reference.SexScope, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("A growth reference with the same species, breed, and sex scope already exists.");
             _ageBandReferences.Add(reference);
+        }
+
+        public void Add(SourcedGompertzGrowthReference reference)
+        {
+            if (reference == null) throw new ArgumentNullException(nameof(reference));
+            if (_gompertzReferences.Any(existing =>
+                string.Equals(existing.SpeciesCode, reference.SpeciesCode, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(existing.BreedId, reference.BreedId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(existing.SexScope, reference.SexScope, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("A Gompertz growth reference with the same species, breed, and sex scope already exists.");
+            _gompertzReferences.Add(reference);
+        }
+
+        public SourcedGompertzGrowthReference FindGompertzReference(string speciesCode, string breedId)
+        {
+            if (string.IsNullOrWhiteSpace(speciesCode)) throw new ArgumentException("Species code is required.", nameof(speciesCode));
+            if (string.IsNullOrWhiteSpace(breedId)) throw new ArgumentException("Breed ID is required.", nameof(breedId));
+            return _gompertzReferences.FirstOrDefault(reference =>
+                string.Equals(reference.SpeciesCode, speciesCode.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(reference.BreedId, breedId.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         public void Add(BaliCattleGrowthReference reference)
@@ -65,6 +89,7 @@ namespace LivestockDynasty.Species
             catalog.Add(KacangGoatGrowthReferenceFactory.Create(AnimalSex.Female));
             catalog.Add(PeranakanEtawahGrowthReferenceFactory.CreateFemale());
             catalog.Add(GarutSheepGrowthReferenceFactory.Create());
+            catalog.Add(LocalWhiteMuscovyGrowthReferenceFactory.Create());
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Male));
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Female));
             catalog.Add(BaliCattleGrowthProfileFactory.CreateRegionalReference("Bali"));
