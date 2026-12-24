@@ -65,6 +65,7 @@ namespace LivestockDynasty.Species
             catalog.Add(KacangGoatGrowthReferenceFactory.Create(AnimalSex.Female));
             catalog.Add(PeranakanEtawahGrowthReferenceFactory.CreateFemale());
             catalog.Add(GarutSheepGrowthReferenceFactory.Create());
+            catalog.Add(NorthInsanaLocalPigGrowthReferenceFactory.Create());
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Male));
             catalog.Add(ThoroughbredGrowthReferenceFactory.Create(AnimalSex.Female));
             catalog.Add(BaliCattleGrowthProfileFactory.CreateRegionalReference("Bali"));
