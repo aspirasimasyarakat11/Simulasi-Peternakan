@@ -10,6 +10,16 @@ namespace LivestockDynasty.UnityPrototype
     {
         private PrototypeAnimalActor _selected;
         private string _message = "Click an animal to inspect it.";
+        private FeedManagementWorkbench _feedWorkbench;
+        private HorseTrainingWorkbench _trainingWorkbench;
+        private AvianProductionWorkbench _poultryWorkbench;
+        private AvianHatcheryWorkbench _hatcheryWorkbench;
+        private PoultryPerformanceWorkbench _performanceWorkbench;
+        private AnimalRegistrationWorkbench _registrationWorkbench;
+        private MammalianBreedingWorkbench _mammalianBreedingWorkbench;
+        private AnimalGeneticsWorkbench _geneticsWorkbench;
+        private MammalianBirthWorkbench _mammalianBirthWorkbench;
+        private AstraCareWorkbench _astraCareWorkbench;
 
         public PrototypeAnimalActor SelectedAnimal => _selected;
 
@@ -45,23 +55,23 @@ namespace LivestockDynasty.UnityPrototype
             _message = "No animal selected. Click an animal to inspect it.";
         }
 
-        private static bool IsPointerOverPrototypeGui()
+        private bool IsPointerOverPrototypeGui()
         {
             float guiY = Screen.height - Input.mousePosition.y;
             if (Input.mousePosition.x <= 496 && guiY <= 626) return true;
             if (Input.mousePosition.x <= 386 && guiY >= Screen.height - 240) return true;
             if (Input.mousePosition.x >= Screen.width - 430)
             {
-                var feed = FindFirstObjectByType<FeedManagementWorkbench>();
-                var training = FindFirstObjectByType<HorseTrainingWorkbench>();
-                var poultry = FindFirstObjectByType<AvianProductionWorkbench>();
-                var hatchery = FindFirstObjectByType<AvianHatcheryWorkbench>();
-                var performance = FindFirstObjectByType<PoultryPerformanceWorkbench>();
-                var registration = FindFirstObjectByType<AnimalRegistrationWorkbench>();
-                var mammalianBreeding = FindFirstObjectByType<MammalianBreedingWorkbench>();
-                var genetics = FindFirstObjectByType<AnimalGeneticsWorkbench>();
-                var mammalianBirth = FindFirstObjectByType<MammalianBirthWorkbench>();
-                var astraCare = FindFirstObjectByType<AstraCareWorkbench>();
+                var feed = GetOrFindWorkbench(ref _feedWorkbench);
+                var training = GetOrFindWorkbench(ref _trainingWorkbench);
+                var poultry = GetOrFindWorkbench(ref _poultryWorkbench);
+                var hatchery = GetOrFindWorkbench(ref _hatcheryWorkbench);
+                var performance = GetOrFindWorkbench(ref _performanceWorkbench);
+                var registration = GetOrFindWorkbench(ref _registrationWorkbench);
+                var mammalianBreeding = GetOrFindWorkbench(ref _mammalianBreedingWorkbench);
+                var genetics = GetOrFindWorkbench(ref _geneticsWorkbench);
+                var mammalianBirth = GetOrFindWorkbench(ref _mammalianBirthWorkbench);
+                var astraCare = GetOrFindWorkbench(ref _astraCareWorkbench);
                 return (feed != null && feed.IsVisible) || (training != null && training.IsVisible) ||
                     (poultry != null && poultry.IsVisible) || (hatchery != null && hatchery.IsVisible) ||
                     (performance != null && performance.IsVisible) ||
@@ -72,6 +82,13 @@ namespace LivestockDynasty.UnityPrototype
                     (astraCare != null && astraCare.IsVisible);
             }
             return false;
+        }
+
+        private static T GetOrFindWorkbench<T>(ref T cached) where T : Component
+        {
+            if (cached == null)
+                cached = FindFirstObjectByType<T>();
+            return cached;
         }
 
         public void OnHorseTrainingSessionRecorded(string horseId)
