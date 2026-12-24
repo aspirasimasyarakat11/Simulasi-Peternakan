@@ -236,3 +236,9 @@ No milestone is called finished solely because its design document exists. Each 
 - The final uncovered runtime write was scene-animal identity registration during scene startup/restore.
 - Startup and ordinary registration now acquire mutation leases; restore-time registration requires the exact active exclusive lease.
 - Continue checking new workbench/write paths against the shared operation coordinator.
+
+
+### Cattle vertical-slice validation hardening
+- Tighten LOD validation so source skeletons imported with lower-detail FBXs cannot accidentally satisfy the hero-bone check.
+- Check bind-pose/bone cardinality, descending LOD thresholds, single Animator, and the four required controller states.
+- Run the unified validator in Unity Editor before declaring the vertical slice accepted.
