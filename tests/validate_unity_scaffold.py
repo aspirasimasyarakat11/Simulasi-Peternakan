@@ -581,3 +581,12 @@ assert 'var colliderBounds = collider.bounds' in cattle_batch_validator
 assert 'colliderBounds.min.x > visualBounds.min.x' in cattle_batch_validator
 assert 'colliderBounds.max.z < visualBounds.max.z' in cattle_batch_validator
 assert 'colliderCoverageTolerance = 0.02f' in cattle_batch_validator
+
+
+# Runtime selection marker materials are owned by their animal actor and must be released.
+assert "private Material _selectionMarkerMaterial;" in animal_actor
+assert "_selectionMarkerMaterial = new Material(shader);" in animal_actor
+assert "renderer.sharedMaterial = _selectionMarkerMaterial;" in animal_actor
+assert "private void OnDestroy()" in animal_actor
+assert "Destroy(_selectionMarkerMaterial);" in animal_actor
+assert "DestroyImmediate(_selectionMarkerMaterial);" in animal_actor

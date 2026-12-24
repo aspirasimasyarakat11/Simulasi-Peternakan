@@ -19,6 +19,7 @@ namespace LivestockDynasty.UnityPrototype
     public sealed class PrototypeAnimalActor : MonoBehaviour
     {
         private GameObject _selectionMarker;
+        private Material _selectionMarkerMaterial;
         private Animator _presentationAnimator;
         private Coroutine _presentationCueRoutine;
         private static readonly int ActivityParameter = Animator.StringToHash("Activity");
@@ -51,11 +52,24 @@ namespace LivestockDynasty.UnityPrototype
             var renderer = _selectionMarker.GetComponent<Renderer>();
             var shader = Shader.Find("Universal Render Pipeline/Lit") ??
                          Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
-            var material = new Material(shader);
-            material.color = new Color(1f, 0.78f, 0.12f);
-            renderer.sharedMaterial = material;
+            _selectionMarkerMaterial = new Material(shader);
+            _selectionMarkerMaterial.name = "LD_Runtime_SelectionMarker_Material";
+            _selectionMarkerMaterial.color = new Color(1f, 0.78f, 0.12f);
+            renderer.sharedMaterial = _selectionMarkerMaterial;
             _selectionMarker.SetActive(false);
             NeedsAttention = needsAttention;
+        }
+
+        private void OnDestroy()
+        {
+            if (_selectionMarkerMaterial != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(_selectionMarkerMaterial);
+                else
+                    DestroyImmediate(_selectionMarkerMaterial);
+                _selectionMarkerMaterial = null;
+            }
         }
 
         public void SetPersistentAnimalId(string animalId, bool birthTimeKnown = false)
