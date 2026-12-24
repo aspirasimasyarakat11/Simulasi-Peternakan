@@ -8,10 +8,9 @@ using Microsoft.Data.Sqlite;
 namespace LivestockDynasty.Persistence
 {
     /// <summary>
-    /// Resolves the seller's acquisition cost from the exact AnimalPurchase ledger
-    /// entry linked to the latest ownership transfer into that farm.
-    /// Animals with no recorded incoming transfer (for example, farm-born stock)
-    /// have a recorded acquisition cost of zero.
+    /// Resolves acquisition cost from the exact AnimalPurchase ledger entry
+    /// linked to the latest ownership transfer into the selling farm.
+    /// Animals without a recorded incoming transfer have zero recorded acquisition cost.
     /// </summary>
     public sealed class SqliteAnimalAcquisitionCostStore
     {
@@ -42,23 +41,21 @@ namespace LivestockDynasty.Persistence
                     ORDER BY simulation_hour DESC, transfer_id DESC
                     LIMIT 1
                 )
-                SELECT t.reference_code, f.amount_decimal, f.currency_code, f.transaction_type
+                SELECT t.new_owner_farm_id, f.amount_decimal, f.currency_code, f.transaction_type
                 FROM latest_transfer t
                 LEFT JOIN farm_finance_transactions f
                   ON f.farm_id = t.new_owner_farm_id
-                 AND f.reference_code = t.reference_code
-                WHERE t.new_owner_farm_id = $farm";
+                 AND f.reference_code = t.reference_code";
             command.Parameters.AddWithValue("$animal", animalId.ToString());
             command.Parameters.AddWithValue("$saleHour", saleHour);
-            command.Parameters.AddWithValue("$farm", farmId.Trim());
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                // No incoming transfer is valid for animals born on this farm or
-                // animals whose initial ownership predates transfer-history tracking.
-                return 0m;
-            }
+                return 0m; // Farm-born stock or initial ownership before transfer tracking.
+
+            if (!string.Equals(reader.GetString(0), farmId.Trim(), StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    "The latest recorded owner does not match the farm reporting this animal sale.");
 
             if (reader.IsDBNull(1) || reader.IsDBNull(2) || reader.IsDBNull(3))
                 throw new InvalidOperationException(
