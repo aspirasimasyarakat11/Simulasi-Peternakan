@@ -49,5 +49,32 @@ namespace LivestockDynasty.Persistence
             return result.OrderBy(x => x.ObservedAt.TotalHours)
                 .ThenBy(x => x.SourceCode, StringComparer.Ordinal).ToArray();
         }
+
+        /// <summary>Calculates observed ADG between consecutive measured points in a history.</summary>
+        public IReadOnlyList<AnimalGrowthTrend> BuildTrends(AnimalIdentity identity,
+            IReadOnlyList<AnimalWeightHistoryEntry> history)
+        {
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
+            if (history == null) throw new ArgumentNullException(nameof(history));
+            if (history.Any(x => x == null)) throw new ArgumentException("Weight history cannot contain null entries.", nameof(history));
+            if (history.Any(x => x.AnimalId != identity.Id))
+                throw new InvalidOperationException("Every weight-history entry must belong to the supplied animal.");
+
+            var ordered = history.OrderBy(x => x.ObservedAt.TotalHours)
+                .ThenBy(x => x.SourceCode, StringComparer.Ordinal).ToArray();
+            var engine = new AnimalGrowthTrendEngine();
+            var trends = new List<AnimalGrowthTrend>();
+            for (var i = 1; i < ordered.Length; i++)
+            {
+                var previous = ordered[i - 1];
+                var current = ordered[i];
+                if (current.ObservedAt <= previous.ObservedAt)
+                    throw new InvalidOperationException("Weight history must have distinct, increasing observation times to calculate growth.");
+                trends.Add(engine.Assess(identity,
+                    new AnimalWeightObservation(previous.AnimalId, previous.ObservedAt, previous.WeightKg),
+                    new AnimalWeightObservation(current.AnimalId, current.ObservedAt, current.WeightKg)));
+            }
+            return trends;
+        }
     }
 }
