@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LivestockDynasty.Core;
 
 namespace LivestockDynasty.Species
@@ -13,6 +14,17 @@ namespace LivestockDynasty.Species
         private readonly GrowthReferenceComparisonEngine _ageBandEngine = new GrowthReferenceComparisonEngine();
         private readonly GompertzGrowthReferenceComparisonEngine _gompertzEngine =
             new GompertzGrowthReferenceComparisonEngine();
+        private readonly SpeciesRationEvaluator _rationEvaluator;
+
+        public AnimalDevelopmentAssessmentEngine()
+            : this(new SpeciesRationEvaluator())
+        {
+        }
+
+        public AnimalDevelopmentAssessmentEngine(SpeciesRationEvaluator rationEvaluator)
+        {
+            _rationEvaluator = rationEvaluator ?? throw new ArgumentNullException(nameof(rationEvaluator));
+        }
 
         public AnimalDevelopmentAssessment Assess(AnimalIdentity identity,
             AnimalConditionSnapshot currentCondition,
@@ -21,7 +33,7 @@ namespace LivestockDynasty.Species
             SourcedGompertzGrowthReference gompertzReference = null,
             GeneticEvaluation geneticMerit = null,
             SpeciesNutrientRequirementProfile nutritionProfile = null,
-            RationEvaluation plannedRation = null,
+            IEnumerable<RationLine> plannedRation = null,
             string animalClass = null,
             string productionStage = null)
         {
@@ -49,33 +61,25 @@ namespace LivestockDynasty.Species
                  !string.Equals(geneticMerit.SpeciesCode, identity.SpeciesCode, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Genetic evaluation must belong to the assessed animal and species.");
 
-            ValidateRationInputs(identity, nutritionProfile, plannedRation, animalClass, productionStage);
+            var rationEvaluation = EvaluatePlannedRation(identity, nutritionProfile,
+                plannedRation, animalClass, productionStage);
 
             return new AnimalDevelopmentAssessment(identity, currentCondition.ObservedAt,
                 trend, ageBandComparison, gompertzComparison, geneticMerit,
-                plannedRation, nutritionProfile);
+                rationEvaluation, nutritionProfile);
         }
 
-        private static void ValidateRationInputs(AnimalIdentity identity,
-            SpeciesNutrientRequirementProfile profile, RationEvaluation ration,
+        private RationEvaluation EvaluatePlannedRation(AnimalIdentity identity,
+            SpeciesNutrientRequirementProfile profile, IEnumerable<RationLine> ration,
             string animalClass, string productionStage)
         {
             if ((profile == null) != (ration == null))
-                throw new ArgumentException("Nutrition profile and planned ration evaluation must be supplied together.");
-            if (profile == null) return;
-            if (!profile.IsApprovedForGameplay)
-                throw new InvalidOperationException("Nutrition profile is not approved for gameplay.");
-            if (!string.Equals(profile.SpeciesCode, identity.SpeciesCode, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Nutrition profile species does not match the animal.");
-            if (!string.Equals(profile.BreedScope, "all", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(profile.BreedScope, identity.BreedId, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Nutrition profile breed scope does not match the animal.");
-            if (string.IsNullOrWhiteSpace(animalClass) ||
-                !string.Equals(profile.AnimalClass, animalClass.Trim(), StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Nutrition profile animal class does not match the assessment.");
-            if (string.IsNullOrWhiteSpace(productionStage) ||
-                !string.Equals(profile.ProductionStage, productionStage.Trim(), StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Nutrition profile production stage does not match the assessment.");
+                throw new ArgumentException("Nutrition profile and planned ration lines must be supplied together.");
+            if (profile == null) return null;
+            if (string.IsNullOrWhiteSpace(animalClass) || string.IsNullOrWhiteSpace(productionStage))
+                throw new ArgumentException("Animal class and production stage are required for ration assessment.");
+            return _rationEvaluator.Evaluate(identity.SpeciesCode, identity.BreedId,
+                animalClass, productionStage, ration, profile);
         }
     }
 }
