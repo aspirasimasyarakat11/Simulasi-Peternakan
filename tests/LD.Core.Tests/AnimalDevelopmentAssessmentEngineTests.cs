@@ -95,7 +95,7 @@ namespace LivestockDynasty.Tests
             Assert.Throws<ArgumentException>(() =>
                 new AnimalDevelopmentAssessmentEngine().Assess(identity, condition,
                     nutritionProfile: wrongBreed,
-                    plannedRation: new RationEvaluation(1, 2, 10, 10, 1, 1, 1m, true, Array.Empty<string>()),
+                    plannedRation: BuildRationLines(),
                     animalClass: "grower", productionStage: "growth"));
         }
 
@@ -116,7 +116,7 @@ namespace LivestockDynasty.Tests
                 nutritionProfile: profile, plannedRation: rationLines,
                 animalClass: "adult", productionStage: "growth"));
             Assert.Throws<ArgumentException>(() => engine.Assess(identity, condition,
-                nutritionProfile: profile, plannedRation: ration,
+                nutritionProfile: profile, plannedRation: rationLines,
                 animalClass: "grower", productionStage: "maintenance"));
         }
 
