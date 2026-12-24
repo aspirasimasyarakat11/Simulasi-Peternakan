@@ -438,7 +438,7 @@ def main():
     connection.executescript(FEED_HISTORY_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(FEED_DISAPPEARANCE_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(TREATMENT_MIGRATION.read_text(encoding="utf-8"))
-    connection.executescript(BIRTH_TIME_MIGRATION.read_text(encoding="utf-8"))
+
     connection.executescript(FEED_INGREDIENT_MIGRATION.read_text(encoding="utf-8"))
     connection.executescript(PROTOTYPE_BUILDING_MIGRATION.read_text(encoding="utf-8"))
     assert connection.execute("SELECT birth_time_known FROM animals WHERE animal_id='animal-1'").fetchone()[0] == 1
