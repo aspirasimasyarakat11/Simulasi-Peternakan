@@ -66,6 +66,10 @@ namespace LivestockDynasty.UnityPrototype.Editor
             if (prefab == null)
                 throw new InvalidOperationException("The generated cattle prefab is missing.");
 
+            var animalActor = prefab.GetComponent<PrototypeAnimalActor>();
+            if (animalActor == null)
+                throw new InvalidOperationException("The production cattle prefab must carry its root PrototypeAnimalActor.");
+
             var lodGroup = prefab.GetComponent<LODGroup>();
             if (lodGroup == null)
                 throw new InvalidOperationException("The generated cattle prefab has no LODGroup.");
