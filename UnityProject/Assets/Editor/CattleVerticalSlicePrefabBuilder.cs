@@ -26,12 +26,16 @@ namespace LivestockDynasty.UnityPrototype.Editor
         private const string RendererDataPath = "Assets/Settings/LD_UniversalRenderer.asset";
         private const string PipelineAssetPath = "Assets/Settings/LD_UniversalRenderPipeline.asset";
         private const string MaterialFolder = "Assets/Art/Cattle/Materials";
+        private const string ReboundMeshFolder = "Assets/Art/Cattle/ReboundMeshes";
         private const string UrpLitShaderName = "Universal Render Pipeline/Lit";
 
         [MenuItem("Livestock Dynasty/Build Cattle Vertical Slice Prefab")]
         public static void Build()
         {
             EnsureUrpPipeline();
+            EnsureFolder(ReboundMeshFolder);
+            string meshBuildFolder = ReboundMeshFolder + "/Build_" + Guid.NewGuid().ToString("N");
+            EnsureFolder(meshBuildFolder);
             var lod0Asset = LoadModel(Lod0Path, true);
             var lod1Asset = LoadModel(Lod1Path, false);
             var lod2Asset = LoadModel(Lod2Path, false);
@@ -56,8 +60,8 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 if (lod0Renderers.Length == 0)
                     throw new InvalidOperationException("LOD0 contains no skinned mesh renderers.");
 
-                var lod1 = CreateLowerLod(lod1Asset, root.transform, "LOD1", boneMap);
-                var lod2 = CreateLowerLod(lod2Asset, root.transform, "LOD2", boneMap);
+                var lod1 = CreateLowerLod(lod1Asset, root.transform, "LOD1", boneMap, meshBuildFolder);
+                var lod2 = CreateLowerLod(lod2Asset, root.transform, "LOD2", boneMap, meshBuildFolder);
 
                 var group = root.AddComponent<LODGroup>();
                 group.fadeMode = LODFadeMode.CrossFade;
@@ -86,6 +90,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
                 if (savedPrefab == null)
                     throw new InvalidOperationException("Unity did not save the cattle vertical-slice prefab.");
                 ValidateSavedPrefab();
+                CleanupOldReboundMeshBuilds(meshBuildFolder);
                 Debug.Log("Built and validated cattle vertical-slice prefab: " + PrefabPath);
             }
             finally
@@ -503,7 +508,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
         }
 
         private static SkinnedMeshRenderer[] CreateLowerLod(GameObject asset, Transform root,
-            string name, IReadOnlyDictionary<string, Transform> boneMap)
+            string name, IReadOnlyDictionary<string, Transform> boneMap, string meshBuildFolder)
         {
             var instance = PrefabUtility.InstantiatePrefab(asset) as GameObject;
             if (instance == null) throw new InvalidOperationException("Could not instantiate " + name + ".");
@@ -516,6 +521,7 @@ namespace LivestockDynasty.UnityPrototype.Editor
             var renderers = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if (renderers.Length == 0)
                 throw new InvalidOperationException(name + " contains no skinned mesh renderers.");
+            int rendererIndex = 0;
             foreach (var renderer in renderers)
             {
                 var rebound = new Transform[renderer.bones.Length];
@@ -532,8 +538,35 @@ namespace LivestockDynasty.UnityPrototype.Editor
                         throw new InvalidOperationException(name + " root bone is missing from LOD0.");
                     renderer.rootBone = rootBone;
                 }
+
+                // Imported lower-LOD bind poses refer to their own source skeleton.
+                // Recalculate them against the hero bones and this renderer's final
+                // transform, then persist a separate mesh asset used by the prefab.
+                var reboundMesh = UnityEngine.Object.Instantiate(renderer.sharedMesh);
+                reboundMesh.name = "LD_Cattle_" + name + "_" + SanitizeAssetName(renderer.gameObject.name) +
+                    "_" + rendererIndex;
+                var bindposes = new Matrix4x4[rebound.Length];
+                Matrix4x4 rendererToWorld = renderer.transform.localToWorldMatrix;
+                for (int index = 0; index < rebound.Length; index++)
+                    bindposes[index] = rebound[index].worldToLocalMatrix * rendererToWorld;
+                reboundMesh.bindposes = bindposes;
+
+                string meshPath = meshBuildFolder + "/" + reboundMesh.name + ".asset";
+                AssetDatabase.CreateAsset(reboundMesh, meshPath);
+                renderer.sharedMesh = reboundMesh;
+                rendererIndex++;
             }
             return renderers;
+        }
+
+        private static void CleanupOldReboundMeshBuilds(string currentBuildFolder)
+        {
+            string[] folders = AssetDatabase.GetSubFolders(ReboundMeshFolder);
+            foreach (string folder in folders)
+                if (!string.Equals(folder, currentBuildFolder, StringComparison.Ordinal))
+                    AssetDatabase.DeleteAsset(folder);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
         }
 
         private static void EnsureFolder(string path)
