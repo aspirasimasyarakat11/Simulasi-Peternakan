@@ -208,6 +208,9 @@ assert "SellLotAsync" in small_ruminant_workbench
 assert "_smallRuminantProductionWorkbench.InitializePersistent" in bootstrap
 assert "_smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open goat milk & sheep wool" in bootstrap
+assert "(_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible)" in bootstrap
+assert "SmallRuminantProductionWorkbench _smallRuminantWorkbench" in selection_controller
+assert "smallRuminants != null && smallRuminants.IsVisible" in selection_controller
 update_method = bootstrap.split("private void Update()", 1)[1].split("private void BuildFarm()", 1)[0]
 persistent_init = bootstrap.split("private async void InitializePersistentDatabaseAsync()", 1)[1].split("private async System.Threading.Tasks.Task PersistWorldClockAsync", 1)[0]
 assert "AddComponent<SmallRuminantProductionWorkbench>()" not in update_method, "Small-ruminant workbench must not be created every frame"
