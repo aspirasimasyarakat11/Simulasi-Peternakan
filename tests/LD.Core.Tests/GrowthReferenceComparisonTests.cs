@@ -82,6 +82,51 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
+        public void ComparesNorthInsanaPigAgainstMixedSexAgeBandReference()
+        {
+            var identity = new AnimalIdentity(AnimalId.NewId(), "pig", "north-insana-local", "farm",
+                AnimalSex.Male, new SimulationTime(0));
+            var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(90 * 24),
+                5.2, 3, 90, 95, 5);
+
+            var found = new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
+                NorthInsanaLocalPigGrowthReferenceFactory.Create(), out var comparison);
+
+            Assert.True(found);
+            Assert.Equal(90, comparison.AnimalAgeDays);
+            Assert.Equal(4.34, comparison.MeanWeightKg);
+            Assert.Equal(0.86, comparison.DeviationKg, 6);
+            Assert.Equal("Mixed sex; sex-specific results not reported", comparison.SexScope);
+            Assert.Equal(1.62, comparison.StandardDeviationKg);
+            Assert.Equal(0.86 / 1.62, comparison.ZScore.Value, 6);
+        }
+
+        [Theory]
+        [InlineData(AnimalSex.Male, true)]
+        [InlineData(AnimalSex.Female, false)]
+        public void KUBGrowthReferenceDoesNotCrossApplySexSpecificBenchmarks(AnimalSex animalSex, bool expectedMatch)
+        {
+            var identity = new AnimalIdentity(AnimalId.NewId(), "chicken", "kub", "farm",
+                animalSex, new SimulationTime(0));
+            var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(60 * 24),
+                0.70, 3, 90, 95, 5);
+
+            var found = new GrowthReferenceComparisonEngine().TryCompare(identity, condition,
+                KubChickenGrowthReferenceFactory.Create(AnimalSex.Male), out var comparison);
+
+            Assert.Equal(expectedMatch, found);
+            if (expectedMatch)
+            {
+                Assert.Equal(0.650, comparison.MeanWeightKg);
+                Assert.Equal("Male", comparison.SexScope);
+            }
+            else
+            {
+                Assert.Null(comparison);
+            }
+        }
+
+        [Fact]
         public void RejectsConditionForDifferentAnimal()
         {
             var identity = new AnimalIdentity(AnimalId.NewId(), "horse", "thoroughbred", "farm",
