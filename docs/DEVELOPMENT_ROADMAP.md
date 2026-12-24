@@ -253,3 +253,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Rebind lower-detail meshes to the hero skeleton and regenerate bind-pose matrices against the final renderer transform.
 - Persist generated rebound meshes as Unity assets so the prefab does not rely on transient in-memory Mesh objects.
 - Validate every bind-pose matrix in the Editor batch gate, then visually test LOD cross-fades in Play Mode.
+
+
+### Event-driven animal presentation cues
+- Recorded events should trigger bounded visual feedback rather than leave an animal stuck in an activity animation indefinitely.
+- Keep cue duration separate from biological simulation time and expose persistent activities only when supported by actual simulation state.
+- Verify cue interruption and reset behaviour in Unity Play Mode.
