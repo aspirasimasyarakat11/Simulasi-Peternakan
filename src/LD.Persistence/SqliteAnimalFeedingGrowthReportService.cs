@@ -45,10 +45,9 @@ namespace LivestockDynasty.Persistence
             // another farm's history into memory before filtering the report window.
             var farmFeeding = await _feeding.ReadByAnimalAndFarmAsync(
                 animal.Id.ToString(), farm, cancellationToken).ConfigureAwait(false);
-            var disappearance = await _disappearance.ReadByAnimalAsync(animal.Id.ToString(), cancellationToken)
-                .ConfigureAwait(false);
-            var farmDisappearance = disappearance
-                .Where(x => string.Equals(x.FarmId, farm, StringComparison.Ordinal)).ToArray();
+            // Apply farm ownership scope in SQLite rather than loading other farms' measurements.
+            var farmDisappearance = await _disappearance.ReadByAnimalAndFarmAsync(
+                animal.Id.ToString(), farm, cancellationToken).ConfigureAwait(false);
 
             return new AnimalFeedingGrowthReportEngine().Build(animal, previous, current,
                 farmFeeding, farmDisappearance);
