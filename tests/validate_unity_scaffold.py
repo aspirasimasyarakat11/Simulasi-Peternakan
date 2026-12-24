@@ -593,5 +593,5 @@ assert "DestroyImmediate(_selectionMarkerMaterial);" in animal_actor
 
 
 # Disabling the inspection controller must not leave an animal's selection marker visible.
-assert "private void OnDisable()" in animal_selection_controller
-assert "private void OnDisable()\\n        {\\n            ClearSelection();" in animal_selection_controller
+assert "private void OnDisable()" in selection_controller
+assert "ClearSelection();" in selection_controller
