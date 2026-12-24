@@ -81,6 +81,7 @@ namespace LivestockDynasty.Persistence
             var transactionIds = new HashSet<Guid>();
             decimal openingBalance = 0m;
             decimal closingBalance = 0m;
+            bool hasWindowBalance = false;
             decimal income = 0m, expenses = 0m, operatingIncome = 0m,
                 operatingExpenses = 0m, financingInflows = 0m, financingOutflows = 0m;
             int count = 0;
@@ -127,12 +128,25 @@ namespace LivestockDynasty.Persistence
                 if (entry.BalanceAfter != expectedBalance)
                     throw new InvalidOperationException("Finance ledger balance does not reconcile with its transactions.");
 
-                if (entry.RecordedAt.TotalHours < windowStartHour)
+                if (entry.Type == FinanceTransactionType.OpeningBalance)
+                {
+                    if (entry.RecordedAt.TotalHours <= windowStartHour)
+                        openingBalance = entry.BalanceAfter;
+                    if (entry.RecordedAt.TotalHours <= windowEndHour)
+                    {
+                        closingBalance = entry.BalanceAfter;
+                        hasWindowBalance = true;
+                    }
+                }
+                else if (entry.RecordedAt.TotalHours < windowStartHour)
                     openingBalance = entry.BalanceAfter;
                 else if (entry.RecordedAt.TotalHours <= windowEndHour)
                 {
-                    if (count == 0 && openingBalance == 0m && previousSequence == 0)
-                        openingBalance = previousBalance;
+                    if (!hasWindowBalance)
+                    {
+                        closingBalance = previousBalance;
+                        hasWindowBalance = true;
+                    }
                     count++;
                     if (IsIncome(entry.Type))
                     {
@@ -152,8 +166,6 @@ namespace LivestockDynasty.Persistence
                     }
                     closingBalance = entry.BalanceAfter;
                 }
-                else if (closingBalance == 0m)
-                    closingBalance = previousBalance;
 
                 previousSequence = entry.EntrySequence;
                 previousHour = entry.RecordedAt.TotalHours;
@@ -164,11 +176,8 @@ namespace LivestockDynasty.Persistence
                 throw new InvalidOperationException("A farm finance ledger must contain its opening balance before a dashboard can be built.");
             if (!hasOpening)
                 throw new InvalidOperationException("A farm finance ledger must contain an opening balance.");
-            if (closingBalance == 0m && previousHour <= windowEndHour)
-                closingBalance = previousBalance;
-            if (windowStartHour == 0 && openingBalance == 0m)
-                openingBalance = entries[0].Type == FinanceTransactionType.OpeningBalance
-                    ? 0m : throw new InvalidOperationException("Finance ledger opening balance is missing.");
+            if (!hasWindowBalance)
+                closingBalance = openingBalance;
 
             return new FarmEconomicDashboardSnapshot(farmId.Trim(), currency,
                 windowStartHour, windowEndHour, openingBalance, closingBalance,
