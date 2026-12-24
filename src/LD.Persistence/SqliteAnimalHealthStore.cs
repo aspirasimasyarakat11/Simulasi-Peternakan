@@ -62,6 +62,29 @@ namespace LivestockDynasty.Persistence
             return result.AsReadOnly();
         }
 
+        /// <summary>Reads condition history recorded by the specified farm only.</summary>
+        public async Task<IReadOnlyList<PersistedAnimalConditionSnapshot>> ReadConditionsByAnimalAndFarmAsync(
+            AnimalId animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            ValidateFarmId(farmId);
+            var result = new List<PersistedAnimalConditionSnapshot>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT simulation_hour, live_weight_kg, body_condition_score,
+                health_score, hydration_score, stress_score
+                FROM animal_condition_snapshots
+                WHERE animal_id = $animal AND farm_id = $farm
+                ORDER BY simulation_hour, recorded_at_utc";
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                result.Add(new PersistedAnimalConditionSnapshot(farmId.Trim(), animalId,
+                    new SimulationTime(reader.GetInt64(0)), reader.GetDouble(1), reader.GetDouble(2),
+                    reader.GetDouble(3), reader.GetDouble(4), reader.GetDouble(5)));
+            return result.AsReadOnly();
+        }
+
         /// <summary>
         /// Builds descriptive weight trends from consecutive immutable condition snapshots.
         /// No growth target, diagnosis, or future weight prediction is inferred.
@@ -129,6 +152,29 @@ namespace LivestockDynasty.Persistence
                     reader.GetString(3), reader.GetInt32(4),
                     reader.IsDBNull(5) ? null : reader.GetString(5),
                     reader.IsDBNull(6) ? null : reader.GetString(6)));
+            return result.AsReadOnly();
+        }
+
+        /// <summary>Reads clinical observations recorded by the specified farm only.</summary>
+        public async Task<IReadOnlyList<PersistedHealthObservation>> ReadObservationsByAnimalAndFarmAsync(
+            AnimalId animalId, string farmId, CancellationToken cancellationToken = default)
+        {
+            ValidateFarmId(farmId);
+            var result = new List<PersistedHealthObservation>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT observation_id, simulation_hour, sign_code, severity, notes, recorded_by
+                FROM animal_health_observations
+                WHERE animal_id = $animal AND farm_id = $farm
+                ORDER BY simulation_hour, observation_id";
+            command.Parameters.AddWithValue("$animal", animalId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                result.Add(new PersistedHealthObservation(Guid.Parse(reader.GetString(0)), farmId.Trim(),
+                    animalId, new SimulationTime(reader.GetInt64(1)), reader.GetString(2),
+                    reader.GetInt32(3), reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.IsDBNull(5) ? null : reader.GetString(5)));
             return result.AsReadOnly();
         }
 
