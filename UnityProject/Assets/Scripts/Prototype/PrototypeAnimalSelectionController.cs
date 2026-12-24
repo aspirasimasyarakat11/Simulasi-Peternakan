@@ -94,9 +94,9 @@ namespace LivestockDynasty.UnityPrototype
                 if (actor != null && string.Equals(actor.PersistentAnimalId, animalId,
                     System.StringComparison.OrdinalIgnoreCase))
                 {
-                    actor.SetPresentationActivity(AnimalPresentationActivity.Graze);
+                    actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f);
                     if (_selected == actor)
-                        _message = "Feeding recorded. Showing feeding animation; simulation record is saved separately.";
+                        _message = "Feeding recorded. Showing a short feeding animation cue; simulation record is saved separately.";
                     return;
                 }
             }
