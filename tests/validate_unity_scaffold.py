@@ -589,12 +589,12 @@ assert 'colliderCoverageTolerance = 0.02f' in cattle_batch_validator
 
 
 # Runtime selection marker materials are owned by their animal actor and must be released.
-assert "private Material _selectionMarkerMaterial;" in animal_actor
-assert "_selectionMarkerMaterial = new Material(shader);" in animal_actor
-assert "renderer.sharedMaterial = _selectionMarkerMaterial;" in animal_actor
-assert "private void OnDestroy()" in animal_actor
-assert "Destroy(_selectionMarkerMaterial);" in animal_actor
-assert "DestroyImmediate(_selectionMarkerMaterial);" in animal_actor
+assert "private static Material _sharedSelectionMarkerMaterial;" in animal_actor
+assert "GetSharedSelectionMarkerMaterial()" in animal_actor
+assert "renderer.sharedMaterial = GetSharedSelectionMarkerMaterial();" in animal_actor
+assert "LD_Runtime_SharedSelectionMarker_Material" in animal_actor
+assert "_selectionMarkerMaterial" not in animal_actor
+assert "private void OnApplicationQuit()" in animal_actor
 
 
 # Prototype blockout renderers share one material and use per-renderer color property blocks.
