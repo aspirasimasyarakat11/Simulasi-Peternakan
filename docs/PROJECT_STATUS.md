@@ -245,3 +245,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Require each Idle/Graze/Walk/Trot state to be reachable from Any State using its exact Activity value.
 - [x] Reject exit-time-dependent or self transitions and excessively long cross-fades.
 - CI validates controller-building source and transition acceptance rules; generated controller transitions still require Unity Editor validation.
+
+
+### Cattle interaction and LOD bounds acceptance (2026-12-24)
+- [x] Editor validator checks the interaction CapsuleCollider exists, is enabled and vertical, and has finite positive dimensions.
+- [x] LODGroup reference size and local reference point must be finite and valid.
+- [x] Lookdev scene must retain its configured ambient/reflection lighting mode.
+- Static CI checks cover validator source; actual prefab collider fit and camera/LOD behaviour still require Unity Editor Play Mode review.
