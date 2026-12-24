@@ -30,6 +30,14 @@ namespace LivestockDynasty.Persistence
             if (feed.Any(x => x.AnimalId != animal.Id.ToString()) ||
                 disappearance.Any(x => x.AnimalId != animal.Id.ToString()))
                 throw new InvalidOperationException("Every feed history record must belong to the reported animal.");
+            var eventFarms = feed.Select(x => x.FarmId)
+                .Concat(disappearance.Select(x => x.FarmId))
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.Ordinal).ToArray();
+            if (eventFarms.Length > 1)
+                throw new InvalidOperationException("A growth report cannot combine feed events from multiple farms.");
+            if (feed.Any(x => x.SimulationHour < 0) || disappearance.Any(x => x.SimulationHour < 0))
+                throw new InvalidOperationException("Feed history simulation hours cannot be negative.");
             if (feed.Any(x => string.IsNullOrWhiteSpace(x.EventId)) ||
                 disappearance.Any(x => string.IsNullOrWhiteSpace(x.EventId)))
                 throw new InvalidOperationException("Feed history event IDs are required.");
