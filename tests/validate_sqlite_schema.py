@@ -98,7 +98,7 @@ def main():
         VALUES ('piglet-1', 'farm-1', 100, 103, 'alert', 'pig-boar',
                 'alive_observed', '2026-12-23T00:00:00Z')""")
     expect_integrity_error(connection, """UPDATE piglet_neonatal_observations
-        SET vigor_observation_code='weak_observed' WHERE piglet_id='piglet-1'")
+        SET vigor_observation_code='weak_observed' WHERE piglet_id='piglet-1'""")
 
     connection.execute("""INSERT INTO animal_health_observations
         (observation_id, farm_id, animal_id, simulation_hour, sign_code, severity, recorded_at_utc)
