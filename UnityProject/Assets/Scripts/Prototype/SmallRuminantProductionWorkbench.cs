@@ -134,6 +134,8 @@ namespace LivestockDynasty.UnityPrototype
                     long kiddingHour = ParseLong(_kiddingHour, "verified kidding hour", 0, _currentTime.TotalHours);
                     int parity = (int)ParseLong(_lactationNumber, "lactation number", 1, 30);
                     var kiddingAt = new SimulationTime(kiddingHour);
+                    if (kiddingAt < _animal.BirthTime)
+                        throw new InvalidOperationException("Kidding hour cannot precede the goat's verified birth time.");
                     if (_currentTime < kiddingAt)
                         throw new InvalidOperationException("Kidding hour cannot be later than current simulation time.");
                     lotId = "goat-milk-" + Guid.NewGuid().ToString("N");
@@ -144,6 +146,8 @@ namespace LivestockDynasty.UnityPrototype
                 }
                 else if (_animal.SpeciesCode == "sheep")
                 {
+                    if (!_animal.BirthTimeKnown || _currentTime < _animal.BirthTime)
+                        throw new InvalidOperationException("A verified sheep birth time and a later shearing time are required.");
                     if (string.IsNullOrWhiteSpace(_fleeceType))
                         throw new InvalidOperationException("Fleece type / shearing event is required.");
                     lotId = "sheep-wool-" + Guid.NewGuid().ToString("N");
