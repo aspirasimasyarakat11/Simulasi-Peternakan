@@ -154,6 +154,71 @@ namespace LivestockDynasty.Tests
             }
         }
 
+        [Fact]
+        public async Task DashboardIncludesSoldAnimalsAcrossAllSevenPlayableSpecies()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var files = Directory.GetFiles(AppContext.BaseDirectory, "00*.sql")
+                    .OrderBy(file => Path.GetFileName(file), StringComparer.Ordinal).ToArray();
+                var database = new SqliteDatabase("Data Source=" + path);
+                await database.InitializeAsync(string.Join(Environment.NewLine, files.Select(File.ReadAllText)));
+                await SeedFarmsAndAnimalsAsync(path);
+
+                var species = new[]
+                {
+                    ("chicken", "dashboard-chicken", "e1000000-0000-4000-8000-000000000001"),
+                    ("goat", "dashboard-goat", "e2000000-0000-4000-8000-000000000002"),
+                    ("sheep", "dashboard-sheep", "e3000000-0000-4000-8000-000000000003"),
+                    ("pig", "dashboard-pig", "e4000000-0000-4000-8000-000000000004"),
+                    ("duck", "dashboard-duck", "e5000000-0000-4000-8000-000000000005"),
+                    ("horse", "dashboard-horse", "e6000000-0000-4000-8000-000000000006")
+                };
+                await using (var connection = new SqliteConnection("Data Source=" + path + ";Foreign Keys=True"))
+                {
+                    await connection.OpenAsync();
+                    await using var seed = connection.CreateCommand();
+                    seed.CommandText = string.Join(Environment.NewLine, species.Select((item, index) =>
+                        $"INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('{item.Item2}', '{item.Item1}', '{item.Item1} breed');" +
+                        $"INSERT INTO animals (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc) VALUES ('{item.Item3}', '{item.Item1}', '{item.Item2}', 'farm-main', 1, 0, '2026-12-24T00:00:00Z');" +
+                        $"INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('{item.Item3}', 'farm-main');"));
+                    await seed.ExecuteNonQueryAsync();
+                }
+
+                var finance = new SqliteFarmFinanceStore(database);
+                await finance.AppendAsync("farm-main", new FarmFinanceLedger(
+                    "IDR", 1000000m, new SimulationTime(0)).Transactions[0]);
+                await finance.AppendAsync("farm-other", new FarmFinanceLedger(
+                    "IDR", 1000000m, new SimulationTime(0)).Transactions[0]);
+                var trades = new SqliteAnimalTradeSettlementStore(database);
+                await trades.SettleSaleAsync(MainCattle, "farm-main", "farm-other",
+                    new SimulationTime(4), 10000m, "IDR", "dashboard-cattle-sale");
+                foreach (var item in species)
+                    await trades.SettleSaleAsync(new AnimalId(Guid.Parse(item.Item3)),
+                        "farm-main", "farm-other", new SimulationTime(4),
+                        10000m, "IDR", "dashboard-" + item.Item1 + "-sale");
+
+                var snapshot = await new SqliteFarmOperationsDashboardService(database)
+                    .GetSnapshotAsync("farm-main", 0, 8);
+
+                Assert.Equal(7, snapshot.AnimalRealizedProfitabilityResults.Count);
+                Assert.Equal(7, snapshot.AnimalRealizedProfitabilityResults
+                    .Select(report => report.AnimalId).Distinct(StringComparer.Ordinal).Count());
+                Assert.All(snapshot.AnimalRealizedProfitabilityResults, report =>
+                {
+                    Assert.Equal("farm-main", report.FarmId);
+                    Assert.Equal(10000m, report.RealizedSaleProceeds);
+                    Assert.Equal(10000m, report.NetRealizedMarginBeforeSharedCosts);
+                    Assert.Equal("IDR", report.CurrencyCode);
+                });
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
         private static async Task SeedFarmsAndAnimalsAsync(string path)
         {
             await using var connection = new SqliteConnection(
