@@ -27,6 +27,11 @@ namespace LivestockDynasty.Tests
                     HorseTrainingDiscipline.Flatwork, HorseTrainingIntensity.Moderate,
                     4.5, 132);
                 await trainingStore.AppendAsync("farm-first", firstSession);
+                var mismatchedRecovery = HorseTrainingRecoveryObservationRecord.Create(
+                    horseId, firstSession.RecordId, 5, 96, 18, "standard_1_5_15");
+                await Assert.ThrowsAsync<SqliteException>(() =>
+                    recoveryStore.AppendAsync("farm-second", mismatchedRecovery));
+
                 var firstRecovery = HorseTrainingRecoveryObservationRecord.Create(
                     horseId, firstSession.RecordId, 5, 96, 18, "standard_1_5_15");
                 await recoveryStore.AppendAsync("farm-first", firstRecovery);
