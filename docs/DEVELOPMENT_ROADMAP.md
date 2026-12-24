@@ -264,3 +264,9 @@ No milestone is called finished solely because its design document exists. Each 
 ### Cattle lookdev render acceptance
 - Validate the saved look-development scene's camera, lighting roles, shadows, realtime reflection probe, and ground shader settings.
 - Follow source-level checks with a real Unity Editor render, close-up material review, and runtime LOD inspection.
+
+
+### Cattle animation transition verification
+- Validate the Activity parameter type and exact transition mapping for Idle/Graze/Walk/Trot.
+- Ensure transitions are responsive and do not depend on clip exit time or transition to self.
+- Confirm actual blend quality and event-driven state changes in Unity Play Mode.
