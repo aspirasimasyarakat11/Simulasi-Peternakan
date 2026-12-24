@@ -80,7 +80,8 @@ namespace LivestockDynasty.Species
     {
         public AnimalProductionRecord RecordShearing(AnimalIdentity sheep,
             AnimalProductionLedger ledger, SimulationTime shearedAt,
-            double fleeceWeightKg, double qualityScore, string lotId, string fleeceType)
+            double fleeceWeightKg, double qualityScore, string lotId, string fleeceType,
+            string notes = null)
         {
             if (sheep == null) throw new ArgumentNullException(nameof(sheep));
             if (ledger == null) throw new ArgumentNullException(nameof(ledger));
@@ -95,7 +96,7 @@ namespace LivestockDynasty.Species
 
             var record = new AnimalProductionRecord(sheep.Id, shearedAt,
                 ProductionOutputType.Wool, fleeceWeightKg, "kg", qualityScore,
-                lotId, fleeceType, "Measured fleece weight at shearing.");
+                lotId, fleeceType, notes ?? "Measured fleece weight at shearing.");
             ledger.Append(record);
             return record;
         }
