@@ -351,6 +351,22 @@ namespace LivestockDynasty.Persistence
             return ledger;
         }
 
+        /// <summary>Loads a horse's training ledger limited to sessions recorded by one farm.</summary>
+        public async Task<HorseTrainingLedger> LoadLedgerByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            var persisted = await ReadByHorseAndFarmAsync(horseId, farmId, cancellationToken)
+                .ConfigureAwait(false);
+            var ledger = new HorseTrainingLedger(horseId);
+            foreach (var item in persisted)
+            {
+                ledger.Append(HorseTrainingSessionRecord.Rehydrate(item.RecordId, item.HorseId,
+                    item.StartedAt, item.EndedAt, item.Discipline, item.Intensity,
+                    item.DistanceKm, item.AverageHeartRateBpm, item.TrainerStaffId, item.Notes));
+            }
+            return ledger;
+        }
+
         public async Task<IReadOnlyList<PersistedHorseTrainingSessionRecord>> ReadByFarmAsync(
             string farmId, CancellationToken cancellationToken = default)
         {
