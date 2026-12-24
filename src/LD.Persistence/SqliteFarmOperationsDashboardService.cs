@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,16 +16,12 @@ namespace LivestockDynasty.Persistence
         private readonly SqliteSpeciesOperatingResultService _speciesResults;
         private readonly SqliteAnimalSaleHistoryStore _animalSales;
         private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
-        private readonly SqliteAnimalSaleHistoryStore _animalSales;
-        private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
 
         public SqliteFarmOperationsDashboardService(SqliteDatabase database)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             _farmFinance = new SqliteFarmEconomicDashboardService(database);
             _speciesResults = new SqliteSpeciesOperatingResultService(database);
-            _animalSales = new SqliteAnimalSaleHistoryStore(database);
-            _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
             _animalSales = new SqliteAnimalSaleHistoryStore(database);
             _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
         }
