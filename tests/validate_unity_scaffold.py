@@ -562,3 +562,13 @@ assert "AnimatorConditionMode.Equals" in cattle_batch_validator
 assert 'condition.parameter == "Activity"' in cattle_batch_validator
 assert "transition.duration <= 0.5f" in cattle_batch_validator
 assert "transition.hasExitTime" in cattle_batch_validator
+
+
+# Validate cattle interaction collision geometry and LOD reference bounds.
+assert "GetComponent<CapsuleCollider>()" in cattle_batch_validator
+assert "collider.enabled" in cattle_batch_validator
+assert "collider.direction != 1" in cattle_batch_validator
+assert "collider.height < collider.radius * 2f" in cattle_batch_validator
+assert "IsFinite(lodGroup.size)" in cattle_batch_validator
+assert "lodGroup.localReferencePoint" in cattle_batch_validator
+assert "RenderSettings.ambientMode != AmbientMode.Trilight" in cattle_batch_validator

@@ -270,3 +270,9 @@ No milestone is called finished solely because its design document exists. Each 
 - Validate the Activity parameter type and exact transition mapping for Idle/Graze/Walk/Trot.
 - Ensure transitions are responsive and do not depend on clip exit time or transition to self.
 - Confirm actual blend quality and event-driven state changes in Unity Play Mode.
+
+
+### Cattle interaction geometry
+- Validate the production prefab's vertical interaction capsule and finite positive dimensions.
+- Validate LOD reference size and center so distance-based LOD selection is not driven by invalid bounds.
+- Follow static checks with in-scene collider gizmo review and close/far camera testing in Unity Play Mode.
