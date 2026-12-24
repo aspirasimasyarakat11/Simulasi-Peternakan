@@ -14,6 +14,7 @@ HORSE_MIGRATION = ROOT / "database" / "migrations" / "0007_horse_career_results.
 BUILDING_MIGRATION = ROOT / "database" / "migrations" / "0008_building_blueprints.sql"
 OWNERSHIP_MIGRATION = ROOT / "database" / "migrations" / "0009_animal_ownership.sql"
 PRODUCTION_LOT_MIGRATION = ROOT / "database" / "migrations" / "0010_production_lot_inventory.sql"
+PRODUCTION_LOT_SPECIES_MIGRATION = ROOT / "database" / "migrations" / "0036_production_lot_species_provenance.sql"
 BUILDING_INSTANCE_MIGRATION = ROOT / "database" / "migrations" / "0011_farm_building_instances.sql"
 STAFF_MIGRATION = ROOT / "database" / "migrations" / "0012_farm_staff_payroll.sql"
 STAFF_ASSIGNMENT_MIGRATION = ROOT / "database" / "migrations" / "0013_staff_assignments.sql"
@@ -196,12 +197,36 @@ def main():
         VALUES ('farm-1', 3, 'finance-4', 2, 3, '100', 'IDR',
                 'Negative balance', 'invoice-2', '-100')""")
     connection.execute("INSERT INTO farms VALUES ('farm-other', 'Other Farm', '2026-12-23T00:00:00Z')")
+    connection.execute("INSERT INTO breeds (breed_id, species_code, display_name) VALUES ('boer', 'goat', 'Boer')")
+    connection.execute("""INSERT INTO animals
+        (animal_id, species_code, breed_id, farm_id, sex, birth_hour, created_at_utc)
+        VALUES ('goat-1', 'goat', 'boer', 'farm-1', 1, 0, '2026-12-23T00:00:00Z')""")
+    connection.execute("INSERT INTO animal_current_ownership (animal_id, farm_id) VALUES ('goat-1', 'farm-1')")
+    connection.execute("""INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('goat-production-1', 'farm-1', 'goat-1', 24, 0, 8, 'l', 91,
+                'goat-milk-lot', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('cattle-mixed-production', 'farm-1', 'animal-1', 25, 0, 3, 'l', 88,
+                'mixed-milk-lot', '2026-12-23T00:00:00Z')""")
+    connection.execute("""INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('goat-mixed-production', 'farm-1', 'goat-1', 26, 0, 2, 'l', 90,
+                'mixed-milk-lot', '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO animal_production_records
         (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
          unit_code, quality_score, lot_id, production_stage_code, notes, recorded_at_utc)
         VALUES ('production-1', 'farm-1', 'animal-1', 24, 0, 12.5, 'l', 86.5,
                 'milk-lot-1', 'mid-lactation', 'morning milking', '2026-12-23T00:00:00Z')""")
     connection.executescript(PRODUCTION_LOT_MIGRATION.read_text(encoding="utf-8"))
+    connection.executescript(PRODUCTION_LOT_SPECIES_MIGRATION.read_text(encoding="utf-8"))
+    assert connection.execute("SELECT species_code FROM farm_production_lots WHERE farm_id='farm-1' AND lot_id='milk-lot-1'").fetchone()[0] == "cattle"
+    assert connection.execute("SELECT species_code FROM farm_production_lots WHERE farm_id='farm-1' AND lot_id='goat-milk-lot'").fetchone()[0] == "goat"
+    assert connection.execute("SELECT species_code FROM farm_production_lots WHERE farm_id='farm-1' AND lot_id='mixed-milk-lot'").fetchone()[0] is None
     lot = connection.execute("""SELECT quantity_produced, quantity_available,
         quality_weighted_total FROM farm_production_lots
         WHERE farm_id='farm-1' AND lot_id='milk-lot-1'""").fetchone()
@@ -211,6 +236,16 @@ def main():
          unit_code, quality_score, lot_id, recorded_at_utc)
         VALUES ('production-mismatch', 'farm-1', 'animal-1', 25, 1, 2, 'count', 80,
                 'milk-lot-1', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('production-wrong-species-lot', 'farm-1', 'goat-1', 27, 0, 1, 'l', 90,
+                'milk-lot-1', '2026-12-23T00:00:00Z')""")
+    expect_integrity_error(connection, """INSERT INTO animal_production_records
+        (record_id, farm_id, animal_id, simulation_hour, output_type, quantity,
+         unit_code, quality_score, lot_id, recorded_at_utc)
+        VALUES ('production-unresolved-lot', 'farm-1', 'animal-1', 27, 0, 1, 'l', 90,
+                'mixed-milk-lot', '2026-12-23T00:00:00Z')""")
     connection.execute("""INSERT INTO farm_finance_transactions
         (farm_id, entry_sequence, transaction_id, simulation_hour, transaction_type,
          amount_decimal, currency_code, description, reference_code, balance_after_decimal)
