@@ -78,10 +78,6 @@ namespace LivestockDynasty.UnityPrototype
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_cattleMilkProductionWorkbench != null && _clock != null)
                 _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
-                _smallRuminantProductionWorkbench = gameObject.AddComponent<SmallRuminantProductionWorkbench>();
-                _smallRuminantProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
-                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
-                _smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_smallRuminantProductionWorkbench != null && _clock != null)
                 _smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianHatcheryWorkbench != null && _clock != null)
@@ -341,6 +337,10 @@ namespace LivestockDynasty.UnityPrototype
                 _cattleMilkProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
                 _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _smallRuminantProductionWorkbench = gameObject.AddComponent<SmallRuminantProductionWorkbench>();
+                _smallRuminantProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
                 _avianHatcheryWorkbench = gameObject.AddComponent<AvianHatcheryWorkbench>();
                 _avianHatcheryWorkbench.InitializePersistent(_databaseBootstrap.Database,
                     UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController, 41027);
