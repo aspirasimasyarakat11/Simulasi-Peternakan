@@ -40,6 +40,7 @@ namespace LivestockDynasty.UnityPrototype
         private float _clockSaveElapsed;
         private int _economyReference;
         private bool _paused;
+        private Vector2 _hudScroll;
         private string _lastAction = "Welcome to the farm.";
          private readonly List<GameObject> _barns = new List<GameObject>();
 
@@ -663,6 +664,7 @@ namespace LivestockDynasty.UnityPrototype
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(16, 16, 480, 610), GUI.skin.box);
+            _hudScroll = GUILayout.BeginScrollView(_hudScroll);
             GUILayout.Label("LIVESTOCK DYNASTY  |  UNITY 6 PROTOTYPE");
             GUILayout.Label("Day " + (_clock.CurrentTime.TotalDays + 1) +
                 "  |  " + _clock.CurrentTime.HourOfDay.ToString("00") + ":00");
@@ -927,7 +929,6 @@ namespace LivestockDynasty.UnityPrototype
                 }
             }
             GUI.enabled = !_farmIoInProgress && true;
-            GUI.enabled = !_farmIoInProgress && true;
             GUI.enabled = !_farmIoInProgress && _feedWorkbench != null && _feedWorkbench.IsPersistentReady;
             if (GUILayout.Button("Build extra barn  (-Rp 5,000)"))
                 BuildExtraBarn();
@@ -938,6 +939,7 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("Named SQLite slot: Main Farm. Scene transforms use a prototype sidecar.");
             GUILayout.Label("Measured milk records, lot inventory, sales and barn placements are stored in SQLite.");
             GUILayout.Label("Visual blockout only — animal meshes and gameplay are not final.");
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
     }
