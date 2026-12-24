@@ -238,13 +238,39 @@ namespace LivestockDynasty.UnityPrototype
             return cube;
         }
 
+        private static readonly Dictionary<Color, Material> EnvironmentMaterials =
+            new Dictionary<Color, Material>();
+
         private static Material MaterialFor(Color color)
         {
+            if (EnvironmentMaterials.TryGetValue(color, out var cached) && cached != null)
+                return cached;
+
             var shader = Shader.Find("Universal Render Pipeline/Lit") ??
                          Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
-            var material = new Material(shader);
-            material.color = color;
+            if (shader == null)
+                throw new InvalidOperationException("No supported shader is available for farm environment visuals.");
+
+            var material = new Material(shader)
+            {
+                name = "LD_Runtime_FarmEnvironment_Material",
+                color = color
+            };
+            EnvironmentMaterials[color] = material;
             return material;
+        }
+
+        private void OnApplicationQuit()
+        {
+            foreach (var material in EnvironmentMaterials.Values)
+            {
+                if (material == null) continue;
+                if (Application.isPlaying)
+                    Destroy(material);
+                else
+                    DestroyImmediate(material);
+            }
+            EnvironmentMaterials.Clear();
         }
 
 

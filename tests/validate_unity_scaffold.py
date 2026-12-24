@@ -111,6 +111,12 @@ assert "saveSlotCreatedAtUtc" in bootstrap
 assert "Main Farm save files do not match" in bootstrap
 assert "_databaseBootstrap = gameObject.AddComponent<UnityFarmDatabaseBootstrap>()" in bootstrap
 assert "_databaseBootstrap.Status" in bootstrap
+assert "private static readonly Dictionary<Color, Material> EnvironmentMaterials" in bootstrap
+assert "EnvironmentMaterials.TryGetValue(color, out var cached)" in bootstrap
+assert "EnvironmentMaterials[color] = material;" in bootstrap
+assert "private void OnApplicationQuit()" in bootstrap
+assert "EnvironmentMaterials.Clear();" in bootstrap
+assert "new Material(shader)" in bootstrap
 
 database_bootstrap = (UNITY / "Assets" / "Scripts" / "Prototype" / "UnityFarmDatabaseBootstrap.cs").read_text(encoding="utf-8")
 assert "Application.persistentDataPath" in database_bootstrap
