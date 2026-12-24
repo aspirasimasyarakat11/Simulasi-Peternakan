@@ -543,3 +543,12 @@ assert "yield return new WaitForSeconds(durationSeconds)" in animal_actor_source
 assert "ApplyPresentationActivity(AnimalPresentationActivity.Idle)" in animal_actor_source
 assert "actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f)" in selection_source
 assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" not in selection_source
+
+
+# Cattle lookdev scene acceptance checks must inspect render components, not object names only.
+assert 'lookDevCamera.fieldOfView < 35f' in cattle_batch_validator
+assert 'lookDevCamera.allowHDR' in cattle_batch_validator
+assert 'keyLight.shadows != LightShadows.Soft' in cattle_batch_validator
+assert 'fill.type != LightType.Point' in cattle_batch_validator
+assert 'reflectionProbe.mode != ReflectionProbeMode.Realtime' in cattle_batch_validator
+assert 'groundRenderer.sharedMaterial.shader.name != UrpLitShaderName' in cattle_batch_validator

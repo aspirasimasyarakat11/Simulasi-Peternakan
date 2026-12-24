@@ -231,3 +231,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] The cue is explicitly presentation-only; its display duration does not alter simulated feeding duration, intake, welfare, or behaviour.
 - [x] Manual animation previews cancel an active cue so inspection controls remain predictable.
 - Source-level validation is covered by CI; Unity Play Mode timing remains unverified.
+
+
+### Cattle look-development render setup validation (2026-12-24)
+- [x] Editor acceptance now inspects camera tag/framing/HDR and clipping planes.
+- [x] Require a directional key light with soft shadows plus valid point fill/rim lights.
+- [x] Require an enabled realtime reflection probe and URP/Lit ground material.
+- These checks validate scene configuration only; final visual quality still requires an actual Unity render and human review.

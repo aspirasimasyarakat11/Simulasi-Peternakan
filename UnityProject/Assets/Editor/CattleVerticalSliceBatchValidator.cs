@@ -167,6 +167,37 @@ namespace LivestockDynasty.UnityPrototype.Editor
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
                 throw new InvalidOperationException("The cattle URP lookdev scene asset was not saved.");
 
+            var lookDevCamera = GameObject.Find("LD_LookDev_Camera").GetComponent<Camera>();
+            if (lookDevCamera == null || lookDevCamera.tag != "MainCamera" ||
+                lookDevCamera.fieldOfView < 35f || lookDevCamera.fieldOfView > 50f ||
+                lookDevCamera.nearClipPlane <= 0f || lookDevCamera.farClipPlane <= lookDevCamera.nearClipPlane ||
+                !lookDevCamera.allowHDR)
+                throw new InvalidOperationException("The cattle lookdev camera is missing or has invalid framing/render settings.");
+
+            var keyLight = GameObject.Find("LD_LookDev_Key").GetComponent<Light>();
+            if (keyLight == null || keyLight.type != LightType.Directional ||
+                keyLight.shadows != LightShadows.Soft || keyLight.intensity <= 0f ||
+                keyLight.shadowStrength <= 0f || keyLight.shadowStrength > 1f)
+                throw new InvalidOperationException("The cattle lookdev key light must provide directional soft shadows.");
+
+            foreach (string fillName in new[] { "LD_LookDev_Fill", "LD_LookDev_Rim" })
+            {
+                var fill = GameObject.Find(fillName).GetComponent<Light>();
+                if (fill == null || fill.type != LightType.Point || fill.intensity <= 0f || fill.range <= 0f)
+                    throw new InvalidOperationException("The cattle lookdev fill/rim light is invalid: " + fillName);
+            }
+
+            var reflectionProbe = GameObject.Find("LD_LookDev_ReflectionProbe").GetComponent<ReflectionProbe>();
+            if (reflectionProbe == null || reflectionProbe.mode != ReflectionProbeMode.Realtime ||
+                reflectionProbe.resolution < 64 || reflectionProbe.intensity <= 0f)
+                throw new InvalidOperationException("The cattle lookdev reflection probe is missing or disabled.");
+
+            var groundRenderer = GameObject.Find("LD_LookDev_Ground").GetComponent<Renderer>();
+            if (groundRenderer == null || groundRenderer.sharedMaterial == null ||
+                groundRenderer.sharedMaterial.shader == null ||
+                groundRenderer.sharedMaterial.shader.name != UrpLitShaderName)
+                throw new InvalidOperationException("The cattle lookdev ground must use a URP/Lit material.");
+
             AssetDatabase.SaveAssets();
         }
     }
