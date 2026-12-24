@@ -54,5 +54,6 @@
     <None Include="../../database/migrations/0035_treatment_current_ownership.sql" Link="0035_treatment_current_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0036_production_lot_species_provenance.sql" Link="0036_production_lot_species_provenance.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0037_treatment_finance_reference.sql" Link="0037_treatment_finance_reference.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0038_horse_training_current_ownership.sql" Link="0038_horse_training_current_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
