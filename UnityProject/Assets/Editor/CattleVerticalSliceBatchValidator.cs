@@ -42,6 +42,15 @@ namespace LivestockDynasty.UnityPrototype.Editor
             }
         }
 
+        private static bool MatrixApproximately(Matrix4x4 left, Matrix4x4 right, float tolerance)
+        {
+            for (int row = 0; row < 4; row++)
+                for (int column = 0; column < 4; column++)
+                    if (Mathf.Abs(left[row, column] - right[row, column]) > tolerance)
+                        return false;
+            return true;
+        }
+
         private static void ValidateGeneratedAssets()
         {
             var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
@@ -116,6 +125,17 @@ namespace LivestockDynasty.UnityPrototype.Editor
                         throw new InvalidOperationException("Every cattle LOD must have a skinned mesh with matching bone and bind-pose counts.");
                     if (skinned.bones.Any(bone => bone == null || !heroBones.Contains(bone)))
                         throw new InvalidOperationException("A cattle LOD references a bone outside the authoritative hero skeleton.");
+                    string meshAssetPath = AssetDatabase.GetAssetPath(skinned.sharedMesh);
+                    if (lod != lods[0] && !meshAssetPath.StartsWith("Assets/Art/Cattle/ReboundMeshes/", StringComparison.Ordinal))
+                        throw new InvalidOperationException("A lower cattle LOD mesh does not use a generated hero-rig rebound mesh asset.");
+                    var bindposes = skinned.sharedMesh.bindposes;
+                    for (int boneIndex = 0; boneIndex < skinned.bones.Length; boneIndex++)
+                    {
+                        Matrix4x4 expectedBindpose = skinned.bones[boneIndex].worldToLocalMatrix *
+                            skinned.transform.localToWorldMatrix;
+                        if (!MatrixApproximately(bindposes[boneIndex], expectedBindpose, 0.001f))
+                            throw new InvalidOperationException("A cattle LOD bind pose is not recalculated against the hero skeleton: " + skinned.name);
+                    }
                     if (skinned.rootBone != null && !heroBones.Contains(skinned.rootBone))
                         throw new InvalidOperationException("A cattle LOD root bone is outside the authoritative hero skeleton.");
                 }
