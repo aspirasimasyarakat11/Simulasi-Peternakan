@@ -229,3 +229,13 @@ assert "Barn_Window_Glass" in farm_visual
 assert "BuildFarmProps(" in farm_visual
 assert "Hay_Bale" in farm_visual
 assert "Farm_Tree_Foliage_Cluster" in farm_visual
+
+# Farm environment materials include deterministic, seamless editor-generated surface maps.
+assert "ApplySurfaceTexture(grass" in farm_visual
+assert "ApplySurfaceTexture(timber" in farm_visual
+assert "ApplySurfaceTexture(roof" in farm_visual
+assert "TextureFolder" in farm_visual
+assert "TextureWrapMode.Repeat" in farm_visual
+assert "texture.Apply(true, false)" in farm_visual
+assert "material.mainTextureScale = tiling" in farm_visual
+assert "Integer-frequency waves make the generated tile seamless" in farm_visual
