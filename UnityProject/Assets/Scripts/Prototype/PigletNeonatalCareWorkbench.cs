@@ -27,6 +27,7 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteAnimalRepository _animals;
         private SqlitePigletNeonatalObservationStore _store;
         private AnimalIdentity[] _piglets = Array.Empty<AnimalIdentity>();
+        private AnimalIdentity[] _farmNursingSows = Array.Empty<AnimalIdentity>();
         private AnimalIdentity[] _nursingSows = Array.Empty<AnimalIdentity>();
         private PigletNeonatalObservation[] _history = Array.Empty<PigletNeonatalObservation>();
         private string _farmId;
@@ -92,7 +93,7 @@ namespace LivestockDynasty.UnityPrototype
                 var farmAnimals = (await _animals.GetByFarmAsync(_farmId)).ToArray();
                 _piglets = farmAnimals.Where(x => x.SpeciesCode == "pig" && x.BirthTimeKnown)
                     .OrderBy(x => x.BirthTime.TotalHours).ToArray();
-                _nursingSows = farmAnimals.Where(x => x.SpeciesCode == "pig" &&
+                _farmNursingSows = farmAnimals.Where(x => x.SpeciesCode == "pig" &&
                     x.Sex == AnimalSex.Female).ToArray();
                 _history = (await _store.ReadByFarmAsync(_farmId)).ToArray();
                 _pigletIndex = Math.Min(_pigletIndex, Math.Max(0, _piglets.Length - 1));
@@ -125,6 +126,7 @@ namespace LivestockDynasty.UnityPrototype
             }
 
             var piglet = _piglets[_pigletIndex];
+            _nursingSows = _farmNursingSows.Where(x => x.Id != piglet.Id).ToArray();
             var latest = _history.Where(x => x.PigletId == piglet.Id)
                 .OrderBy(x => x.RecordedAt.TotalHours).LastOrDefault();
             AnimalId? nursingDam = latest == null ? piglet.DamId : latest.NursingDamId;

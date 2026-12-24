@@ -77,6 +77,9 @@ namespace LivestockDynasty.Tests
                 await new SqliteAnimalRepository(database).AddAsync(cattle);
                 await new SqliteAnimalRepository(database).AddAsync(boar);
                 var store = new SqlitePigletNeonatalObservationStore(database);
+                Assert.Throws<ArgumentException>(() => new PigletNeonatalObservation(piglet.Id, piglet.Id,
+                    "farm-a", new SimulationTime(200), new SimulationTime(201), null, "not_assessed",
+                    null, null, null, "unknown"));
 
                 var wrongFarm = new PigletNeonatalObservation(piglet.Id, null, "farm-b",
                     new SimulationTime(200), new SimulationTime(201), null, "not_assessed",
