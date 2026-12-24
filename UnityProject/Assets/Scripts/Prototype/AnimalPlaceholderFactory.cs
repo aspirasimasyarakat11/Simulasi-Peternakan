@@ -217,17 +217,32 @@ namespace LivestockDynasty.UnityPrototype
             part.transform.SetParent(parent, false);
             part.transform.localPosition = localPosition;
             part.transform.localScale = localScale;
-            part.GetComponent<Renderer>().sharedMaterial = MaterialFor(color);
+            var renderer = part.GetComponent<Renderer>();
+            renderer.sharedMaterial = SharedAnimalMaterial();
+            var properties = new MaterialPropertyBlock();
+            properties.SetColor("_BaseColor", color);
+            properties.SetColor("_Color", color);
+            renderer.SetPropertyBlock(properties);
             return part;
         }
 
-        private static Material MaterialFor(Color color)
+        private static Material _sharedAnimalMaterial;
+
+        private static Material SharedAnimalMaterial()
         {
+            if (_sharedAnimalMaterial != null)
+                return _sharedAnimalMaterial;
+
             var shader = Shader.Find("Universal Render Pipeline/Lit") ??
                          Shader.Find("Standard") ?? Shader.Find("Hidden/InternalErrorShader");
-            var material = new Material(shader);
-            material.color = color;
-            return material;
+            if (shader == null)
+                throw new System.InvalidOperationException("No supported shader is available for prototype animal visuals.");
+
+            _sharedAnimalMaterial = new Material(shader)
+            {
+                name = "LD_Shared_Prototype_Animal_Material"
+            };
+            return _sharedAnimalMaterial;
         }
     }
 }
