@@ -38,7 +38,7 @@ namespace LivestockDynasty.Persistence
                     SELECT transfer_id, reference_code, new_owner_farm_id
                     FROM animal_ownership_transfers
                     WHERE animal_id = $animal AND simulation_hour <= $ownershipStartHour
-                    ORDER BY simulation_hour DESC, transfer_id DESC
+                    ORDER BY simulation_hour DESC, recorded_at_utc DESC, transfer_id DESC
                     LIMIT 1
                 )
                 SELECT t.new_owner_farm_id, f.amount_decimal, f.currency_code, f.transaction_type
