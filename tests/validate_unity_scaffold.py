@@ -66,6 +66,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "SmallRuminantProductionWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "PigletNeonatalCareWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -241,6 +242,15 @@ assert "does not diagnose animals" in astra_workbench
 assert "InitializePersistent(_databaseBootstrap.Database" in bootstrap
 assert "Open Astra care queue" in bootstrap
 assert "astraCare.IsVisible" in selection_controller
+piglet_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "PigletNeonatalCareWorkbench.cs").read_text(encoding="utf-8")
+assert "SqlitePigletNeonatalObservationStore" in piglet_workbench
+assert "EnterMutationAsync" in piglet_workbench
+assert "Append piglet care observation to SQLite" in piglet_workbench
+assert "No diagnosis, survival probability, treatment, or automatic growth effect is inferred" in piglet_workbench
+assert "_pigletNeonatalCareWorkbench.InitializePersistent" in bootstrap
+assert "_pigletNeonatalCareWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
+assert "Open piglet neonatal care" in bootstrap
+assert "pigletCare != null && pigletCare.IsVisible" in selection_controller
 assert "new HealthObservation(item.ObservationId" in astra_workbench
 
 
