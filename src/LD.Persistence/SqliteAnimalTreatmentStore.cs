@@ -29,9 +29,9 @@ namespace LivestockDynasty.Persistence
             await using var command = connection.CreateCommand();
             command.CommandText = @"INSERT INTO animal_treatment_events
                 (treatment_id, farm_id, animal_id, simulation_hour, treatment_code, description,
-                 medication_or_service, provider, cost, currency_code, outcome_code, notes, recorded_at_utc)
+                 medication_or_service, provider, cost, currency_code, outcome_code, notes, recorded_at_utc, finance_reference_code)
                 VALUES ($id, $farm, $animal, $hour, $code, $description, $service, $provider,
-                 $cost, $currency, $outcome, $notes, $created)";
+                 $cost, $currency, $outcome, $notes, $created, NULL)";
             command.Parameters.AddWithValue("$id", treatment.TreatmentId.ToString("D"));
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             command.Parameters.AddWithValue("$animal", treatment.AnimalId.ToString());
@@ -45,6 +45,7 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$outcome", (object)treatment.OutcomeCode ?? DBNull.Value);
             command.Parameters.AddWithValue("$notes", (object)treatment.Notes ?? DBNull.Value);
             command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+            command.Parameters.AddWithValue("$financeReference", (object)financeReferenceCode ?? DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -98,7 +99,7 @@ namespace LivestockDynasty.Persistence
 
                 decimal closingBalance = checked(balance - treatment.Cost);
                 await InsertTreatmentAsync(connection, (SqliteTransaction)transaction, farm,
-                    treatment, cancellationToken).ConfigureAwait(false);
+                    treatment, reference, cancellationToken).ConfigureAwait(false);
 
                 await using var finance = connection.CreateCommand();
                 finance.Transaction = (SqliteTransaction)transaction;
@@ -124,7 +125,7 @@ namespace LivestockDynasty.Persistence
                 // Zero-cost care is kept in animal history without inventing a zero-value
                 // finance row; the cash ledger only accepts positive amounts.
                 await InsertTreatmentAsync(connection, (SqliteTransaction)transaction, farm,
-                    treatment, cancellationToken).ConfigureAwait(false);
+                    treatment, null, cancellationToken).ConfigureAwait(false);
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -132,15 +133,15 @@ namespace LivestockDynasty.Persistence
 
         private static async Task InsertTreatmentAsync(SqliteConnection connection,
             SqliteTransaction transaction, string farmId, AnimalTreatmentRecord treatment,
-            CancellationToken cancellationToken)
+            string financeReferenceCode, CancellationToken cancellationToken)
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = @"INSERT INTO animal_treatment_events
                 (treatment_id, farm_id, animal_id, simulation_hour, treatment_code, description,
-                 medication_or_service, provider, cost, currency_code, outcome_code, notes, recorded_at_utc)
+                 medication_or_service, provider, cost, currency_code, outcome_code, notes, recorded_at_utc, finance_reference_code)
                 VALUES ($id, $farm, $animal, $hour, $code, $description, $service, $provider,
-                 $cost, $currency, $outcome, $notes, $created)";
+                 $cost, $currency, $outcome, $notes, $created, $financeReference)";
             command.Parameters.AddWithValue("$id", treatment.TreatmentId.ToString("D"));
             command.Parameters.AddWithValue("$farm", farmId);
             command.Parameters.AddWithValue("$animal", treatment.AnimalId.ToString());
