@@ -34,6 +34,8 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Persistent cattle dairy workbench follows the selected registered female cow, requires verified calving/lactation inputs and measured milk/quality, persists traceable lots, and sells inventory through farm finance.
 - [x] Persistent poultry workbench follows selected registered female chickens/domestic ducks, records measured condition, processes individual due laying attempts, persists egg lots, and supports traceable egg sales.
 - [x] Persistent small-ruminant workbench records measured female-goat milk (verified kidding/lactation) and sheep fleece (shearing event), persists observation notes and traceable lots, and sells stock through farm finance.
+- [x] Append-only SQLite piglet neonatal care observation ledger for measured birth weight, vigor, colostrum timing/volume/Brix, nursing sow/cross-fostering, survival observations and notes; farm/species/birth-time validation and persistence tests added.
+- [ ] Unity farrowing/piglet-care workbench for recording and reviewing piglet observations.
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
 
 ## Milestone 0.5 — Astra intelligence and orchestration
