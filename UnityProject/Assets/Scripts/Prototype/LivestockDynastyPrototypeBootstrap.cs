@@ -25,6 +25,7 @@ namespace LivestockDynasty.UnityPrototype
         private HorseTrainingWorkbench _horseTrainingWorkbench;
         private AvianProductionWorkbench _avianProductionWorkbench;
         private CattleMilkProductionWorkbench _cattleMilkProductionWorkbench;
+        private SmallRuminantProductionWorkbench _smallRuminantProductionWorkbench;
         private AvianHatcheryWorkbench _avianHatcheryWorkbench;
         private PoultryPerformanceWorkbench _poultryPerformanceWorkbench;
         private AnimalRegistrationWorkbench _animalRegistrationWorkbench;
@@ -77,6 +78,12 @@ namespace LivestockDynasty.UnityPrototype
                 _avianProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_cattleMilkProductionWorkbench != null && _clock != null)
                 _cattleMilkProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+                _smallRuminantProductionWorkbench = gameObject.AddComponent<SmallRuminantProductionWorkbench>();
+                _smallRuminantProductionWorkbench.InitializePersistent(_databaseBootstrap.Database,
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, _selectionController);
+                _smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
+            if (_smallRuminantProductionWorkbench != null && _clock != null)
+                _smallRuminantProductionWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_avianHatcheryWorkbench != null && _clock != null)
                 _avianHatcheryWorkbench.SetSimulationTime(_clock.CurrentTime);
             if (_poultryPerformanceWorkbench != null && _clock != null)
@@ -738,6 +745,27 @@ namespace LivestockDynasty.UnityPrototype
                     if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
                     if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
                     if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
+                    if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
+                    if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
+                    if (_mammalianBreedingWorkbench != null) _mammalianBreedingWorkbench.SetVisible(false);
+                    if (_animalGeneticsWorkbench != null) _animalGeneticsWorkbench.SetVisible(false);
+                    if (_mammalianBirthWorkbench != null) _mammalianBirthWorkbench.SetVisible(false);
+                    if (_astraCareWorkbench != null) _astraCareWorkbench.SetVisible(false);
+                }
+            }
+            GUI.enabled = !_farmIoInProgress && _databaseBootstrap != null && _databaseBootstrap.IsReady &&
+                _smallRuminantProductionWorkbench != null;
+            if (GUILayout.Button(_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible
+                ? "Hide goat milk & sheep wool" : "Open goat milk & sheep wool"))
+            {
+                if (_smallRuminantProductionWorkbench != null) _smallRuminantProductionWorkbench.Toggle();
+                if (_smallRuminantProductionWorkbench != null && _smallRuminantProductionWorkbench.IsVisible)
+                {
+                    if (_feedWorkbench != null) _feedWorkbench.SetVisible(false);
+                    if (_horseTrainingWorkbench != null) _horseTrainingWorkbench.SetVisible(false);
+                    if (_avianProductionWorkbench != null) _avianProductionWorkbench.SetVisible(false);
+                    if (_cattleMilkProductionWorkbench != null) _cattleMilkProductionWorkbench.SetVisible(false);
                     if (_avianHatcheryWorkbench != null) _avianHatcheryWorkbench.SetVisible(false);
                     if (_poultryPerformanceWorkbench != null) _poultryPerformanceWorkbench.SetVisible(false);
                     if (_animalRegistrationWorkbench != null) _animalRegistrationWorkbench.SetVisible(false);
