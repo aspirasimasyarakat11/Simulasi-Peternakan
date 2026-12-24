@@ -531,3 +531,14 @@ assert "AssetDatabase.CreateAsset(reboundMesh, meshPath)" in cattle_prefab_build
 assert "CleanupOldReboundMeshBuilds(meshBuildFolder)" in cattle_prefab_builder
 assert "meshAssetPath.StartsWith(\"Assets/Art/Cattle/ReboundMeshes/\"" in cattle_batch_validator
 assert "MatrixApproximately(bindposes[boneIndex], expectedBindpose, 0.001f)" in cattle_batch_validator
+
+
+# Recorded feeding is a short presentation cue, not a permanent animal activity state.
+animal_actor_source = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalActor.cs").read_text(encoding="utf-8")
+selection_source = (UNITY / "Assets" / "Scripts" / "Prototype" / "PrototypeAnimalSelectionController.cs").read_text(encoding="utf-8")
+assert "PlayPresentationCue(AnimalPresentationActivity activity, float durationSeconds)" in animal_actor_source
+assert "ResetPresentationCueAfter" in animal_actor_source
+assert "yield return new WaitForSeconds(durationSeconds)" in animal_actor_source
+assert "ApplyPresentationActivity(AnimalPresentationActivity.Idle)" in animal_actor_source
+assert "actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f)" in selection_source
+assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" not in selection_source
