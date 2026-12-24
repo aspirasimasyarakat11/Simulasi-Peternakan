@@ -18,6 +18,8 @@ namespace LivestockDynasty.Core
             if (!string.Equals(female.Identity.SpeciesCode, policy.SpeciesCode, StringComparison.Ordinal) ||
                 !string.Equals(male.Identity.SpeciesCode, policy.SpeciesCode, StringComparison.Ordinal))
                 return Reject("species_mismatch", "Both animals must match the selected species policy.");
+            if (!string.Equals(female.Identity.FarmId, male.Identity.FarmId, StringComparison.Ordinal))
+                return Reject("different_farms", "Breeding parents must belong to the same farm.");
             if (female.LifecycleStatus != AnimalLifecycleStatus.Alive || male.LifecycleStatus != AnimalLifecycleStatus.Alive)
                 return Reject("not_alive", "Both animals must be alive.");
             if (female.IsPregnant)
