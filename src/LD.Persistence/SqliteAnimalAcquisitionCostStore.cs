@@ -22,12 +22,12 @@ namespace LivestockDynasty.Persistence
         }
 
         public async Task<decimal> GetRecordedAcquisitionCostAsync(AnimalId animalId,
-            string farmId, long saleHour, string currencyCode,
+            string farmId, long ownershipStartHour, string currencyCode,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(farmId))
                 throw new ArgumentException("Farm ID is required.", nameof(farmId));
-            if (saleHour < 0) throw new ArgumentOutOfRangeException(nameof(saleHour));
+            if (ownershipStartHour < 0) throw new ArgumentOutOfRangeException(nameof(ownershipStartHour));
             if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Trim().Length != 3)
                 throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
 
@@ -37,7 +37,7 @@ namespace LivestockDynasty.Persistence
                 WITH latest_transfer AS (
                     SELECT transfer_id, reference_code, new_owner_farm_id
                     FROM animal_ownership_transfers
-                    WHERE animal_id = $animal AND simulation_hour <= $saleHour
+                    WHERE animal_id = $animal AND simulation_hour <= $ownershipStartHour
                     ORDER BY simulation_hour DESC, transfer_id DESC
                     LIMIT 1
                 )
@@ -47,7 +47,7 @@ namespace LivestockDynasty.Persistence
                   ON f.farm_id = t.new_owner_farm_id
                  AND f.reference_code = t.reference_code";
             command.Parameters.AddWithValue("$animal", animalId.ToString());
-            command.Parameters.AddWithValue("$saleHour", saleHour);
+            command.Parameters.AddWithValue("$ownershipStartHour", ownershipStartHour);
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
