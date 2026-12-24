@@ -18,11 +18,10 @@ namespace LivestockDynasty.Tests
                 BiologicalEvidenceGrade.Preliminary, status);
         }
 
-        private static RationEvaluation BuildRation(SpeciesNutrientRequirementProfile profile)
+        private static RationLine[] BuildRationLines()
         {
             var feed = new FeedIngredient("test-feed", 1, 2, 10, 10, 1, 1, 1m);
-            return new SpeciesRationEvaluator().Evaluate("chicken", "kub", "grower",
-                "growth", new[] { new RationLine(feed, 1) }, profile);
+            return new[] { new RationLine(feed, 1) };
         }
 
         [Fact]
@@ -41,11 +40,11 @@ namespace LivestockDynasty.Tests
                 new Dictionary<string, double> { ["A"] = 0.2, ["a"] = 0.1 });
             var genetic = new GeneticEvaluationEngine().Evaluate(genotype, new[] { rule });
             var profile = KubGrowerProfile();
-            var ration = BuildRation(profile);
+            var rationLines = BuildRationLines();
 
             var assessment = new AnimalDevelopmentAssessmentEngine().Assess(identity, current,
                 previous, KubChickenGrowthReferenceFactory.Create(AnimalSex.Male),
-                geneticMerit: genetic, nutritionProfile: profile, plannedRation: ration,
+                geneticMerit: genetic, nutritionProfile: profile, plannedRation: rationLines,
                 animalClass: "grower", productionStage: "growth");
 
             Assert.Equal(id, assessment.AnimalId);
@@ -89,7 +88,7 @@ namespace LivestockDynasty.Tests
             Assert.Throws<InvalidOperationException>(() =>
                 new AnimalDevelopmentAssessmentEngine().Assess(identity, condition,
                     nutritionProfile: researchProfile,
-                    plannedRation: BuildRation(KubGrowerProfile()),
+                    plannedRation: BuildRationLines(),
                     animalClass: "grower", productionStage: "growth"));
 
             var wrongBreed = KubGrowerProfile(breed: "broiler");
@@ -108,13 +107,13 @@ namespace LivestockDynasty.Tests
             var condition = new AnimalConditionSnapshot(identity.Id, new SimulationTime(60 * 24),
                 0.70, 3, 90, 95, 5);
             var profile = KubGrowerProfile();
-            var ration = BuildRation(profile);
+            var rationLines = BuildRationLines();
             var engine = new AnimalDevelopmentAssessmentEngine();
 
             Assert.Throws<ArgumentException>(() => engine.Assess(identity, condition,
                 nutritionProfile: profile));
             Assert.Throws<ArgumentException>(() => engine.Assess(identity, condition,
-                nutritionProfile: profile, plannedRation: ration,
+                nutritionProfile: profile, plannedRation: rationLines,
                 animalClass: "adult", productionStage: "growth"));
             Assert.Throws<ArgumentException>(() => engine.Assess(identity, condition,
                 nutritionProfile: profile, plannedRation: ration,
