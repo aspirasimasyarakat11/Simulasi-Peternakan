@@ -206,13 +206,14 @@ namespace LivestockDynasty.Species
                 throw new InvalidOperationException("Blueprint and housing requirement species must match.");
 
             var issues = new List<string>();
-            int byArea = (int)Math.Floor(blueprint.UsableFloorAreaM2 / requirements.MinimumUsableFloorAreaM2PerAnimal);
-            int byFeeder = requirements.MinimumFeederLengthCmPerAnimal <= 0
-                ? blueprint.DesignCapacityLimit
-                : (int)Math.Floor(blueprint.FeederLengthCm / requirements.MinimumFeederLengthCmPerAnimal);
+            int byArea = CapacityFrom(blueprint.UsableFloorAreaM2,
+                requirements.MinimumUsableFloorAreaM2PerAnimal, blueprint.DesignCapacityLimit);
+            int byFeeder = CapacityFrom(blueprint.FeederLengthCm,
+                requirements.MinimumFeederLengthCmPerAnimal, blueprint.DesignCapacityLimit);
             int byWater = requirements.MinimumWaterAccessPointsPerAnimal <= 0
                 ? blueprint.DesignCapacityLimit
-                : blueprint.WaterAccessPoints / requirements.MinimumWaterAccessPointsPerAnimal;
+                : Math.Min(blueprint.DesignCapacityLimit,
+                    blueprint.WaterAccessPoints / requirements.MinimumWaterAccessPointsPerAnimal);
             int capacity = Math.Min(blueprint.DesignCapacityLimit, Math.Min(byArea, Math.Min(byFeeder, byWater)));
 
             if (blueprint.VentilationScore < requirements.MinimumVentilationScore)
@@ -224,6 +225,15 @@ namespace LivestockDynasty.Species
             if (capacity < 1) issues.Add("The blueprint cannot safely house even one animal.");
 
             return new HousingComplianceAssessment(issues.Count == 0, Math.Max(0, capacity), issues);
+        }
+
+        private static int CapacityFrom(double available, double perAnimal, int designLimit)
+        {
+            if (perAnimal <= 0) return designLimit;
+            double capacity = Math.Floor(available / perAnimal);
+            if (capacity <= 0) return 0;
+            if (capacity >= designLimit) return designLimit;
+            return (int)capacity;
         }
     }
 
