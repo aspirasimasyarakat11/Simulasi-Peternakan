@@ -40,6 +40,7 @@ namespace LivestockDynasty.Persistence
                    AND f.transaction_type = 3
                    AND f.simulation_hour = e.simulation_hour
                    AND f.amount_decimal = e.total_cost_decimal
+                   AND f.currency_code = e.currency_code
                 WHERE e.farm_id = $farm
                   AND e.simulation_hour >= $start AND e.simulation_hour <= $end
                   AND CAST(e.total_cost_decimal AS REAL) > 0
@@ -54,6 +55,7 @@ namespace LivestockDynasty.Persistence
                    AND f.transaction_type = 8
                    AND f.simulation_hour = e.simulation_hour
                    AND f.amount_decimal = e.cost
+                   AND f.currency_code = e.currency_code
                 WHERE e.farm_id = $farm
                   AND e.simulation_hour >= $start AND e.simulation_hour <= $end
                   AND e.finance_reference_code IS NOT NULL
