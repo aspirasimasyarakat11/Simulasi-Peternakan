@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using LivestockDynasty.Persistence;
 using Xunit;
 
@@ -7,25 +8,25 @@ namespace LivestockDynasty.Tests
     public sealed class SqliteSpeciesOperatingResultServiceTests
     {
         [Fact]
-        public void SummaryRejectsMissingFarmIdBeforeOpeningDatabase()
+        public async Task SummaryRejectsMissingFarmIdBeforeOpeningDatabase()
         {
             var service = new SqliteSpeciesOperatingResultService(
                 new SqliteDatabase("Data Source=:memory:"));
 
-            Assert.ThrowsAsync<ArgumentException>(() =>
+            await Assert.ThrowsAsync<ArgumentException>(() =>
                 service.GetFarmSummaryAsync(" ", 0, 24));
         }
 
         [Theory]
         [InlineData(-1, 24)]
         [InlineData(24, 23)]
-        public void SummaryRejectsInvalidReportingWindowBeforeOpeningDatabase(
+        public async Task SummaryRejectsInvalidReportingWindowBeforeOpeningDatabase(
             long startHour, long endHour)
         {
             var service = new SqliteSpeciesOperatingResultService(
                 new SqliteDatabase("Data Source=:memory:"));
 
-            Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
                 service.GetFarmSummaryAsync("farm-test", startHour, endHour));
         }
 
