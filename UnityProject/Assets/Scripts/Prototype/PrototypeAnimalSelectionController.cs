@@ -138,6 +138,7 @@ namespace LivestockDynasty.UnityPrototype
             if (_selected != null)
                 _selected.SetSelected(false);
             _selected = null;
+            GetOrFindWorkbench(ref _feedWorkbench)?.SetAnimalId(null);
         }
 
         private void OnGUI()
