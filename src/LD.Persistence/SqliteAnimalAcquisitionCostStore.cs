@@ -22,6 +22,42 @@ namespace LivestockDynasty.Persistence
         }
 
 
+        /// <summary>Finds when the seller most recently acquired this animal before the exact sale.</summary>
+        public async Task<long> GetOwnershipStartHourAsync(
+            PersistedAnimalSaleSettlement settlement,
+            CancellationToken cancellationToken = default)
+        {
+            if (settlement == null) throw new ArgumentNullException(nameof(settlement));
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"
+                WITH sale_transfer AS (
+                    SELECT previous_owner_farm_id, simulation_hour, recorded_at_utc
+                    FROM animal_ownership_transfers
+                    WHERE transfer_id = $saleTransfer AND animal_id = $animal
+                )
+                SELECT s.previous_owner_farm_id, incoming.simulation_hour
+                FROM sale_transfer s
+                LEFT JOIN animal_ownership_transfers incoming
+                  ON incoming.animal_id = $animal
+                 AND incoming.new_owner_farm_id = $farm
+                 AND (incoming.simulation_hour < s.simulation_hour OR
+                      (incoming.simulation_hour = s.simulation_hour AND incoming.recorded_at_utc < s.recorded_at_utc))
+                ORDER BY incoming.simulation_hour DESC, incoming.recorded_at_utc DESC, incoming.transfer_id DESC
+                LIMIT 1";
+            command.Parameters.AddWithValue("$saleTransfer", settlement.TransferId.ToString("D"));
+            command.Parameters.AddWithValue("$animal", settlement.AnimalId.ToString());
+            command.Parameters.AddWithValue("$farm", settlement.SellerFarmId.Trim());
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("The sale settlement has no matching ownership transfer.");
+            if (!string.Equals(reader.GetString(0), settlement.SellerFarmId.Trim(), StringComparison.Ordinal))
+                throw new InvalidOperationException("Sale transfer does not identify the settlement seller as the previous owner.");
+            // No incoming transfer means the animal was born on, or initially registered to, this farm.
+            return reader.IsDBNull(1) ? 0L : reader.GetInt64(1);
+        }
+
         public async Task<decimal> GetRecordedAcquisitionCostAsync(
             PersistedAnimalSaleSettlement settlement, long ownershipStartHour,
             CancellationToken cancellationToken = default)

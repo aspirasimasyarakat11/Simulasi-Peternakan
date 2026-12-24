@@ -22,6 +22,18 @@ namespace LivestockDynasty.Persistence
             _acquisitionCosts = new SqliteAnimalAcquisitionCostStore(database);
         }
 
+        /// <summary>Builds a report using ownership history to determine the seller's cost window.</summary>
+        public async Task<AnimalRealizedProfitabilityHistoryReport> GetReportAsync(
+            PersistedAnimalSaleSettlement settlement,
+            CancellationToken cancellationToken = default)
+        {
+            if (settlement == null) throw new ArgumentNullException(nameof(settlement));
+            long ownershipStartHour = await _acquisitionCosts.GetOwnershipStartHourAsync(
+                settlement, cancellationToken).ConfigureAwait(false);
+            return await GetReportAsync(settlement, ownershipStartHour, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Builds a report using the acquisition price linked to the animal's latest
         /// incoming ownership transfer and its exact AnimalPurchase finance entry.
