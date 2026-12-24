@@ -521,3 +521,13 @@ assert "animators[0].applyRootMotion" in cattle_batch_validator
 assert "AnimationUtility.GetAnimationClipSettings(clip)" in cattle_batch_validator
 assert "clip.length <= 0f" in cattle_batch_validator
 assert "clipSettings.loopTime" in cattle_batch_validator
+
+
+# Lower cattle LODs must have persistent meshes with bind poses recalculated for hero bones.
+cattle_prefab_builder = (UNITY / "Assets" / "Editor" / "CattleVerticalSlicePrefabBuilder.cs").read_text(encoding="utf-8")
+assert "ReboundMeshFolder" in cattle_prefab_builder
+assert "bindposes[index] = rebound[index].worldToLocalMatrix * rendererToWorld" in cattle_prefab_builder
+assert "AssetDatabase.CreateAsset(reboundMesh, meshPath)" in cattle_prefab_builder
+assert "CleanupOldReboundMeshBuilds(meshBuildFolder)" in cattle_prefab_builder
+assert "meshAssetPath.StartsWith(\"Assets/Art/Cattle/ReboundMeshes/\"" in cattle_batch_validator
+assert "MatrixApproximately(bindposes[boneIndex], expectedBindpose, 0.001f)" in cattle_batch_validator
