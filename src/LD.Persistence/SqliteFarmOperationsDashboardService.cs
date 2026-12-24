@@ -1,5 +1,9 @@
 using System;
-using System.Collections.Generic;\nusing System.Linq;\nusing System.Threading;
+using System.Collections.Generic;
+using System.Linq;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace LivestockDynasty.Persistence
@@ -11,13 +15,21 @@ namespace LivestockDynasty.Persistence
     public sealed class SqliteFarmOperationsDashboardService
     {
         private readonly SqliteFarmEconomicDashboardService _farmFinance;
-        private readonly SqliteSpeciesOperatingResultService _speciesResults;\n        private readonly SqliteAnimalSaleHistoryStore _animalSales;\n        private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
+        private readonly SqliteSpeciesOperatingResultService _speciesResults;
+        private readonly SqliteAnimalSaleHistoryStore _animalSales;
+        private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
+        private readonly SqliteAnimalSaleHistoryStore _animalSales;
+        private readonly SqliteAnimalRealizedProfitabilityHistoryService _animalProfitability;
 
         public SqliteFarmOperationsDashboardService(SqliteDatabase database)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             _farmFinance = new SqliteFarmEconomicDashboardService(database);
-            _speciesResults = new SqliteSpeciesOperatingResultService(database);\n            _animalSales = new SqliteAnimalSaleHistoryStore(database);\n            _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
+            _speciesResults = new SqliteSpeciesOperatingResultService(database);
+            _animalSales = new SqliteAnimalSaleHistoryStore(database);
+            _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
+            _animalSales = new SqliteAnimalSaleHistoryStore(database);
+            _animalProfitability = new SqliteAnimalRealizedProfitabilityHistoryService(database);
         }
 
         public async Task<FarmOperationsDashboardSnapshot> GetSnapshotAsync(
@@ -41,9 +53,17 @@ namespace LivestockDynasty.Persistence
             await Task.WhenAll(financeTask, speciesTask).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
+            var sales = await _animalSales.ReadSellerSalesAsync(selectedFarm, windowStartHour,
+                windowEndHour, cancellationToken).ConfigureAwait(false);
+            Task<AnimalRealizedProfitabilityHistoryReport>[] animalReportTasks = sales
+                .Select(sale => _animalProfitability.GetReportAsync(sale, cancellationToken)).ToArray();
+            AnimalRealizedProfitabilityHistoryReport[] animalReports =
+                await Task.WhenAll(animalReportTasks).ConfigureAwait(false);
+
             return new FarmOperationsDashboardSnapshot(
                 await financeTask.ConfigureAwait(false),
-                await speciesTask.ConfigureAwait(false));
+                await speciesTask.ConfigureAwait(false),
+                animalReports);
         }
     }
 }
