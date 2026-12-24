@@ -7,11 +7,11 @@ This document records the current evidence-backed growth-reference layer. A refe
 | Playable species | Reference population / breed | Reported age coverage | Available measurements | Evidence class |
 |---|---|---|---|---|
 | Cattle | Bali cattle, regional source populations (South Sulawesi, NTT and other supported regions) | Birth, 120 d, 205 d, 365 d, first-calving (~30 mo), adult (~5 y) | Live weight | Peer-reviewed / Indonesian source population |
-| Chicken | Ross 308 / Ross 308 FF, as-hatched | Daily, day 0–56 | Live weight, daily feed intake, cumulative feed intake, FCR | Industry performance objectives |
+| Chicken | Ross 308 / Ross 308 FF, as-hatched; KUB male and female (Teluk Cati population) | Daily, day 0–56 (Ross); exact age points day 1 and months 1–6 (KUB) | Live weight, daily feed intake, cumulative feed intake, FCR (Ross); sex-specific live-weight means (KUB) | Industry performance objectives; peer-reviewed regional population table |
 | Goat | Kacang kids (male/female); Peranakan Etawah females | Birth and ~3-mo weaning; PE age bands 0.5–4 y | Live weight, SD where reported | Peer-reviewed / Indonesian National Standard |
 | Sheep | Garut sheep | 6, 9 and 12 mo | Live weight | Peer-reviewed Indonesian population |
-| Pig | US commercial-genetics weaned pigs | 6–26 weeks, two-week intervals | Live weight, daily gain, daily feed intake, FCR | University extension reference |
-| Domestic duck | Pekin; Cherry Valley and Orvia averaged together | Day 0, 7, 14, 21, 28, 32, 35 and 42 | Mean live weight plus observed seasonal minimum and maximum; seasonal spread is not a statistical standard deviation | Industry / extension reference |
+| Pig | US commercial-genetics weaned pigs; North Insana local pigs (mixed sex) | 6–26 weeks, two-week intervals (commercial); 1–4 months, 5–12 months, >12 months (North Insana) | Live weight, daily gain, daily feed intake, FCR (commercial); age-band mean weight and SD (North Insana) | University extension; peer-reviewed regional population study |
+| Domestic duck | Pekin; Cherry Valley and Orvia averaged together; local white Muscovy (unsexed) | Day 0, 7, 14, 21, 28, 32, 35 and 42 (Pekin); Gompertz model bounded to day 0–112 (Muscovy) | Mean live weight plus seasonal min/max (Pekin); sourced Gompertz model parameters and inflection point (Muscovy) | Industry / extension; peer-reviewed Indonesian population study |
 | Horse | Thoroughbred colts and fillies from a Brazilian farm population | Birth, 6, 12 and 18 mo | Live weight and withers height, sex-specific mean and SD | Peer-reviewed study |
 
 ## Source register and scope notes
@@ -25,6 +25,10 @@ This document records the current evidence-backed growth-reference layer. A refe
 - The as-hatched reference preserves daily values from placement through day 56. The source describes performance objectives under good management and recommended nutrient levels. On-farm body weight includes feed in the intestinal tract; cumulative feed is per living bird; FCR includes placement weight and excludes mortality.
 - The source itself warns that climate, feed ingredients, nutrient density and management can reduce achieved performance. It is a target reference, not a guaranteed farm result.
 
+### Chicken — KUB
+- Source: [Development of KUB Chicken in South Kalimantan](https://doi.org/10.14334/wartazoa.v27i1.1303).
+- The article reports sex-specific means for a KUB population in Teluk Cati, Hulu Sungai Utara, South Kalimantan, at day 1 and 1–6 months, reproducing data attributed to Suryana et al. (2014). The cited table does not report standard deviations. These exact-age points are not interpolated and are not a universal KUB target.
+
 ### Goat — Kacang and Peranakan Etawah
 - Kacang source: [Kambing Kacang, Salah Satu Sumber Daya Genetik](https://repository.pertanian.go.id/bitstream/handle/123456789/11912/kambing%20Kacang2013.pdf).
 - Peranakan Etawah source: [SNI 7352:2008 — Peranakan Etawah Goat Quantitative Characteristics](https://repository.pertanian.go.id/server/api/core/bitstreams/c86b5624-f8e8-4f02-b0fc-0f7c685d0bb7/content).
@@ -37,6 +41,10 @@ This document records the current evidence-backed growth-reference layer. A refe
 ### Pig — commercial genetics
 - Source: [Iowa State University Extension and Outreach, Introduction to Raising Pigs](https://www.porkgateway.iastate.edu/resource/introduction-raising-pigs).
 - The table is adapted from Carr (1998) and assumes healthy pigs of commercial genetics in a thermoneutral environment on a balanced diet. Values are converted from pounds to kilograms without changing the reported FCR. This is a commercial population reference, not a Duroc-, Landrace- or Yorkshire-specific claim.
+
+### Domestic duck — local white Muscovy
+- Source: [Susanti & Purba (2017), The growth of local white muscovy during starter and grower periods](https://doi.org/10.14334/jitv.v22i2.1615).
+- The Gompertz model is based on 168 unsexed local white Muscovy ducks observed from day-old duck through 112 days. The equation parameters and reported inflection point are retained. The model is bounded to the observed study window and is not applied to common domestic ducks or other Muscovy lines. The asymptote parameter is not treated as observed weight at day 112.
 
 ### Domestic duck — Pekin
 - Source: [Netzwerk Fokus Tierwohl, Peking Duck Fattening — Weight Development Over the Year](https://www.fokus-tierwohl.de/en/gefluegel/fachinformationen-wassergefluegel/01-pekingentenmast/druckversion).
