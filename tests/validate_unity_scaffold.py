@@ -711,3 +711,17 @@ assert record_observation.index("if (_busy || !_ready || _piglets.Length == 0 ||
 assert record_observation.index("_busy = true;") < record_observation.index("await _database.Operations.EnterMutationAsync()")
 assert "_history = _history.Concat(new[] { observation }).ToArray();" in record_observation
 assert "await RefreshAsync();" not in record_observation
+
+# The seven-species visual coverage audit is a Unity Editor source tool. This
+# static check protects its species scope and report disclaimer in CI; only a
+# licensed Unity Editor run can validate compilation and execute the menu item.
+visual_audit = UNITY / "Assets" / "Editor" / "SevenSpeciesVisualCoverageAudit.cs"
+assert visual_audit.is_file(), f"Missing seven-species visual audit: {visual_audit}"
+visual_audit_source = visual_audit.read_text(encoding="utf-8")
+for species in ("cattle", "chicken", "goat", "sheep", "pig", "duck", "horse"):
+    assert '"' + species + '"' in visual_audit_source, f"Visual audit missing species: {species}"
+assert "LODGroup" in visual_audit_source
+assert "SkinnedMeshRenderer" in visual_audit_source
+assert "RuntimeAnimatorController" in visual_audit_source
+assert "manual anatomy" in visual_audit_source
+assert "does not claim species completion" in visual_audit_source
