@@ -103,7 +103,7 @@ namespace LivestockDynasty.Tests
                     "check", "Currency mismatch", 100m, "USD");
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     store.AppendAndSettleAsync("farm-treatment", wrongCurrency, "vet-currency-001"));
-                var oldEvent = new AnimalTreatmentRecord(animalId, new SimulationTime(0),
+                var oldEvent = new AnimalTreatmentRecord(animalId, new SimulationTime(9),
                     "check", "Earlier than opening ledger", 100m, "IDR");
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     store.AppendAndSettleAsync("farm-treatment", oldEvent, "vet-chronology-001"));
@@ -131,7 +131,7 @@ namespace LivestockDynasty.Tests
 
         private static async Task OpenLedgerAsync(SqliteFarmFinanceStore finance, decimal balance)
         {
-            var ledger = new FarmFinanceLedger("IDR", balance, new SimulationTime(0));
+            var ledger = new FarmFinanceLedger("IDR", balance, new SimulationTime(10));
             await finance.AppendAsync("farm-treatment", ledger.Transactions[0]);
         }
 
