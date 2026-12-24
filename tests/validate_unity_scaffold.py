@@ -67,6 +67,7 @@ required_files = [
     UNITY / "Assets" / "Scripts" / "Prototype" / "AvianHatcheryWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs",
     UNITY / "Assets" / "Scripts" / "Prototype" / "PigletNeonatalCareWorkbench.cs",
+    UNITY / "Assets" / "Scripts" / "Prototype" / "PigletNeonatalCareWorkbench.cs",
 ]
 for path in required_files:
     assert path.is_file(), f"Missing Unity prototype source: {path}"
@@ -251,6 +252,7 @@ assert "_pigletNeonatalCareWorkbench.InitializePersistent" in bootstrap
 assert "_pigletNeonatalCareWorkbench.SetSimulationTime(_clock.CurrentTime)" in bootstrap
 assert "Open piglet neonatal care" in bootstrap
 assert "pigletCare != null && pigletCare.IsVisible" in selection_controller
+assert "(_pigletNeonatalCareWorkbench != null && _pigletNeonatalCareWorkbench.IsVisible)" in bootstrap
 assert "new HealthObservation(item.ObservationId" in astra_workbench
 
 
