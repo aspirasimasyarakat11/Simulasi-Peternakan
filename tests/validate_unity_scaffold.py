@@ -600,3 +600,8 @@ assert 'properties.SetColor("_Color", color);' in animal_factory
 assert "private static Material _sharedAnimalMaterial;" in animal_factory
 assert "new Material(shader)" in animal_factory
 assert "new Material(shader);" not in animal_factory
+
+
+# Disabling inspection must clear selected actor feedback and stale controller state.
+assert "private void OnDisable()" in selection_controller
+assert "ClearSelection();" in selection_controller
