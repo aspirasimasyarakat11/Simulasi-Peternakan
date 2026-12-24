@@ -210,3 +210,10 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Lower LOD renderers must reference only hero skeleton transforms, with matching mesh bind-pose and bone counts.
 - [x] Validate descending LOD thresholds, exactly one configured Animator, and Idle/Graze/Walk/Trot controller states.
 - The stricter validator is source-checked in CI; actual Unity Editor execution remains a separate required gate.
+
+
+### Cattle animation and LOD transition validation (2026-12-24)
+- [x] Require animated LOD cross-fades, not only three ordered LOD thresholds.
+- [x] Require root motion disabled for simulation-driven animal locomotion.
+- [x] Require Idle/Graze/Walk/Trot states to reference non-empty looping AnimationClips.
+- Unity Editor runtime playback and visual transitions still require the separate Editor/Play Mode acceptance run.
