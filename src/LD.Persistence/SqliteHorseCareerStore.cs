@@ -66,6 +66,58 @@ namespace LivestockDynasty.Persistence
             return results.AsReadOnly();
         }
 
+        /// <summary>
+        /// Reads only race starts recorded while this farm owned the horse.
+        /// This is historical farm provenance, not a claim about current ownership.
+        /// </summary>
+        public async Task<IReadOnlyList<PersistedHorseRaceResult>> ReadByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var results = new List<PersistedHorseRaceResult>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT race_id, farm_id, simulation_hour, placing,
+                finish_time_seconds, prize_money_decimal FROM horse_race_results
+                WHERE horse_id = $horse AND farm_id = $farm
+                ORDER BY simulation_hour, race_id";
+            command.Parameters.AddWithValue("$horse", horseId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(new PersistedHorseRaceResult(Guid.Parse(reader.GetString(0)), horseId,
+                    reader.GetString(1), new SimulationTime(reader.GetInt64(2)), reader.GetInt32(3),
+                    reader.GetDouble(4), decimal.Parse(reader.GetString(5), CultureInfo.InvariantCulture)));
+            return results.AsReadOnly();
+        }
+
+        /// <summary>Builds a career summary from race starts attributed to one farm only.</summary>
+        public async Task<PersistedHorseCareerSummary> GetCareerSummaryByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT COUNT(*),
+                SUM(CASE WHEN placing = 1 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN placing <= 3 THEN 1 ELSE 0 END),
+                COALESCE(SUM(CAST(prize_money_decimal AS NUMERIC)), 0),
+                MIN(finish_time_seconds)
+                FROM horse_race_results WHERE horse_id = $horse AND farm_id = $farm";
+            command.Parameters.AddWithValue("$horse", horseId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            int starts = reader.GetInt32(0);
+            if (starts == 0) return null;
+            decimal prize = decimal.Parse(Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture);
+            return new PersistedHorseCareerSummary(horseId, starts, reader.GetInt32(1),
+                reader.GetInt32(2), prize, reader.GetDouble(4));
+        }
+
         public async Task<PersistedHorseCareerSummary> GetCareerSummaryAsync(AnimalId horseId,
             CancellationToken cancellationToken = default)
         {
