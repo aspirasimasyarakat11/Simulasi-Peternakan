@@ -26,6 +26,7 @@ namespace LivestockDynasty.Tests
             Assert.Equal(16250000m, result.BaseValue);
             Assert.Equal(0.08m, result.AdjustmentRate);
             Assert.Equal(17550000m, result.FinalValue);
+            Assert.Equal(70200m, result.FinalValuePerUnit);
             Assert.Equal("market-survey-2026-12", result.SourceReference);
             Assert.Equal(2, result.Adjustments.Count);
         }
