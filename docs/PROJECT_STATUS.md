@@ -264,3 +264,8 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Animal actors retain ownership of their runtime-created selection marker material.
 - [x] Destroy the material when the actor is destroyed, using the appropriate play/edit mode cleanup path.
 - Static source checks cover ownership and cleanup; repeated spawn/despawn memory behaviour still requires Unity Play Mode profiling.
+
+
+### Animal inspection selection lifecycle (2026-12-24)
+- [x] The inspection controller clears its active selection when disabled, ensuring the selected actor's visual marker is hidden when inspection input/UI is unavailable.
+- Static source validation covers disable cleanup; scene-level enable/disable behaviour remains part of Unity Play Mode verification.
