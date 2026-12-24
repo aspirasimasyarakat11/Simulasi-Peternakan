@@ -42,6 +42,8 @@ namespace LivestockDynasty.Species
             if (fosterSow == null) throw new ArgumentNullException(nameof(fosterSow));
             if (fosterSow.SpeciesCode != "pig" || fosterSow.Sex != AnimalSex.Female || !fosterSowIsAlive)
                 throw new InvalidOperationException("A living female pig is required as nursing sow.");
+            if (fosterSow.Id == PigletId)
+                throw new InvalidOperationException("A piglet cannot be its own nursing sow.");
             EnsureAliveAndChronological(at);
             NursingDamId = fosterSow.Id;
             LastCareEventAt = at;
@@ -109,6 +111,8 @@ namespace LivestockDynasty.Species
             if (sow.SpeciesCode != "pig" || sow.Sex != AnimalSex.Female ||
                 boar.SpeciesCode != "pig" || boar.Sex != AnimalSex.Male)
                 throw new InvalidOperationException("Litter requires a female pig sow and male pig sire.");
+            if (!string.Equals(sow.FarmId, boar.FarmId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Litter parents must belong to the same farm.");
             if (farrowedAt < sow.BirthTime || farrowedAt < boar.BirthTime)
                 throw new ArgumentException("Farrowing cannot precede either parent birth.", nameof(farrowedAt));
 
@@ -117,6 +121,11 @@ namespace LivestockDynasty.Species
             if (offspring.Any(x => x == null)) throw new ArgumentException("Piglets cannot contain null.", nameof(piglets));
             if (offspring.Select(x => x.Id).Distinct().Count() != offspring.Count)
                 throw new InvalidOperationException("Piglet IDs must be unique within a litter.");
+            if (offspring.Any(x => !string.Equals(x.FarmId, sow.FarmId, StringComparison.Ordinal)))
+                throw new InvalidOperationException("Every piglet must belong to the litter's farm.");
+            if (measuredBirthWeightsKg.Count != offspring.Count ||
+                offspring.Any(x => !measuredBirthWeightsKg.ContainsKey(x.Id)))
+                throw new ArgumentException("Birth weights must contain exactly one measurement for every piglet in this litter.", nameof(measuredBirthWeightsKg));
 
             var records = new List<PigletCareRecord>();
             foreach (var piglet in offspring)
