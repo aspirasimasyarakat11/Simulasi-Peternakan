@@ -595,6 +595,10 @@ assert "DestroyImmediate(_selectionMarkerMaterial);" in animal_actor
 # Prototype blockout renderers share one material and use per-renderer color property blocks.
 assert "renderer.sharedMaterial = SharedAnimalMaterial();" in animal_factory
 assert "renderer.SetPropertyBlock(properties);" in animal_factory
+assert "private static MaterialPropertyBlock _sharedAnimalPropertyBlock;" in animal_factory
+assert "SharedAnimalPropertyBlock()" in animal_factory
+assert "properties.Clear();" in animal_factory
+assert "var properties = new MaterialPropertyBlock();" not in animal_factory
 assert 'properties.SetColor("_BaseColor", color);' in animal_factory
 assert 'properties.SetColor("_Color", color);' in animal_factory
 assert "private static Material _sharedAnimalMaterial;" in animal_factory

@@ -219,11 +219,21 @@ namespace LivestockDynasty.UnityPrototype
             part.transform.localScale = localScale;
             var renderer = part.GetComponent<Renderer>();
             renderer.sharedMaterial = SharedAnimalMaterial();
-            var properties = new MaterialPropertyBlock();
+            var properties = SharedAnimalPropertyBlock();
+            properties.Clear();
             properties.SetColor("_BaseColor", color);
             properties.SetColor("_Color", color);
             renderer.SetPropertyBlock(properties);
             return part;
+        }
+
+        private static MaterialPropertyBlock _sharedAnimalPropertyBlock;
+
+        private static MaterialPropertyBlock SharedAnimalPropertyBlock()
+        {
+            if (_sharedAnimalPropertyBlock == null)
+                _sharedAnimalPropertyBlock = new MaterialPropertyBlock();
+            return _sharedAnimalPropertyBlock;
         }
 
         private static Material _sharedAnimalMaterial;
