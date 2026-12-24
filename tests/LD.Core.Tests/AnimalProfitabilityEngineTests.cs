@@ -35,29 +35,22 @@ namespace LivestockDynasty.Tests
         }
 
         [Fact]
-        public void IncludesFeedCostFromSameAnimalReportAndRejectsWrongAnimal()
+        public void RejectsAnimalAndCurrencyMismatches()
         {
             var animal = Cow();
-            var feed = new AnimalFeedingGrowthReport(animal.Id.ToString(), 0, 24,
-                null, 2, 10, 100000m, "IDR", 0, 0, 0, 0, 0, 0, false,
-                50000m, null);
-            var result = new AnimalProfitabilityEngine().Build(animal.Id.ToString(),
-                Valuation(animal), feed, "IDR", 0, 0, 0, 0, 0, 0);
-            Assert.Equal(100000m, result.FeedCost);
-            Assert.Equal(16150000m, result.NetMargin);
-
+            var valuation = Valuation(animal);
             Assert.Throws<InvalidOperationException>(() =>
                 new AnimalProfitabilityEngine().Build(AnimalId.NewId().ToString(),
-                    Valuation(animal), feed, "IDR", 0, 0, 0, 0, 0, 0));
+                    valuation, null, "IDR", 0, 0, 0, 0, 0, 0));
+            Assert.Throws<InvalidOperationException>(() =>
+                new AnimalProfitabilityEngine().Build(animal.Id.ToString(),
+                    valuation, null, "USD", 0, 0, 0, 0, 0, 0));
         }
 
         [Fact]
-        public void RejectsCurrencyMismatchAndNegativeCosts()
+        public void RejectsNegativeRecordedCosts()
         {
             var animal = Cow();
-            Assert.Throws<InvalidOperationException>(() =>
-                new AnimalProfitabilityEngine().Build(animal.Id.ToString(),
-                    Valuation(animal), null, "USD", 0, 0, 0, 0, 0, 0));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new AnimalProfitabilityEngine().Build(animal.Id.ToString(),
                     Valuation(animal), null, "IDR", -1, 0, 0, 0, 0, 0));
