@@ -552,3 +552,13 @@ assert 'keyLight.shadows != LightShadows.Soft' in cattle_batch_validator
 assert 'fill.type != LightType.Point' in cattle_batch_validator
 assert 'reflectionProbe.mode != ReflectionProbeMode.Realtime' in cattle_batch_validator
 assert 'groundRenderer.sharedMaterial.shader.name != UrpLitShaderName' in cattle_batch_validator
+
+
+# Animator state names and clips are insufficient unless simulation Activity values can reach them.
+assert 'parameter.name == "Activity"' in cattle_batch_validator
+assert "AnimatorControllerParameterType.Int" in cattle_batch_validator
+assert "anyStateTransitions" in cattle_batch_validator
+assert "AnimatorConditionMode.Equals" in cattle_batch_validator
+assert 'condition.parameter == "Activity"' in cattle_batch_validator
+assert "transition.duration <= 0.5f" in cattle_batch_validator
+assert "transition.hasExitTime" in cattle_batch_validator
