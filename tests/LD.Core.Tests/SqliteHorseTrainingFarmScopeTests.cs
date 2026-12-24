@@ -36,9 +36,11 @@ namespace LivestockDynasty.Tests
                     horseId, firstSession.RecordId, 5, 96, 18, "standard_1_5_15");
                 await recoveryStore.AppendAsync("farm-first", firstRecovery);
 
-                await new SqliteAnimalOwnershipStore(database).TransferAsync(
+                var ownershipStore = new SqliteAnimalOwnershipStore(database);
+                await ownershipStore.TransferAsync(
                     horseId, "farm-first", "farm-second",
                     new SimulationTime(20), "horse-training-transfer");
+                Assert.Equal("farm-second", await ownershipStore.GetCurrentOwnerAsync(horseId));
 
                 var secondSession = HorseTrainingSessionRecord.Create(horseId,
                     new SimulationTime(30), new SimulationTime(31),
