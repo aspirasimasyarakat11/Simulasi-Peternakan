@@ -96,7 +96,9 @@ namespace LivestockDynasty.Tests
             await using var command = connection.CreateCommand();
             command.CommandText = "SELECT animal_id FROM animals WHERE breed_id = 'health-bali'";
             var value = (string)await command.ExecuteScalarAsync();
-            return new AnimalId(value);
+            if (!AnimalId.TryParse(value, out var animalId))
+                throw new InvalidOperationException("Seeded animal ID is invalid.");
+            return animalId;
         }
     }
 }
