@@ -330,7 +330,6 @@ assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded
 assert "public void OnFeedingRecorded(string animalId)" in selection_controller
 assert "actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f)" in selection_controller
 assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" not in selection_controller
-assert "System.StringComparison.OrdinalIgnoreCase" in selection_controller
 
 assert "string targetAnimalId =" in feed_presentation
 assert "AnimalId.TryParse(targetAnimalId" in feed_presentation
@@ -609,3 +608,14 @@ assert "new Material(shader);" not in animal_factory
 # Disabling inspection must clear selected actor feedback and stale controller state.
 assert "private void OnDisable()" in selection_controller
 assert "ClearSelection();" in selection_controller
+
+
+# Persistent actor lookups use an identity registry instead of scanning all scene actors per event.
+assert "ActorsByPersistentId" in animal_actor
+assert "TryFindByPersistentId" in animal_actor
+assert "StringComparer.OrdinalIgnoreCase" in animal_actor
+assert "RegisterPersistentIdentity();" in animal_actor
+assert "UnregisterPersistentIdentity();" in animal_actor
+assert "TryFindByPersistentId(horseId" in selection_controller
+assert "TryFindByPersistentId(animalId" in selection_controller
+assert "FindObjectsByType<PrototypeAnimalActor>" not in selection_controller
