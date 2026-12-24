@@ -30,7 +30,10 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Atomic staff-assisted individual feeding with active assignment/species validation, saved-skill elapsed capacity, and append-only work log in the same transaction as stock/cash/feed settlement
 - [x] Daily whole-animal feeding workload assessor: skill-scaled capacity, shift window bounded by assignment start/end, species-scope validation, whole-animal completion, and remaining herd/unused hours reporting. Operational work units are configurable and are not biological feed requirements.
 - [x] Unity runtime persists and restores world clock checkpoints, permanent AnimalIds, feed ingredient profiles/stock, and atomic individual feed settlement
-- [x] Unity prototype cash HUD reads the SQLite ledger; prototype barn placements/construction debits persist atomically; manual measured dairy output is linked to an individual female cow and traceable production lots with atomic stock/finance settlement
+- [x] Unity prototype cash HUD reads the SQLite ledger; prototype barn placements/construction debits persist atomically.
+- [x] Persistent cattle dairy workbench follows the selected registered female cow, requires verified calving/lactation inputs and measured milk/quality, persists traceable lots, and sells inventory through farm finance.
+- [x] Persistent poultry workbench follows selected registered female chickens/domestic ducks, records measured condition, processes individual due laying attempts, persists egg lots, and supports traceable egg sales.
+- [x] Persistent small-ruminant workbench records measured female-goat milk (verified kidding/lactation) and sheep fleece (shearing event), persists observation notes and traceable lots, and sells stock through farm finance.
 - [ ] Complete farm-state load orchestration for constructed building instances, staff, equipment, inventory, genetics, and clock
 
 ## Milestone 0.5 — Astra intelligence and orchestration
@@ -124,6 +127,10 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 ## Milestone 6 — Game client and production content
 - [x] Unity 6 project scaffold with local Core/Species packages and Editor scene generator
 - [x] Initial 3D farm blockout, seven species placeholders, free-fly camera, WorldClock HUD, and temporary economy controls
+
+- [x] Procedural farm-environment look-development builder with barn facade details, roof seams, windows, farmyard props, layered foliage, and generated tiled surface albedo maps; source/static validation only, Unity Editor render pending
+- [x] Persistent production workbenches for cattle milk, poultry eggs, goat milk and sheep wool; these record measured events and sell traceable lots, not automatic daily yield
+
 - [x] Prototype horse-training workbench connected to persistent training-session and trainer work records
 - [x] Recovery observation capture and same-protocol/same-minute descriptive comparison
 - [x] Seven-day workload trend panel; reporting-only, with no automatic biological thresholds
@@ -132,7 +139,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 - [x] Add Unity Editor post-save prefab validation for three LODs, shared skeleton references, skinned meshes/materials, hero Animator/controller states, and interaction collider (PR #126; static/CI checks only)
 - [x] Add presentation-only Idle/Graze/Walk/Trot preview controls to animal inspection for rigged actors (PR #127; static/CI checks only)
 - [ ] Import FBX files, generate LODGroup prefab and Animator Controller in Unity Editor, and visually review mesh/rig/materials/animations
-- [ ] Verify project compilation and scene generation in Unity Editor
+- [ ] Verify project compilation and scene generation in Unity Editor (farm-environment and cattle lookdev builders are committed but have not yet been run in a licensed Editor)
 - [ ] Unity 6 LTS production client and URP project
 - [ ] Realistic seven-species models, breed morphs, rigs, animation, and materials
 - [ ] Farm UI, animal inspection, pedigree, production, and market interfaces
@@ -140,7 +147,7 @@ This roadmap tracks implementation, not design approval. A feature is complete o
 
 ## Current implementation limits
 - Daily feeding workload planning now calculates whole-animal throughput for a species-scoped staff assignment and shift, using configurable operational work units and saved skill. It is an estimate only: daily jobs are not yet scheduled/persisted, and actual animal-by-animal feed stock/cash settlement still occurs through the individual feeding adapter.
-- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. A CC0 dairy-cattle source with three LODs and four published animations remains breed-unassigned. Blender 5.3.0 has executed successfully; all three FBX files are generated and committed, with matching skeletons, normalized pivots, bounds within 5 cm, and triangle counts matching source metadata. Unity Editor import, LODGroup/Animator Controller generation, runtime animation and visual review remain open. The Editor builder now validates the saved prefab after reload; the inspection panel exposes presentation-only Idle/Graze/Walk/Trot preview controls for rigged actors, but neither Editor execution nor play-mode visuals have been verified in CI. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, manual measured dairy output/lot sale settlement, the horse-training workbench with optional trainer assignment and recovery observations, and the Astra care workbench with persistent observation provenance and ranked queue snapshots. The 168-hour reporting window is not a biological threshold. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
+- The Unity 6 project scaffold and prototype source are statically validated in CI, but no Unity Editor compile or player build has yet been verified. A CC0 dairy-cattle source with three LODs and four published animations remains breed-unassigned. Blender 5.3.0 has executed successfully; all three FBX files are generated and committed, with matching skeletons, normalized pivots, bounds within 5 cm, and triangle counts matching source metadata. Unity Editor import, LODGroup/Animator Controller generation, runtime animation and visual review remain open. The Editor builder now validates the saved prefab after reload; the inspection panel exposes presentation-only Idle/Graze/Walk/Trot preview controls for rigged actors, but neither Editor execution nor play-mode visuals have been verified in CI. Runtime SQLite wiring covers the clock, permanent animal IDs, feed workbench/inventory/settlement, cash HUD, prototype barn placements, named save-slot/scene-sidecar pairing, measured cattle milk, poultry egg, goat milk and sheep wool production workbenches with lot sales, the horse-training workbench with optional trainer assignment and recovery observations, and the Astra care workbench with persistent observation provenance and ranked queue snapshots. The 168-hour reporting window is not a biological threshold. Automated lactation and milking, all-state farm restoration, and realistic animal models remain incomplete.
 - The evidence-backed growth reference register is documented in docs/biology/GROWTH_REFERENCE_COVERAGE.md. It covers all seven species at population level; the individual growth, feed, production, welfare, and reproduction runtime still needs completion and validation.
 - The health primitives store observations, case state, diagnosis codes, and performed interventions. They do not diagnose disease, prescribe medicine, calculate doses, or define species vaccination schedules.
 - Generic feed calculations and inventory exist, but no validated species-specific nutrient requirements or production-stage rations are shipped yet.
