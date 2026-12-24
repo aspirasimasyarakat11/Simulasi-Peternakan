@@ -147,6 +147,52 @@ namespace LivestockDynasty.Tests
             }
         }
 
+        [Fact]
+        public async Task AcquisitionCostIsResolvedFromExactAnimalOwnershipTransferAndBuyerLedgerReference()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path, "farm-seller", "farm-buyer");
+                var finance = new SqliteFarmFinanceStore(database);
+                await OpenLedgerAsync(finance, "farm-seller", 10000m);
+                await OpenLedgerAsync(finance, "farm-buyer", 10000m);
+                AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
+
+                await new SqliteAnimalTradeSettlementStore(database).SettleSaleAsync(
+                    animalId, "farm-seller", "farm-buyer", new SimulationTime(5),
+                    1250m, "IDR", "acquisition-link-001");
+
+                decimal acquisitionCost = await new SqliteAnimalAcquisitionCostStore(database)
+                    .ReadRequiredAsync(animalId, "farm-buyer", 5);
+
+                Assert.Equal(1250m, acquisitionCost);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public async Task AcquisitionCostDoesNotGuessWhenNoPurchaseTransferExists()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var database = await CreateDatabaseAsync(path, "farm-seller");
+                AnimalId animalId = await SeedAnimalAsync(path, "farm-seller");
+
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    new SqliteAnimalAcquisitionCostStore(database)
+                        .ReadRequiredAsync(animalId, "farm-seller", 0));
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
         private static async Task<SqliteDatabase> CreateDatabaseAsync(string path, params string[] farms)
         {
             string[] migrations =
