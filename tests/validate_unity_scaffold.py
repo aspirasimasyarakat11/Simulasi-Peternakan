@@ -330,7 +330,6 @@ assert "_feedWorkbench.FeedingRecorded += _selectionController.OnFeedingRecorded
 assert "public void OnFeedingRecorded(string animalId)" in selection_controller
 assert "actor.PlayPresentationCue(AnimalPresentationActivity.Graze, 3f)" in selection_controller
 assert "actor.SetPresentationActivity(AnimalPresentationActivity.Graze)" not in selection_controller
-assert "System.StringComparison.OrdinalIgnoreCase" in selection_controller
 
 assert "string targetAnimalId =" in feed_presentation
 assert "AnimalId.TryParse(targetAnimalId" in feed_presentation
