@@ -41,13 +41,14 @@ namespace LivestockDynasty.Persistence
 
             var previous = ToSnapshot(window[window.Length - 2]);
             var current = ToSnapshot(window[window.Length - 1]);
-            var feeding = await _feeding.ReadByAnimalAsync(animal.Id.ToString(), cancellationToken)
-                .ConfigureAwait(false);
+            // Scope the database read itself to the selected farm. This avoids loading
+            // another farm's history into memory before filtering the report window.
+            var farmFeeding = await _feeding.ReadByAnimalAndFarmAsync(
+                animal.Id.ToString(), farm, cancellationToken).ConfigureAwait(false);
             var disappearance = await _disappearance.ReadByAnimalAsync(animal.Id.ToString(), cancellationToken)
                 .ConfigureAwait(false);
-
-            var farmFeeding = feeding.Where(x => string.Equals(x.FarmId, farm, StringComparison.Ordinal)).ToArray();
-            var farmDisappearance = disappearance.Where(x => string.Equals(x.FarmId, farm, StringComparison.Ordinal)).ToArray();
+            var farmDisappearance = disappearance
+                .Where(x => string.Equals(x.FarmId, farm, StringComparison.Ordinal)).ToArray();
 
             return new AnimalFeedingGrowthReportEngine().Build(animal, previous, current,
                 farmFeeding, farmDisappearance);
