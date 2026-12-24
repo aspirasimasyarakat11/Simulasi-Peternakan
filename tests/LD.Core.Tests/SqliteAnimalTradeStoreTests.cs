@@ -72,12 +72,14 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1250m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
                     animalId, "farm-current", 5, "IDR"));
 
-                await trades.SettleSaleAsync(animalId, "farm-current", "farm-next",
+                var secondSale = await trades.SettleSaleAsync(animalId, "farm-current", "farm-next",
                     new SimulationTime(5), 2100m, "IDR", "acquisition-second-002");
                 Assert.Equal(2100m, await acquisitionCosts.GetRecordedAcquisitionCostAsync(
                     animalId, "farm-next", 5, "IDR"));
-                await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    acquisitionCosts.GetRecordedAcquisitionCostAsync(animalId, "farm-current", 5, "IDR"));
+                var report = await new SqliteAnimalRealizedProfitabilityHistoryService(database)
+                    .GetReportAsync(secondSale, 5);
+                Assert.Equal(1250m, report.AcquisitionCost);
+                Assert.Equal(850m, report.NetRealizedMarginBeforeSharedCosts);
             }
             finally
             {
