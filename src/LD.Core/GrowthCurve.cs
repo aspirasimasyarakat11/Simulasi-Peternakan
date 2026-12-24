@@ -23,6 +23,22 @@ namespace LivestockDynasty.Core
             CurveId = curveId.Trim();
         }
 
+        /// <summary>
+        /// Returns the reference average daily gain across an interval fully covered
+        /// by this curve. Intervals outside the sourced points are rejected rather
+        /// than extrapolated as if they were biological evidence.
+        /// </summary>
+        public double GetAverageDailyGainKg(long fromAgeHours, long toAgeHours)
+        {
+            if (fromAgeHours < 0) throw new ArgumentOutOfRangeException(nameof(fromAgeHours));
+            if (toAgeHours <= fromAgeHours) throw new ArgumentOutOfRangeException(nameof(toAgeHours));
+            if (fromAgeHours < _points[0].AgeHours || toAgeHours > _points[_points.Length - 1].AgeHours)
+                throw new ArgumentOutOfRangeException(nameof(fromAgeHours),
+                    "Average daily gain requires an interval within the reference curve.");
+            double days = (toAgeHours - fromAgeHours) / 24.0;
+            return (GetTargetWeightKg(toAgeHours) - GetTargetWeightKg(fromAgeHours)) / days;
+        }
+
         public double GetTargetWeightKg(long ageHours)
         {
             if (ageHours < 0) throw new ArgumentOutOfRangeException(nameof(ageHours));
