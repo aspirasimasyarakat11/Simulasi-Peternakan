@@ -9,7 +9,7 @@ namespace LivestockDynasty.Persistence
     public sealed class FarmOperationsDashboardSnapshot
     {
         public FarmEconomicDashboardSnapshot FarmFinance { get; }
-        public IReadOnlyList<SpeciesOperatingResult> SpeciesOperatingResults { get; }
+        public IReadOnlyList<SpeciesOperatingResult> SpeciesOperatingResults { get; }\n        public IReadOnlyList<AnimalRealizedProfitabilityHistoryReport> AnimalRealizedProfitabilityResults { get; }
 
         /// <summary>
         /// True because payroll, utilities, rent and other shared costs are not allocated
@@ -25,10 +25,10 @@ namespace LivestockDynasty.Persistence
 
         internal FarmOperationsDashboardSnapshot(
             FarmEconomicDashboardSnapshot farmFinance,
-            IReadOnlyList<SpeciesOperatingResult> speciesOperatingResults)
+            IReadOnlyList<SpeciesOperatingResult> speciesOperatingResults,\n            IReadOnlyList<AnimalRealizedProfitabilityHistoryReport> animalRealizedProfitabilityResults)
         {
             FarmFinance = farmFinance;
-            SpeciesOperatingResults = speciesOperatingResults;
+            SpeciesOperatingResults = speciesOperatingResults;\n            AnimalRealizedProfitabilityResults = animalRealizedProfitabilityResults;
         }
     }
 }
