@@ -206,3 +206,17 @@ assert '"output_bit_depth": 8' in source
 assert 'preview.get("texture_representation")' in workflow
 assert 'preview.get("texture_conversion_count", 0) <= 0' in workflow
 assert 'preview.get("texture_representation") == "packed 8-bit PNG"' in publish_workflow
+
+
+# Farm environment visual slice: scene builder, modular set dressing and production cattle hero.
+farm_visual = (ROOT / "UnityProject" / "Assets" / "Editor" / "FarmEnvironmentLookDevSceneBuilder.cs").read_text(encoding="utf-8")
+assert "FarmEnvironmentLookDevSceneBuilder" in farm_visual
+assert "BuildForBatchMode()" in farm_visual
+assert "FarmEnvironmentLookDev.unity" in farm_visual
+assert "BuildBarn(" in farm_visual
+assert "BuildPaddock(" in farm_visual
+assert "BuildSilo(" in farm_visual
+assert "BuildFeedAndWater(" in farm_visual
+assert "Farm_Cattle_Hero" in farm_visual
+assert "LD_Farm_Grass" in farm_visual
+assert "Farm_Reflection_Probe" in farm_visual
