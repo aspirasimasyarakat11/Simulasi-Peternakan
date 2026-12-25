@@ -42,7 +42,7 @@ namespace LivestockDynasty.Tests
                     new SimulationTime(20), "horse-training-transfer");
                 Assert.Equal("farm-second", await ownershipStore.GetCurrentOwnerAsync(horseId));
 
-                await using (var ownershipCheck = await database.OpenConnectionAsync())
+                await using (var ownershipCheck = await database.OpenConnectionAsync(CancellationToken.None))
                 await using (var command = ownershipCheck.CreateCommand())
                 {
                     command.CommandText = @"SELECT COUNT(*) FROM animals a
