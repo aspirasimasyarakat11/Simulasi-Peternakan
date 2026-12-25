@@ -71,6 +71,12 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(secondSession.RecordId, secondTraining[0].RecordId);
                 Assert.Equal("farm-first", firstTraining[0].FarmId);
                 Assert.Equal("farm-second", secondTraining[0].FarmId);
+                var firstFarmSessions = await trainingStore.ReadByFarmAsync("farm-first");
+                var secondFarmSessions = await trainingStore.ReadByFarmAsync("farm-second");
+                Assert.Single(firstFarmSessions);
+                Assert.Single(secondFarmSessions);
+                Assert.Equal(firstSession.RecordId, firstFarmSessions[0].RecordId);
+                Assert.Equal(secondSession.RecordId, secondFarmSessions[0].RecordId);
                 var firstLedger = await trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, "farm-first");
                 var secondLedger = await trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, "farm-second");
                 Assert.Single(firstLedger.Records);
@@ -114,6 +120,8 @@ namespace LivestockDynasty.Tests
                     trainingStore.ReadByHorseAndFarmAsync(horseId, " "));
                 await Assert.ThrowsAsync<ArgumentException>(() =>
                     trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, " "));
+                await Assert.ThrowsAsync<ArgumentException>(() =>
+                    trainingStore.ReadByFarmAsync(" "));
                 await Assert.ThrowsAsync<ArgumentException>(() =>
                     recoveryStore.ReadByHorseAndFarmAsync(horseId, ""));
                 await Assert.ThrowsAsync<ArgumentException>(() =>
