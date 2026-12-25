@@ -113,6 +113,8 @@ namespace LivestockDynasty.Tests
                 await Assert.ThrowsAsync<ArgumentException>(() =>
                     trainingStore.ReadByHorseAndFarmAsync(horseId, " "));
                 await Assert.ThrowsAsync<ArgumentException>(() =>
+                    trainingStore.LoadLedgerByHorseAndFarmAsync(horseId, " "));
+                await Assert.ThrowsAsync<ArgumentException>(() =>
                     recoveryStore.ReadByHorseAndFarmAsync(horseId, ""));
                 await Assert.ThrowsAsync<ArgumentException>(() =>
                     recoveryStore.ReadByTrainingSessionAndFarmAsync(Guid.NewGuid(), " "));
