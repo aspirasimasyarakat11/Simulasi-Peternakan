@@ -315,10 +315,48 @@ namespace LivestockDynasty.Persistence
             return results.AsReadOnly();
         }
 
+        /// <summary>Reads training sessions attributed to one farm at session time.</summary>
+        public async Task<IReadOnlyList<PersistedHorseTrainingSessionRecord>> ReadByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            var results = new List<PersistedHorseTrainingSessionRecord>();
+            await using var connection = await _database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"SELECT record_id, farm_id, horse_id, started_hour, ended_hour,
+                discipline, intensity, duration_minutes, distance_km, average_heart_rate_bpm,
+                trainer_staff_id, notes
+                FROM horse_training_sessions WHERE horse_id = $horse AND farm_id = $farm
+                ORDER BY started_hour, record_id";
+            command.Parameters.AddWithValue("$horse", horseId.ToString());
+            command.Parameters.AddWithValue("$farm", farmId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                results.Add(ReadRecord(reader));
+            return results.AsReadOnly();
+        }
+
         public async Task<HorseTrainingLedger> LoadLedgerAsync(AnimalId horseId,
             CancellationToken cancellationToken = default)
         {
             var persisted = await ReadByHorseAsync(horseId, cancellationToken).ConfigureAwait(false);
+            var ledger = new HorseTrainingLedger(horseId);
+            foreach (var item in persisted)
+            {
+                ledger.Append(HorseTrainingSessionRecord.Rehydrate(item.RecordId, item.HorseId,
+                    item.StartedAt, item.EndedAt, item.Discipline, item.Intensity,
+                    item.DistanceKm, item.AverageHeartRateBpm, item.TrainerStaffId, item.Notes));
+            }
+            return ledger;
+        }
+
+        /// <summary>Loads a horse's training ledger limited to sessions recorded by one farm.</summary>
+        public async Task<HorseTrainingLedger> LoadLedgerByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            var persisted = await ReadByHorseAndFarmAsync(horseId, farmId, cancellationToken)
+                .ConfigureAwait(false);
             var ledger = new HorseTrainingLedger(horseId);
             foreach (var item in persisted)
             {
