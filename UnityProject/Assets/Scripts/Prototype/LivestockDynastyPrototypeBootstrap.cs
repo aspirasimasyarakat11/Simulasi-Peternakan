@@ -338,7 +338,9 @@ namespace LivestockDynasty.UnityPrototype
                 var firstAnimal = FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None)
                     .FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor.PersistentAnimalId));
                 _feedWorkbench.InitializePersistent(_databaseBootstrap.Database,
-                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync);
+                    UnityFarmDatabaseBootstrap.PlayerFarmId, firstAnimal?.PersistentAnimalId, "IDR", PersistWorldClockAsync,
+                    _databaseBootstrap.AnimalProductionClassificationStore,
+                    _databaseBootstrap.NutrientRequirementProfileCatalog);
                 _horseTrainingWorkbench = gameObject.AddComponent<HorseTrainingWorkbench>();
                 _horseTrainingWorkbench.TrainingSessionRecorded += _selectionController.OnHorseTrainingSessionRecorded;
                 _horseTrainingWorkbench.InitializePersistent(_databaseBootstrap.Database,

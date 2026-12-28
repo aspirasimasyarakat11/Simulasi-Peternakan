@@ -27,6 +27,7 @@ namespace LivestockDynasty.UnityPrototype
         public SqliteProductionInventoryStore ProductionInventoryStore { get; private set; }
         public SqliteFeedInventoryStore FeedInventoryStore { get; private set; }
         public SqliteAnimalFeedConsumptionStore AnimalFeedConsumptionStore { get; private set; }
+        public SqliteAnimalProductionClassificationStore AnimalProductionClassificationStore { get; private set; }
         public SqlitePrototypeSceneBuildingStore PrototypeBuildings { get; private set; }
         public SqliteWorldClockStore WorldClockStore { get; private set;}
         public SqliteAstraCareAssessmentStore AstraCareAssessmentStore { get; private set; }
@@ -172,6 +173,7 @@ namespace LivestockDynasty.UnityPrototype
                 ProductionInventoryStore = new SqliteProductionInventoryStore(Database);
                 FeedInventoryStore = new SqliteFeedInventoryStore(Database);
                 AnimalFeedConsumptionStore = new SqliteAnimalFeedConsumptionStore(Database);
+                AnimalProductionClassificationStore = new SqliteAnimalProductionClassificationStore(Database);
                 var ledgerEntries = await FinanceStore.ReadAsync(PlayerFarmId);
                 if (ledgerEntries.Count == 0)
                 {
