@@ -113,10 +113,17 @@ namespace LivestockDynasty.Persistence
             return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? ReadRecord(reader) : null;
         }
 
+        private static AnimalId ParseAnimalId(string value)
+        {
+            if (!AnimalId.TryParse(value, out var animalId))
+                throw new InvalidOperationException("Persisted animal ID is invalid.");
+            return animalId;
+        }
+
         private static PersistedAnimalProductionClassification ReadRecord(SqliteDataReader reader)
         {
             return new PersistedAnimalProductionClassification(Guid.Parse(reader.GetString(0)),
-                AnimalId.Parse(reader.GetString(1)), reader.GetString(2), reader.GetString(3),
+                ParseAnimalId(reader.GetString(1)), reader.GetString(2), reader.GetString(3),
                 reader.GetString(4), reader.GetInt64(5), reader.GetString(6), reader.GetString(7),
                 DateTimeOffset.Parse(reader.GetString(8), CultureInfo.InvariantCulture));
         }
