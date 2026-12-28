@@ -275,5 +275,15 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Require any named trainer to belong to the same farm at session insertion; recovery observations must match the immutable session's horse and farm.
 - [x] Add farm-scoped horse training and recovery read APIs while preserving global reads for explicitly cross-farm career summaries.
 - [x] Add integration coverage for ownership transfer, session-time farm attribution, recovery isolation, blank farm identifiers, and farm-wide training history queries.
-- **Validation pending:** PR #257 has not yet produced a CI run for its latest commit. The earlier 497/511-test baseline results do not validate this change. Do not mark this update fully verified until fresh CI passes.
+- **Validation:** PR #257 was merged after fresh GitHub Actions passed the domain build and all 22 domain test shards, Unity-compatible persistence build, SQLite schema validation, and Unity scaffold validation. This verifies the automated checks listed by that workflow; Unity Editor runtime and Play Mode verification remain pending.
 - Unity Editor runtime and Play Mode verification remain pending.
+
+
+## Verified follow-up milestones (2026-12-28)
+
+- PR #258 — merged as a seven-species feed-ration preflight test expansion. The tests confirm the shared ration evaluator accepts explicitly matched species profiles without consuming inventory. Synthetic nutrient fixtures are test plumbing only and are not biological feeding recommendations.
+- PR #259 — merged as commit `61dc7f71258903cdadfe8b836a181f37ae05f5bb`. Adds provenance- and review-gated daily clean-water provision profiles, population matching, and a read-only requirement-versus-availability assessment. No production water requirement profiles are thereby approved or populated.
+- PR #260 — merged as commit `edb9f2f18bd22e26bba480813ca5a38a0f896b00`. Adds provenance- and review-gated ambient temperature / relative-humidity reference profiles and a read-only assessment scoped to species, breed population, animal class, and production stage. Its synthetic test values are not husbandry limits or heat-stress diagnoses.
+- PR #260 GitHub Actions run `52201689880` passed the project/data validation job and all 20 domain test shards, including domain build, Unity-compatible persistence build, SQLite schema validation, Unity scaffold validation, and cattle asset-pipeline static validation.
+- These additions are assessment foundations only. Environmental interactions, temperature-humidity index, ventilation, exposure duration, disease diagnosis, treatment protocols, and complete welfare simulation remain open.
+- Latest confirmed main commit after PR #260: `edb9f2f18bd22e26bba480813ca5a38a0f896b00`.
