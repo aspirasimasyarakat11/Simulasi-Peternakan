@@ -65,7 +65,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(1.5, item.HoursUsed);
 
                 await Assert.ThrowsAsync<SqliteException>(() => store.AppendAsync(
-                    farmId, task, assignmentId, new SimulationTime(2), 1, 0.6));
+                    farmId, task, assignmentId, 2L, 1, 0.6));
                 Assert.Single(await store.GetByFarmAsync(farmId));
             }
             finally
