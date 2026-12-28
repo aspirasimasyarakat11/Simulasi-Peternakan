@@ -18,7 +18,6 @@
     <ProjectReference Include="../../src/LD.Species/LD.Species.csproj" />
     <ProjectReference Include="../../src/LD.Persistence/LD.Persistence.csproj" />
     <None Include="../../database/migrations/0001_core_schema.sql" Link="0001_core_schema.sql" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../database/migrations/0009_animal_ownership.sql" Link="0009_animal_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0041_animal_production_classification_history.sql" Link="0041_animal_production_classification_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
