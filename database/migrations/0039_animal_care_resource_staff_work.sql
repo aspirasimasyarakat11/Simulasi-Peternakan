@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS animal_care_resource_staff_work (
     assignment_id TEXT NOT NULL,
     farm_id TEXT NOT NULL,
     species_code TEXT NOT NULL,
-    reason_code TEXT NOT NULL CHECK (reason_code IN ('water_provision', 'environment_review')),
+    reason_code TEXT NOT NULL CHECK (reason_code IN ('clean_water_shortfall', 'temperature_outside_reference', 'humidity_outside_reference')),
     simulation_hour INTEGER NOT NULL CHECK (simulation_hour >= 0),
     affected_animal_count INTEGER NOT NULL CHECK (affected_animal_count > 0),
     completed_work_units REAL NOT NULL CHECK (completed_work_units > 0),
@@ -34,7 +34,7 @@ BEGIN
         WHERE a.assignment_id = NEW.assignment_id
           AND a.farm_id = NEW.farm_id
           AND a.task_code = 'animal_care'
-          AND a.species_code = NEW.species_code
+          AND (a.species_code IS NULL OR a.species_code = NEW.species_code)
           AND a.assigned_hour <= NEW.simulation_hour
           AND (a.ended_hour IS NULL OR a.ended_hour >= NEW.simulation_hour)
           AND s.farm_id = NEW.farm_id
