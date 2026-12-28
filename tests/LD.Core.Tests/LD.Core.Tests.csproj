@@ -18,6 +18,45 @@
     <ProjectReference Include="../../src/LD.Species/LD.Species.csproj" />
     <ProjectReference Include="../../src/LD.Persistence/LD.Persistence.csproj" />
     <None Include="../../database/migrations/0001_core_schema.sql" Link="0001_core_schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0002_farm_feed_stock.sql" Link="0002_farm_feed_stock.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0003_farm_finance_ledger.sql" Link="0003_farm_finance_ledger.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0004_animal_production_records.sql" Link="0004_animal_production_records.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0005_animal_health_history.sql" Link="0005_animal_health_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0006_animal_genetics.sql" Link="0006_animal_genetics.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0007_horse_career_results.sql" Link="0007_horse_career_results.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0008_building_blueprints.sql" Link="0008_building_blueprints.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0009_animal_ownership.sql" Link="0009_animal_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0010_production_lot_inventory.sql" Link="0010_production_lot_inventory.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0011_farm_building_instances.sql" Link="0011_farm_building_instances.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0012_farm_staff_payroll.sql" Link="0012_farm_staff_payroll.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0013_staff_assignments.sql" Link="0013_staff_assignments.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0014_animal_feed_consumption_history.sql" Link="0014_animal_feed_consumption_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0015_animal_feed_disappearance_history.sql" Link="0015_animal_feed_disappearance_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0016_animal_treatment_cost_history.sql" Link="0016_animal_treatment_cost_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0017_animal_birth_time_confidence.sql" Link="0017_animal_birth_time_confidence.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0018_farm_feed_ingredient_profiles.sql" Link="0018_farm_feed_ingredient_profiles.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0019_prototype_scene_buildings.sql" Link="0019_prototype_scene_buildings.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0020_staff_task_work.sql" Link="0020_staff_task_work.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0021_horse_training_sessions.sql" Link="0021_horse_training_sessions.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0022_horse_training_staff_work.sql" Link="0022_horse_training_staff_work.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0023_horse_training_staff_skill_audit.sql" Link="0023_horse_training_staff_skill_audit.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0024_horse_training_staff_capacity.sql" Link="0024_horse_training_staff_capacity.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0025_horse_training_recovery_observations.sql" Link="0025_horse_training_recovery_observations.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0026_avian_egg_clutch_lifecycle.sql" Link="0026_avian_egg_clutch_lifecycle.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0027_avian_laying_schedule_history.sql" Link="0027_avian_laying_schedule_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0028_avian_mating_history.sql" Link="0028_avian_mating_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0029_mammalian_reproductive_cycles.sql" Link="0029_mammalian_reproductive_cycles.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0030_mammalian_breeding_policy_snapshots.sql" Link="0030_mammalian_breeding_policy_snapshots.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0031_cattle_neonatal_records.sql" Link="0031_cattle_neonatal_records.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0032_astra_care_assessment_history.sql" Link="0032_astra_care_assessment_history.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0033_piglet_neonatal_observations.sql" Link="0033_piglet_neonatal_observations.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0034_piglet_neonatal_self_nursing_guard.sql" Link="0034_piglet_neonatal_self_nursing_guard.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0035_treatment_current_ownership.sql" Link="0035_treatment_current_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0036_production_lot_species_provenance.sql" Link="0036_production_lot_species_provenance.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0037_treatment_finance_reference.sql" Link="0037_treatment_finance_reference.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0038_horse_training_current_ownership.sql" Link="0038_horse_training_current_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0039_animal_care_resource_staff_work.sql" Link="0039_animal_care_resource_staff_work.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0040_species_nutrient_requirement_profiles.sql" Link="0040_species_nutrient_requirement_profiles.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0041_animal_production_classification_history.sql" Link="0041_animal_production_classification_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
