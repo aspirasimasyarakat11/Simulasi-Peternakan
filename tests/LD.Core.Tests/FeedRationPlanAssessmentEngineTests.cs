@@ -78,6 +78,32 @@ namespace LivestockDynasty.Tests
                 "cattle", "Bali", "adult", "lactation", ration, Profile(), inventory, "IDR"));
         }
 
+        [Theory]
+        [InlineData("cattle")]
+        [InlineData("chicken")]
+        [InlineData("goat")]
+        [InlineData("sheep")]
+        [InlineData("pig")]
+        [InlineData("duck")]
+        [InlineData("horse")]
+        public void PlanPreflightAcceptsExplicitApprovedProfileForEveryPlayableSpecies(string speciesCode)
+        {
+            var profile = new SpeciesNutrientRequirementProfile(speciesCode, "all", "adult",
+                "maintenance", new NutrientRequirements("approved-" + speciesCode, 1, 3, 2, 10, 10, 1, 1),
+                "Reviewed test profile", "https://example.org/profile", "Test publisher",
+                "Test population only", BiologicalEvidenceGrade.GovernmentOrUniversity, "approved");
+            var inventory = new FeedInventory();
+            inventory.Receive("hay", 5);
+            var ration = new[] { new RationLine(Ingredient("hay"), 2) };
+
+            var plan = new FeedRationPlanAssessmentEngine().Assess(speciesCode, "Bali", "adult",
+                "maintenance", ration, profile, inventory, "IDR");
+
+            Assert.Equal(speciesCode, plan.SpeciesCode);
+            Assert.True(plan.IsExecutable);
+            Assert.Equal(5, inventory.GetAvailable("hay"), 6);
+        }
+
         [Fact]
         public void RejectsEmptyRationAndInvalidCurrency()
         {
