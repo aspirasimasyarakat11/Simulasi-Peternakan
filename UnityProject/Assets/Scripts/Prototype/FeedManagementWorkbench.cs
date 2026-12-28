@@ -137,7 +137,13 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label((_persistentMode ? "Persistent farm cash: Rp " : "Prototype farm cash: Rp ") +
                 Balance.ToString("N0", CultureInfo.InvariantCulture));
             GUILayout.Label("Animal permanent ID");
-            _animalId = GUILayout.TextField(_animalId);
+            string editedAnimalId = GUILayout.TextField(_animalId);
+            if (!string.Equals(editedAnimalId, _animalId, StringComparison.Ordinal))
+            {
+                _animalId = editedAnimalId;
+                _lastClassificationHour = -1;
+                _ = RefreshClassificationStatusAsync();
+            }
             GUILayout.Label("Production classification: " + _classificationStatus, GUI.skin.textArea);
             GUILayout.Space(5);
             GUILayout.Label("1. Feed composition (measured values per kg dry matter)");
@@ -277,8 +283,12 @@ namespace LivestockDynasty.UnityPrototype
             finally
             {
                 _classificationLookupInProgress = false;
-                if (!string.Equals(targetId, _animalId, StringComparison.Ordinal))
+                if (!string.Equals(targetId, _animalId, StringComparison.Ordinal) ||
+                    simulationHour != _currentTime.TotalHours)
+                {
+                    _lastClassificationHour = -1;
                     _ = RefreshClassificationStatusAsync();
+                }
             }
         }
 
