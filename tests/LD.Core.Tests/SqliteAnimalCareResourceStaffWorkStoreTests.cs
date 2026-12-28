@@ -40,7 +40,14 @@ namespace LivestockDynasty.Tests
                     BiologicalEvidenceGrade.GovernmentOrUniversity, "approved");
                 var assessment = new WaterProvisionAssessmentEngine().Assess("goat",
                     "reference-population", "adult", "maintenance", 5, 0, profile);
-                var signals = new AnimalCareResourceSignalEngine().Combine(assessment, null);
+                var environmentProfile = new EnvironmentalRangeProfile("goat",
+                    "reference-population", "adult", "maintenance", 10, 30, 30, 70,
+                    "Synthetic environment fixture", "https://example.org/environment",
+                    "Test publisher", "Synthetic test only; not husbandry guidance",
+                    BiologicalEvidenceGrade.GovernmentOrUniversity, "approved");
+                var environment = new EnvironmentalRangeAssessmentEngine().Assess("goat",
+                    "reference-population", "adult", "maintenance", 20, 50, environmentProfile);
+                var signals = new AnimalCareResourceSignalEngine().Combine(assessment, environment);
                 var task = Assert.Single(new AnimalCareResourceTaskPlanner().BuildTasks(signals));
 
                 var store = new SqliteAnimalCareResourceStaffWorkStore(database);
