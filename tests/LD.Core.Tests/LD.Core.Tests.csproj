@@ -57,5 +57,6 @@
     <None Include="../../database/migrations/0038_horse_training_current_ownership.sql" Link="0038_horse_training_current_ownership.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0039_animal_care_resource_staff_work.sql" Link="0039_animal_care_resource_staff_work.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../database/migrations/0040_species_nutrient_requirement_profiles.sql" Link="0040_species_nutrient_requirement_profiles.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../database/migrations/0041_animal_production_classification_history.sql" Link="0041_animal_production_classification_history.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
