@@ -57,7 +57,7 @@ namespace LivestockDynasty.Persistence
         }
 
         public async Task<Guid> AppendAsync(string farmId, AnimalCareResourceTask task,
-            Guid assignmentId, SimulationTime at, double completedWorkUnits,
+            Guid assignmentId, long simulationHour, double completedWorkUnits,
             double hoursUsed, string notes = null,
             DateTimeOffset? recordedAtUtc = null,
             CancellationToken cancellationToken = default)
@@ -73,8 +73,8 @@ namespace LivestockDynasty.Persistence
                 throw new ArgumentOutOfRangeException(nameof(completedWorkUnits));
             if (double.IsNaN(hoursUsed) || double.IsInfinity(hoursUsed) || hoursUsed <= 0)
                 throw new ArgumentOutOfRangeException(nameof(hoursUsed));
-            if (at.TotalHours < 0)
-                throw new ArgumentOutOfRangeException(nameof(at));
+            if (simulationHour < 0)
+                throw new ArgumentOutOfRangeException(nameof(simulationHour));
 
             string reason = task.ReasonCode;
             if (reason != "clean_water_shortfall" &&
@@ -99,7 +99,7 @@ namespace LivestockDynasty.Persistence
             command.Parameters.AddWithValue("$farm", farmId.Trim());
             command.Parameters.AddWithValue("$species", task.SpeciesCode);
             command.Parameters.AddWithValue("$reason", reason);
-            command.Parameters.AddWithValue("$hour", at.TotalHours);
+            command.Parameters.AddWithValue("$hour", simulationHour);
             command.Parameters.AddWithValue("$count", task.AffectedAnimalCount);
             command.Parameters.AddWithValue("$units", completedWorkUnits);
             command.Parameters.AddWithValue("$hours", hoursUsed);
