@@ -1,8 +1,8 @@
 # Project Status — Livestock Dynasty
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
-> Baseline reconciliation: PR #157 is merged as `0b80c4b645c803c7509ea264ed9fff876e554e0e`. Its GitHub Actions run `51468984739` passed build, .NET Standard 2.1 persistence build, 511 automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation. The Blender 5.3.0 cattle FBX build and asset publication remain reproducible through the dedicated workflows. The repository contains 33 versioned SQLite migrations.
+> Baseline reconciliation: PR #157 is merged as `0b80c4b645c803c7509ea264ed9fff876e554e0e`. Its GitHub Actions run `51468984739` passed build, .NET Standard 2.1 persistence build, 511 automated tests, SQLite schema validation, Unity scaffold validation, and cattle asset pipeline static validation. The Blender 5.3.0 cattle FBX build and asset publication remain reproducible through the dedicated workflows. The repository contains 38 versioned SQLite migrations on this branch (migration 0038 adds current-ownership validation for horse training).
 
 ## Confirmed project decisions
 
@@ -267,3 +267,13 @@ A species or subsystem must not be marked DONE until implementation, relevant te
 - [x] Animal actors retain ownership of their runtime-created selection marker material.
 - [x] Destroy the material when the actor is destroyed, using the appropriate play/edit mode cleanup path.
 - Static source checks cover ownership and cleanup; repeated spawn/despawn memory behaviour still requires Unity Play Mode profiling.
+
+
+### Farm-scoped horse training history update (2026-12-25)
+
+- [x] Add migration 0038 to validate that a newly recorded training session belongs to the horse's current owning farm, rather than relying on the legacy `animals.farm_id` field.
+- [x] Require any named trainer to belong to the same farm at session insertion; recovery observations must match the immutable session's horse and farm.
+- [x] Add farm-scoped horse training and recovery read APIs while preserving global reads for explicitly cross-farm career summaries.
+- [x] Add integration coverage for ownership transfer, session-time farm attribution, recovery isolation, blank farm identifiers, and farm-wide training history queries.
+- **Validation pending:** PR #257 has not yet produced a CI run for its latest commit. The earlier 497/511-test baseline results do not validate this change. Do not mark this update fully verified until fresh CI passes.
+- Unity Editor runtime and Play Mode verification remain pending.

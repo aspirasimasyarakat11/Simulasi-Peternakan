@@ -89,7 +89,7 @@ namespace LivestockDynasty.Persistence
 
         public Task<IReadOnlyList<PersistedHorseTrainingRecoveryObservation>> ReadByHorseAsync(
             AnimalId horseId, CancellationToken cancellationToken = default) =>
-            ReadAsync("o.horse_id = $horse", horseId.ToString(), null, cancellationToken);
+            ReadAsync("o.horse_id = $horse", horseId.ToString(), null, null, cancellationToken);
 
         public Task<IReadOnlyList<PersistedHorseTrainingRecoveryObservation>> ReadByTrainingSessionAsync(
             Guid trainingRecordId, CancellationToken cancellationToken = default)
@@ -97,11 +97,33 @@ namespace LivestockDynasty.Persistence
             if (trainingRecordId == Guid.Empty)
                 throw new ArgumentException("Training record ID cannot be empty.", nameof(trainingRecordId));
             return ReadAsync("o.training_record_id = $training", null,
-                trainingRecordId.ToString("D"), cancellationToken);
+                trainingRecordId.ToString("D"), null, cancellationToken);
+        }
+
+        /// <summary>Reads recovery observations attributed to one farm at session time.</summary>
+        public Task<IReadOnlyList<PersistedHorseTrainingRecoveryObservation>> ReadByHorseAndFarmAsync(
+            AnimalId horseId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            return ReadAsync("o.horse_id = $horse AND o.farm_id = $farm",
+                horseId.ToString(), null, farmId.Trim(), cancellationToken);
+        }
+
+        /// <summary>Reads a session's recovery observations only within its recorded farm.</summary>
+        public Task<IReadOnlyList<PersistedHorseTrainingRecoveryObservation>> ReadByTrainingSessionAndFarmAsync(
+            Guid trainingRecordId, string farmId, CancellationToken cancellationToken = default)
+        {
+            if (trainingRecordId == Guid.Empty)
+                throw new ArgumentException("Training record ID cannot be empty.", nameof(trainingRecordId));
+            if (string.IsNullOrWhiteSpace(farmId))
+                throw new ArgumentException("Farm ID is required.", nameof(farmId));
+            return ReadAsync("o.training_record_id = $training AND o.farm_id = $farm",
+                null, trainingRecordId.ToString("D"), farmId.Trim(), cancellationToken);
         }
 
         private async Task<IReadOnlyList<PersistedHorseTrainingRecoveryObservation>> ReadAsync(
-            string whereClause, string horseId, string trainingRecordId,
+            string whereClause, string horseId, string trainingRecordId, string farmId,
             CancellationToken cancellationToken)
         {
             var results = new List<PersistedHorseTrainingRecoveryObservation>();
@@ -117,6 +139,7 @@ namespace LivestockDynasty.Persistence
                 ORDER BY s.ended_hour DESC, o.minutes_after_end, o.recorded_at_utc";
             if (horseId != null) command.Parameters.AddWithValue("$horse", horseId);
             if (trainingRecordId != null) command.Parameters.AddWithValue("$training", trainingRecordId);
+            if (farmId != null) command.Parameters.AddWithValue("$farm", farmId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
