@@ -42,7 +42,7 @@ namespace LivestockDynasty.Tests
                 "water-round-01", task, 12.5, 4);
 
             Assert.Equal("water-round-01", demand.WorkItemId);
-            Assert.Equal("water_provision", demand.TaskCode);
+            Assert.Equal("animal_care", demand.TaskCode);
             Assert.Equal(species, demand.SpeciesCode);
             Assert.Equal(12.5, demand.RequestedWorkUnits);
             Assert.Equal(4, demand.BaseWorkUnitsPerHour);
