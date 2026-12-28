@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using LivestockDynasty.Core;
 using LivestockDynasty.Persistence;
 using LivestockDynasty.Species;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace LivestockDynasty.Tests
@@ -34,8 +35,8 @@ namespace LivestockDynasty.Tests
                 Assert.Equal("Synthetic test source", resolved.SourceTitle);
                 Assert.Equal("Synthetic test population", resolved.PopulationScope);
                 Assert.Equal(BiologicalEvidenceGrade.Preliminary, resolved.EvidenceGrade);
-                Assert.Throws<InvalidOperationException>(() => store.AddAsync(profile,
-                    DateTimeOffset.UtcNow).GetAwaiter().GetResult());
+                await Assert.ThrowsAsync<SqliteException>(() => store.AddAsync(profile,
+                    DateTimeOffset.UtcNow));
             }
             finally
             {
