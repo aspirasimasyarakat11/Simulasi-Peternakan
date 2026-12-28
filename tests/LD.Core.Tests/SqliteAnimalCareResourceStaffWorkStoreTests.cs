@@ -52,7 +52,7 @@ namespace LivestockDynasty.Tests
 
                 var store = new SqliteAnimalCareResourceStaffWorkStore(database);
                 Guid eventId = await store.AppendAsync(farmId, task, assignmentId,
-                    new SimulationTime(2), 4, 1.5, "Water provision completed",
+                    2L, 4, 1.5, "Water provision completed",
                     DateTimeOffset.Parse("2026-12-28T00:00:00Z"));
                 var history = await store.GetByFarmAsync(farmId);
                 var item = Assert.Single(history);
