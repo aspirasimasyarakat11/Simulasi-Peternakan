@@ -31,8 +31,11 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteFarmFinanceStore _financeStore;
         private SqliteAnimalProductionClassificationStore _classificationStore;
         private SqliteAnimalRepository _animalRepository;
+        private SqliteAnimalOwnershipStore _ownershipStore;
         private SpeciesNutrientRequirementProfileCatalog _nutrientProfileCatalog;
         private string _classificationStatus = "Select an animal to inspect its recorded production scope.";
+        private string _rationAssessmentStatus = "Draft ration has not been assessed.";
+        private bool _rationAssessmentInProgress;
         private long _lastClassificationHour = -1;
         private bool _classificationLookupInProgress;
         private Func<Task> _beforeSettlement;
@@ -96,6 +99,7 @@ namespace LivestockDynasty.UnityPrototype
             _financeStore = new SqliteFarmFinanceStore(database);
             _classificationStore = classificationStore ?? new SqliteAnimalProductionClassificationStore(database);
             _animalRepository = new SqliteAnimalRepository(database);
+            _ownershipStore = new SqliteAnimalOwnershipStore(database);
             _nutrientProfileCatalog = nutrientProfileCatalog;
             _beforeSettlement = beforeSettlement;
             _status = "Loading saved ingredient analyses and feed stock...";
@@ -108,12 +112,14 @@ namespace LivestockDynasty.UnityPrototype
             // animal ID in the feeding workbench.
             _animalId = string.IsNullOrWhiteSpace(animalId) ? string.Empty : animalId.Trim();
             _lastClassificationHour = -1;
+            _rationAssessmentStatus = "Animal selection changed; assess the draft again.";
             if (_persistentMode && _persistentReady) _ = RefreshClassificationStatusAsync();
         }
 
         public void SetSimulationTime(SimulationTime currentTime)
         {
             _currentTime = currentTime;
+            _rationAssessmentStatus = "Simulation time changed; assess the draft again.";
             if (_persistentMode && _persistentReady && currentTime.TotalHours != _lastClassificationHour)
                 _ = RefreshClassificationStatusAsync();
         }
@@ -170,7 +176,16 @@ namespace LivestockDynasty.UnityPrototype
             foreach (var line in _ration)
                 GUILayout.Label(line.Ingredient.IngredientId + "  |  " +
                     line.QuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg");
-            if (GUILayout.Button("Clear ration")) _ration.Clear();
+            if (GUILayout.Button("Clear ration"))
+            {
+                _ration.Clear();
+                _rationAssessmentStatus = "Draft ration cleared.";
+            }
+            GUI.enabled = _persistentMode && _persistentReady && !_rationAssessmentInProgress && !_feedingInProgress;
+            if (GUILayout.Button(_rationAssessmentInProgress ? "Assessing draft ration..." : "Assess draft ration (read-only)"))
+                AssessDraftRation();
+            GUI.enabled = true;
+            GUILayout.Label("Ration preflight: " + _rationAssessmentStatus, GUI.skin.textArea);
             GUI.enabled = !_feedingInProgress;
             if (GUILayout.Button(_feedingInProgress ? "Recording feeding..." :
                 (_persistentMode ? "Feed animal — settle in SQLite" : "Feed animal and book prototype cost")))
@@ -256,6 +271,13 @@ namespace LivestockDynasty.UnityPrototype
                     return;
                 }
 
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(animalId);
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                {
+                    _classificationStatus = "Animal is not currently owned by this farm; classification is unavailable.";
+                    return;
+                }
+
                 var history = await _classificationStore.ReadByFarmAsync(_farmId);
                 var active = history.Where(record => record.AnimalId == animalId &&
                         record.EffectiveSimulationHour <= simulationHour)
@@ -289,6 +311,86 @@ namespace LivestockDynasty.UnityPrototype
                     _lastClassificationHour = -1;
                     _ = RefreshClassificationStatusAsync();
                 }
+            }
+        }
+
+        private async void AssessDraftRation()
+        {
+            if (_rationAssessmentInProgress) return;
+            if (!_persistentMode || !_persistentReady)
+            {
+                _rationAssessmentStatus = "Persistent feed workbench is not ready.";
+                return;
+            }
+
+            string targetId = _animalId;
+            long simulationHour = _currentTime.TotalHours;
+            RationLine[] rationSnapshot = _ration.ToArray();
+            if (!AnimalId.TryParse(targetId, out var animalId) || rationSnapshot.Length == 0)
+            {
+                _rationAssessmentStatus = "Select a valid animal and add at least one ration line.";
+                return;
+            }
+
+            _rationAssessmentInProgress = true;
+            _rationAssessmentStatus = "Checking current ownership, classification, approved profile and stock...";
+            try
+            {
+                var identity = await _animalRepository.GetAsync(animalId);
+                if (identity == null)
+                    throw new InvalidOperationException("Animal identity was not found.");
+
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(animalId);
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Animal is not currently owned by this farm.");
+
+                var history = await _classificationStore.ReadByFarmAsync(_farmId);
+                var active = history.Where(record => record.AnimalId == animalId &&
+                        record.EffectiveSimulationHour <= simulationHour)
+                    .OrderByDescending(record => record.EffectiveSimulationHour)
+                    .FirstOrDefault();
+                if (active == null)
+                    throw new InvalidOperationException("No explicit production classification exists at this simulation hour.");
+
+                if (_nutrientProfileCatalog == null)
+                    throw new InvalidOperationException("No reviewed nutrient profile catalog is loaded.");
+
+                await RefreshPersistentStateAsync();
+                var stockSnapshot = new FeedInventory();
+                foreach (var stock in _persistedStocks)
+                    stockSnapshot.Receive(stock.IngredientId, stock.QuantityKgAsFed);
+
+                var plan = new FeedRationPlanAssessmentEngine().Assess(identity.SpeciesCode,
+                    identity.BreedId, active.AnimalClass, active.ProductionStage,
+                    rationSnapshot, _nutrientProfileCatalog, stockSnapshot, _currencyCode);
+
+                string nutrientStatus = plan.NutrientEvaluation.MeetsRequirements
+                    ? "nutrient targets met"
+                    : "nutrient gaps: " + string.Join("; ", plan.NutrientEvaluation.Issues);
+                string stockStatus = plan.HasSufficientStock
+                    ? "stock sufficient"
+                    : "stock shortfalls: " + string.Join("; ", plan.StockShortfalls.Select(item =>
+                        item.IngredientId + " missing " +
+                        item.MissingKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) + " kg"));
+                _rationAssessmentStatus = (plan.IsExecutable ? "READY" : "NOT READY") +
+                    " — " + plan.SpeciesCode + " / " + plan.Breed + " / " +
+                    plan.AnimalClass + " / " + plan.ProductionStage +
+                    "; " + plan.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " kg; estimated " + plan.CurrencyCode + " " +
+                    plan.EstimatedCost.ToString("N0", CultureInfo.InvariantCulture) +
+                    "; " + nutrientStatus + "; " + stockStatus +
+                    ". Read-only preview: stock and farm balance were not changed.";
+            }
+            catch (Exception exception)
+            {
+                _rationAssessmentStatus = "Assessment unavailable: " + exception.Message;
+            }
+            finally
+            {
+                _rationAssessmentInProgress = false;
+                if (!string.Equals(targetId, _animalId, StringComparison.Ordinal) ||
+                    simulationHour != _currentTime.TotalHours)
+                    _rationAssessmentStatus = "Animal or simulation time changed during assessment; run the preview again.";
             }
         }
 
@@ -372,6 +474,7 @@ namespace LivestockDynasty.UnityPrototype
                 return;
             }
             _ration.Add(new RationLine(ingredient, quantity));
+            _rationAssessmentStatus = "Draft changed; assess the ration again.";
             _status = "Added " + ingredient.IngredientId + " to the draft ration.";
         }
 
