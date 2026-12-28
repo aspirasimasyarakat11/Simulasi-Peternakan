@@ -20,6 +20,25 @@ namespace LivestockDynasty.Species
             _evaluator = evaluator ?? throw new ArgumentNullException(nameof(evaluator));
         }
 
+        /// <summary>
+        /// Resolves the reviewed requirement profile from the catalog before evaluating a ration.
+        /// Missing or unapproved profiles fail closed; no biological defaults are inferred.
+        /// </summary>
+        public FeedRationPlan Assess(string speciesCode, string breed, string animalClass,
+            string productionStage, IEnumerable<RationLine> ration,
+            SpeciesNutrientRequirementProfileCatalog profileCatalog, FeedInventory inventory,
+            string currencyCode)
+        {
+            if (profileCatalog == null) throw new ArgumentNullException(nameof(profileCatalog));
+            if (!profileCatalog.TryFindApproved(speciesCode, breed, animalClass,
+                productionStage, out var approvedProfile))
+                throw new InvalidOperationException(
+                    "No approved nutrient requirement profile matches this animal scope.");
+
+            return Assess(speciesCode, breed, animalClass, productionStage, ration,
+                approvedProfile, inventory, currencyCode);
+        }
+
         public FeedRationPlan Assess(string speciesCode, string breed, string animalClass,
             string productionStage, IEnumerable<RationLine> ration,
             SpeciesNutrientRequirementProfile approvedProfile, FeedInventory inventory,
