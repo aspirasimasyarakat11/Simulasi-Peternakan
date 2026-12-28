@@ -42,7 +42,7 @@ namespace LivestockDynasty.Tests
                 "water-round-01", task, 12.5, 4);
 
             Assert.Equal("water-round-01", demand.WorkItemId);
-            Assert.Equal("water_provision", demand.TaskCode);
+            Assert.Equal("animal_care", demand.TaskCode);
             Assert.Equal(species, demand.SpeciesCode);
             Assert.Equal(12.5, demand.RequestedWorkUnits);
             Assert.Equal(4, demand.BaseWorkUnitsPerHour);
@@ -58,7 +58,7 @@ namespace LivestockDynasty.Tests
             var plan = DailyStaffWorkloadPlanner.Plan(
                 new[] { demand },
                 new[] { new DailyStaffCapacity("assignment-1", "staff-1",
-                    "water_provision", 50, 2, "goat") });
+                    "animal_care", 50, 2, "goat") });
 
             var item = Assert.Single(plan);
             Assert.True(item.AllocatedWorkUnits > 0);
