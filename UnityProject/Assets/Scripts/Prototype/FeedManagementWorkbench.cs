@@ -118,8 +118,10 @@ namespace LivestockDynasty.UnityPrototype
 
         public void SetSimulationTime(SimulationTime currentTime)
         {
+            bool hourChanged = currentTime.TotalHours != _currentTime.TotalHours;
             _currentTime = currentTime;
-            _rationAssessmentStatus = "Simulation time changed; assess the draft again.";
+            if (hourChanged)
+                _rationAssessmentStatus = "Simulation time changed; assess the draft again.";
             if (_persistentMode && _persistentReady && currentTime.TotalHours != _lastClassificationHour)
                 _ = RefreshClassificationStatusAsync();
         }
@@ -456,6 +458,7 @@ namespace LivestockDynasty.UnityPrototype
                 {
                     _inventory.Receive(_ingredientId.Trim(), quantity);
                 }
+                _rationAssessmentStatus = "Feed stock changed; assess the draft again.";
                 _status = "Received " + quantity.ToString("0.###", CultureInfo.InvariantCulture) +
                     " kg of " + _ingredientId.Trim() + ". Feed cost is booked when consumed.";
             }
