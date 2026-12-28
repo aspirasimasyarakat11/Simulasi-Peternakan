@@ -30,6 +30,8 @@ namespace LivestockDynasty.UnityPrototype
         public SqlitePrototypeSceneBuildingStore PrototypeBuildings { get; private set; }
         public SqliteWorldClockStore WorldClockStore { get; private set;}
         public SqliteAstraCareAssessmentStore AstraCareAssessmentStore { get; private set; }
+        public SqliteSpeciesNutrientRequirementProfileStore NutrientRequirementProfileStore { get; private set; }
+        public SpeciesNutrientRequirementProfileCatalog NutrientRequirementProfileCatalog { get; private set; }
         public SqliteSaveSlotManager SaveSlots { get; private set; }
         public bool IsReady { get; private set; }
         public decimal PersistedBalance { get; private set; }
@@ -162,6 +164,9 @@ namespace LivestockDynasty.UnityPrototype
                 await new SqliteBreedCatalogStore(Database).EnsureDefaultsAsync(
                     DefaultLivestockBreedCatalog.Create());
 
+                NutrientRequirementProfileStore = new SqliteSpeciesNutrientRequirementProfileStore(Database);
+                NutrientRequirementProfileCatalog = await NutrientRequirementProfileStore.LoadCatalogAsync();
+
                 FinanceStore = new SqliteFarmFinanceStore(Database);
                 AnimalProductionStore = new SqliteAnimalProductionStore(Database);
                 ProductionInventoryStore = new SqliteProductionInventoryStore(Database);
@@ -185,6 +190,7 @@ namespace LivestockDynasty.UnityPrototype
                     Path.Combine(Application.persistentDataPath, "SaveSlots"));
                 IsReady = true;
                 Status = "SQLite ready — " + migrationFiles.Length + " migrations verified; " +
+                    NutrientRequirementProfileCatalog.Profiles.Count + " reviewed nutrient profiles loaded; " +
                     FindObjectsByType<PrototypeAnimalActor>(FindObjectsSortMode.None).Length +
                     " scene animals linked to permanent IDs.";
             }
