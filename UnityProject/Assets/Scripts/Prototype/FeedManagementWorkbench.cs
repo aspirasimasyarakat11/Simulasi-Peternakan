@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LivestockDynasty.Core;
 using LivestockDynasty.Persistence;
+using LivestockDynasty.Species;
 using UnityEngine;
 
 namespace LivestockDynasty.UnityPrototype
@@ -28,6 +29,12 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteFeedInventoryStore _inventoryStore;
         private SqliteFeedConsumptionSettlementStore _settlementStore;
         private SqliteFarmFinanceStore _financeStore;
+        private SqliteAnimalProductionClassificationStore _classificationStore;
+        private SqliteAnimalRepository _animalRepository;
+        private SpeciesNutrientRequirementProfileCatalog _nutrientProfileCatalog;
+        private string _classificationStatus = "Select an animal to inspect its recorded production scope.";
+        private long _lastClassificationHour = -1;
+        private bool _classificationLookupInProgress;
         private Func<Task> _beforeSettlement;
         private string _farmId;
         private string _currencyCode = "IDR";
@@ -67,7 +74,9 @@ namespace LivestockDynasty.UnityPrototype
         }
 
         public void InitializePersistent(SqliteDatabase database, string farmId,
-            string animalId, string currencyCode, Func<Task> beforeSettlement = null)
+            string animalId, string currencyCode, Func<Task> beforeSettlement = null,
+            SqliteAnimalProductionClassificationStore classificationStore = null,
+            SpeciesNutrientRequirementProfileCatalog nutrientProfileCatalog = null)
         {
             if (database == null) throw new ArgumentNullException(nameof(database));
             if (string.IsNullOrWhiteSpace(farmId)) throw new ArgumentException("Farm ID is required.", nameof(farmId));
@@ -85,6 +94,9 @@ namespace LivestockDynasty.UnityPrototype
             _inventoryStore = new SqliteFeedInventoryStore(database);
             _settlementStore = new SqliteFeedConsumptionSettlementStore(database);
             _financeStore = new SqliteFarmFinanceStore(database);
+            _classificationStore = classificationStore ?? new SqliteAnimalProductionClassificationStore(database);
+            _animalRepository = new SqliteAnimalRepository(database);
+            _nutrientProfileCatalog = nutrientProfileCatalog;
             _beforeSettlement = beforeSettlement;
             _status = "Loading saved ingredient analyses and feed stock...";
             _ = LoadPersistentStateAsync();
@@ -95,9 +107,16 @@ namespace LivestockDynasty.UnityPrototype
             // Selection is authoritative: clearing selection must not leave a stale
             // animal ID in the feeding workbench.
             _animalId = string.IsNullOrWhiteSpace(animalId) ? string.Empty : animalId.Trim();
+            _lastClassificationHour = -1;
+            if (_persistentMode && _persistentReady) _ = RefreshClassificationStatusAsync();
         }
 
-        public void SetSimulationTime(SimulationTime currentTime) => _currentTime = currentTime;
+        public void SetSimulationTime(SimulationTime currentTime)
+        {
+            _currentTime = currentTime;
+            if (_persistentMode && _persistentReady && currentTime.TotalHours != _lastClassificationHour)
+                _ = RefreshClassificationStatusAsync();
+        }
         public void SetVisible(bool visible) => _visible = visible;
         public void Toggle() => _visible = !_visible;
 
@@ -119,6 +138,7 @@ namespace LivestockDynasty.UnityPrototype
                 Balance.ToString("N0", CultureInfo.InvariantCulture));
             GUILayout.Label("Animal permanent ID");
             _animalId = GUILayout.TextField(_animalId);
+            GUILayout.Label("Production classification: " + _classificationStatus, GUI.skin.textArea);
             GUILayout.Space(5);
             GUILayout.Label("1. Feed composition (measured values per kg dry matter)");
             _ingredientId = Field("Ingredient ID", _ingredientId);
@@ -198,12 +218,67 @@ namespace LivestockDynasty.UnityPrototype
                 _persistentReady = true;
                 _status = "SQLite workbench ready. Loaded " + _ingredients.Count +
                     " ingredient profiles and " + _persistedStocks.Count + " stock lines.";
+                await RefreshClassificationStatusAsync();
             }
             catch (Exception exception)
             {
                 _persistentReady = false;
                 _status = "SQLite feed workbench failed to load: " + exception.Message;
                 Debug.LogError(_status);
+            }
+        }
+
+        private async Task RefreshClassificationStatusAsync()
+        {
+            if (!_persistentMode || !_persistentReady || _classificationLookupInProgress) return;
+            string targetId = _animalId;
+            long simulationHour = _currentTime.TotalHours;
+            _lastClassificationHour = simulationHour;
+            if (!AnimalId.TryParse(targetId, out var animalId))
+            {
+                _classificationStatus = "No valid animal selected; nutrient assessment is unavailable.";
+                return;
+            }
+
+            _classificationLookupInProgress = true;
+            try
+            {
+                var identity = await _animalRepository.GetAsync(animalId);
+                if (identity == null)
+                {
+                    _classificationStatus = "Animal identity not found; nutrient assessment is unavailable.";
+                    return;
+                }
+
+                var history = await _classificationStore.ReadByFarmAsync(_farmId);
+                var active = history.Where(record => record.AnimalId == animalId &&
+                        record.EffectiveSimulationHour <= simulationHour)
+                    .OrderByDescending(record => record.EffectiveSimulationHour)
+                    .FirstOrDefault();
+                if (active == null)
+                {
+                    _classificationStatus = identity.SpeciesCode + " / " + identity.BreedId +
+                        ": no explicit classification recorded for this farm and simulation hour.";
+                    return;
+                }
+
+                bool hasApprovedProfile = _nutrientProfileCatalog != null &&
+                    _nutrientProfileCatalog.TryFindApproved(identity.SpeciesCode, identity.BreedId,
+                        active.AnimalClass, active.ProductionStage, out _);
+                _classificationStatus = identity.SpeciesCode + " / " + identity.BreedId + " / " +
+                    active.AnimalClass + " / " + active.ProductionStage +
+                    (hasApprovedProfile ? " — approved nutrient profile available." :
+                    " — no approved nutrient profile; adequacy assessment remains disabled.");
+            }
+            catch (Exception exception)
+            {
+                _classificationStatus = "Classification lookup failed: " + exception.Message;
+            }
+            finally
+            {
+                _classificationLookupInProgress = false;
+                if (!string.Equals(targetId, _animalId, StringComparison.Ordinal))
+                    _ = RefreshClassificationStatusAsync();
             }
         }
 
