@@ -231,8 +231,18 @@ namespace LivestockDynasty.Tests
                     damId.ToString(), new SimulationTime(1190),
                     new[] { new RationLine(hay, 1.5) }, offeredInventory, feedingFinance, "feed-dam-1190");
                 var feedingStore = new SqliteAnimalFeedConsumptionStore(database);
-                await feedingStore.SaveAsync("farm-test", "IDR", "feed-dam-1190",
+                await feedingStore.ConsumeAndSaveAsync("farm-test", "IDR", "feed-dam-1190",
                     feedingRecord, DateTimeOffset.UtcNow);
+                Assert.Equal(106.25, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
+                var insufficientInventory = new FeedInventory();
+                insufficientInventory.Receive("alfalfa-hay", 200);
+                var insufficientRecord = new IndividualFeedConsumptionService().RecordFeeding(
+                    damId.ToString(), new SimulationTime(1191),
+                    new[] { new RationLine(hay, 200) }, insufficientInventory,
+                    new FarmFinanceLedger("IDR", 10000m, new SimulationTime(0)), "feed-dam-shortage");
+                await Assert.ThrowsAsync<InvalidOperationException>(() => feedingStore.ConsumeAndSaveAsync(
+                    "farm-test", "IDR", "feed-dam-shortage", insufficientRecord, DateTimeOffset.UtcNow));
+                Assert.Equal(106.25, await feed.GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 var feedingHistory = await feedingStore.ReadByAnimalAsync(damId.ToString());
                 Assert.Single(feedingHistory);
                 Assert.Equal(1.5, feedingHistory[0].TotalQuantityKgAsFed, 6);
@@ -1138,7 +1148,7 @@ namespace LivestockDynasty.Tests
                 Assert.Equal(82, restoredBuildings[0].StructuralCondition, 6);
                 Assert.Equal(2, (await new SqliteFarmBuildingStore(restoredDatabase)
                     .ReadHistoryAsync(buildingInstanceId)).Count);
-                Assert.Equal(107.75, await new SqliteFeedInventoryStore(restoredDatabase)
+                Assert.Equal(106.25, await new SqliteFeedInventoryStore(restoredDatabase)
                     .GetAvailableAsync("farm-test", "alfalfa-hay"), 6);
                 var restoredFeedStore = new SqliteAnimalFeedConsumptionStore(restoredDatabase);
                 var restoredFeedHistory = await restoredFeedStore.ReadByAnimalAsync(damId.ToString());
