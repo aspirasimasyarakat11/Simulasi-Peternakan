@@ -58,7 +58,7 @@ namespace LivestockDynasty.Tests
             var plan = DailyStaffWorkloadPlanner.Plan(
                 new[] { demand },
                 new[] { new DailyStaffCapacity("assignment-1", "staff-1",
-                    "water_provision", 50, 2, "goat") });
+                    "animal_care", 50, 2, "goat") });
 
             var item = Assert.Single(plan);
             Assert.True(item.AllocatedWorkUnits > 0);
