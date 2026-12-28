@@ -4,9 +4,10 @@ using LivestockDynasty.Core;
 namespace LivestockDynasty.Species
 {
     /// <summary>
-    /// Adapts a reviewable animal-care resource task into caller-sized staff work demand.
-    /// Work units and base rates are operational inputs; this adapter does not infer
-    /// task duration, biological demand, staff eligibility, or task completion.
+    /// Adapts a reviewable resource-care task into caller-sized staff work demand.
+    /// Existing persisted assignments use the established animal_care task code;
+    /// the source task's specific reason remains available on AnimalCareResourceTask.
+    /// Work units and base rates are operational inputs, not biological constants.
     /// </summary>
     public static class AnimalCareResourceWorkDemandAdapter
     {
@@ -15,7 +16,7 @@ namespace LivestockDynasty.Species
             double baseWorkUnitsPerHour)
         {
             if (task == null) throw new ArgumentNullException(nameof(task));
-            return new DailyWorkDemand(workItemId, task.TaskCode, requestedWorkUnits,
+            return new DailyWorkDemand(workItemId, "animal_care", requestedWorkUnits,
                 baseWorkUnitsPerHour, task.SpeciesCode);
         }
     }
