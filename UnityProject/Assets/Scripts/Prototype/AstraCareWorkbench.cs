@@ -20,6 +20,10 @@ namespace LivestockDynasty.UnityPrototype
         private PrototypeAnimalSelectionController _selection;
         private SqliteAnimalHealthStore _healthStore;
         private SqliteAstraCareAssessmentStore _assessmentStore;
+        private SqliteAnimalProductionStore _productionStore;
+        private SqliteAnimalFeedConsumptionStore _feedConsumptionStore;
+        private readonly List<PersistedAnimalProductionRecord> _productionHistory = new List<PersistedAnimalProductionRecord>();
+        private readonly List<AnimalFeedConsumptionSummary> _feedingHistory = new List<AnimalFeedConsumptionSummary>();
         private string _farmId;
         private bool _visible;
         private bool _loading;
@@ -53,6 +57,8 @@ namespace LivestockDynasty.UnityPrototype
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _assessmentStore = assessmentStore ?? throw new ArgumentNullException(nameof(assessmentStore));
             _healthStore = new SqliteAnimalHealthStore(database);
+            _productionStore = new SqliteAnimalProductionStore(database);
+            _feedConsumptionStore = new SqliteAnimalFeedConsumptionStore(database);
             _farmId = farmId.Trim();
             _ready = true;
             _status = "Astra care workbench ready. Operator-entered assessments only.";
@@ -71,6 +77,8 @@ namespace LivestockDynasty.UnityPrototype
             _loadedAnimalId = animalId;
             _observations.Clear();
             _assessments.Clear();
+            _productionHistory.Clear();
+            _feedingHistory.Clear();
             _lastQueue = Array.Empty<AstraCarePriority>();
             if (AnimalId.TryParse(animalId, out var parsed))
                 _ = LoadHistoryAsync(parsed);
@@ -93,7 +101,17 @@ namespace LivestockDynasty.UnityPrototype
                     _observations.Add(new HealthObservation(item.ObservationId, item.AnimalId,
                         item.ObservedAt, item.SignCode, item.Severity, item.Notes, item.RecordedBy));
                 }
-                _status = "Loaded " + _observations.Count + " immutable health observations.";
+                var production = await _productionStore.ReadByAnimalAndFarmAsync(animalId, _farmId);
+                if (generation != _loadGeneration) return;
+                _productionHistory.Clear();
+                _productionHistory.AddRange(production);
+                var feeding = await _feedConsumptionStore.ReadByAnimalAndFarmAsync(animalId.ToString(), _farmId);
+                if (generation != _loadGeneration) return;
+                _feedingHistory.Clear();
+                _feedingHistory.AddRange(feeding);
+                _status = "Loaded " + _observations.Count + " health observation(s), " +
+                    _productionHistory.Count + " production record(s), and " +
+                    _feedingHistory.Count + " feeding event(s) for this farm.";
             }
             catch (Exception exception)
             {
@@ -147,7 +165,24 @@ namespace LivestockDynasty.UnityPrototype
                 GUILayout.Label(item.ObservedAt + " | " + item.SignCode + " | severity " + item.Severity);
 
             GUILayout.Space(8);
-            GUILayout.Label("2. OPERATOR ASSESSMENT INPUT");
+            GUILayout.Label("2. RECENT MEASURED FARM ACTIVITY  |  READ ONLY");
+            if (_productionHistory.Count == 0)
+                GUILayout.Label("No individual production records have been recorded for this animal by this farm.");
+            foreach (var record in _productionHistory.OrderByDescending(x => x.RecordedAt.TotalHours).Take(5))
+                GUILayout.Label(record.RecordedAt + " | " + record.OutputType + " | " +
+                    record.Quantity.ToString("0.###", CultureInfo.InvariantCulture) + " " +
+                    record.UnitCode + " | quality " + record.QualityScore.ToString("0.##", CultureInfo.InvariantCulture));
+            if (_feedingHistory.Count == 0)
+                GUILayout.Label("No feeding events have been recorded for this animal by this farm.");
+            foreach (var eventRecord in _feedingHistory.OrderByDescending(x => x.SimulationHour).Take(5))
+                GUILayout.Label("Hour " + eventRecord.SimulationHour + " | offered " +
+                    eventRecord.TotalQuantityKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " kg as-fed | cost " + eventRecord.CurrencyCode + " " +
+                    eventRecord.TotalCost.ToString("N0", CultureInfo.InvariantCulture));
+            GUILayout.Label("These are historical measurements and transaction records only. They do not establish cause, diagnosis, intake, or production forecasts.", GUI.skin.textArea);
+
+            GUILayout.Space(8);
+            GUILayout.Label("3. OPERATOR ASSESSMENT INPUT");
             GUILayout.Label("Action code");
             _actionCode = GUILayout.TextField(_actionCode);
             GUILayout.Label("Welfare risk signal (0-1)");
