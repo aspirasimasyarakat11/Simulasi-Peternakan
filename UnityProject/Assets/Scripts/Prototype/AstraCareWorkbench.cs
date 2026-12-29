@@ -19,6 +19,7 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteDatabase _database;
         private PrototypeAnimalSelectionController _selection;
         private SqliteAnimalHealthStore _healthStore;
+        private SqliteAnimalOwnershipStore _ownershipStore;
         private SqliteAstraCareAssessmentStore _assessmentStore;
         private SqliteAnimalProductionStore _productionStore;
         private SqliteAnimalFeedConsumptionStore _feedConsumptionStore;
@@ -57,6 +58,7 @@ namespace LivestockDynasty.UnityPrototype
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _assessmentStore = assessmentStore ?? throw new ArgumentNullException(nameof(assessmentStore));
             _healthStore = new SqliteAnimalHealthStore(database);
+            _ownershipStore = new SqliteAnimalOwnershipStore(database);
             _productionStore = new SqliteAnimalProductionStore(database);
             _feedConsumptionStore = new SqliteAnimalFeedConsumptionStore(database);
             _farmId = farmId.Trim();
@@ -92,11 +94,14 @@ namespace LivestockDynasty.UnityPrototype
             _loading = true;
             try
             {
-                var persisted = await _healthStore.ReadObservationsByAnimalAsync(animalId);
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(animalId);
+                if (generation != _loadGeneration) return;
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("This farm is not the current owner of the selected animal.");
+                var persisted = await _healthStore.ReadObservationsByAnimalAndFarmAsync(animalId, _farmId);
                 if (generation != _loadGeneration) return;
                 _observations.Clear();
-                foreach (var item in persisted.Where(x =>
-                    string.Equals(x.FarmId, _farmId, StringComparison.Ordinal)))
+                foreach (var item in persisted)
                 {
                     _observations.Add(new HealthObservation(item.ObservationId, item.AnimalId,
                         item.ObservedAt, item.SignCode, item.Severity, item.Notes, item.RecordedBy));
@@ -225,6 +230,9 @@ namespace LivestockDynasty.UnityPrototype
                 var selected = _selection.SelectedAnimal;
                 if (selected == null || !AnimalId.TryParse(selected.PersistentAnimalId, out var animalId))
                     throw new InvalidOperationException("Select a registered animal first.");
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(animalId);
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("This farm no longer owns the selected animal; observation was not saved.");
                 if (string.IsNullOrWhiteSpace(_signCode))
                     throw new ArgumentException("Enter an observed sign code.");
                 if (!int.TryParse(_severity, NumberStyles.Integer, CultureInfo.InvariantCulture, out int severity) ||
@@ -276,6 +284,12 @@ namespace LivestockDynasty.UnityPrototype
             using var mutationLease = await _database.Operations.EnterMutationAsync();
             try
             {
+                var selected = _selection.SelectedAnimal;
+                if (selected == null || !AnimalId.TryParse(selected.PersistentAnimalId, out var selectedAnimalId))
+                    throw new InvalidOperationException("Select a registered animal first.");
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(selectedAnimalId);
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("This farm no longer owns the selected animal; care queue was not saved.");
                 if (_assessments.Count == 0)
                     throw new InvalidOperationException("Add at least one explicit assessment first.");
                 var bridge = new AstraCareAssessmentBridge();
