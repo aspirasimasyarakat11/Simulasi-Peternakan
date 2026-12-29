@@ -79,7 +79,7 @@ namespace LivestockDynasty.Species
             var allocations = DailyStaffWorkloadPlanner.Plan(demands, staff);
             var scheduledReasons = new HashSet<string>(inputs.Select(x => x.ReasonCode), StringComparer.Ordinal);
             var unscheduled = tasks.Where(x => !scheduledReasons.Contains(x.ReasonCode)).ToList();
-            return new AnimalCareResourceDailyWorkPlan(tasks.AsReadOnly(),
+            return new AnimalCareResourceDailyWorkPlan(new List<AnimalCareResourceTask>(tasks).AsReadOnly(),
                 unscheduled.AsReadOnly(), allocations);
         }
     }
