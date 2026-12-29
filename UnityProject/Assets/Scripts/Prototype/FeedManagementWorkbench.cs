@@ -33,6 +33,9 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteAnimalRepository _animalRepository;
         private SqliteAnimalOwnershipStore _ownershipStore;
         private SpeciesNutrientRequirementProfileCatalog _nutrientProfileCatalog;
+        private SqliteAnimalFeedingGrowthReportService _growthReportService;
+        private string _growthReportStatus = "No measured growth/feed report loaded.";
+        private bool _growthReportInProgress;
         private string _classificationStatus = "Select an animal to inspect its recorded production scope.";
         private string _rationAssessmentStatus = "Draft ration has not been assessed.";
         private bool _rationAssessmentInProgress;
@@ -101,6 +104,9 @@ namespace LivestockDynasty.UnityPrototype
             _animalRepository = new SqliteAnimalRepository(database);
             _ownershipStore = new SqliteAnimalOwnershipStore(database);
             _nutrientProfileCatalog = nutrientProfileCatalog;
+            _growthReportService = new SqliteAnimalFeedingGrowthReportService(
+                new SqliteAnimalHealthStore(database), new SqliteAnimalFeedConsumptionStore(database),
+                new SqliteAnimalFeedDisappearanceStore(database));
             _beforeSettlement = beforeSettlement;
             _status = "Loading saved ingredient analyses and feed stock...";
             _ = LoadPersistentStateAsync();
@@ -153,6 +159,11 @@ namespace LivestockDynasty.UnityPrototype
                 _ = RefreshClassificationStatusAsync();
             }
             GUILayout.Label("Production classification: " + _classificationStatus, GUI.skin.textArea);
+            GUI.enabled = _persistentMode && _persistentReady && !_growthReportInProgress;
+            if (GUILayout.Button(_growthReportInProgress ? "Building measured report..." : "Build measured growth & feed report"))
+                BuildGrowthReport();
+            GUI.enabled = true;
+            GUILayout.Label("Measured growth/feed report: " + _growthReportStatus, GUI.skin.textArea);
             GUILayout.Space(5);
             GUILayout.Label("1. Feed composition (measured values per kg dry matter)");
             _ingredientId = Field("Ingredient ID", _ingredientId);
@@ -479,6 +490,79 @@ namespace LivestockDynasty.UnityPrototype
             _ration.Add(new RationLine(ingredient, quantity));
             _rationAssessmentStatus = "Draft changed; assess the ration again.";
             _status = "Added " + ingredient.IngredientId + " to the draft ration.";
+        }
+
+        private async void BuildGrowthReport()
+        {
+            if (_growthReportInProgress) return;
+            string targetAnimalId = string.IsNullOrWhiteSpace(_animalId) ? string.Empty : _animalId.Trim();
+            if (!AnimalId.TryParse(targetAnimalId, out var permanentId))
+            {
+                _growthReportStatus = "Select a valid permanent animal ID first.";
+                return;
+            }
+
+            _growthReportInProgress = true;
+            _growthReportStatus = "Reading measured condition and farm-scoped feed histories...";
+            try
+            {
+                var identity = await _animalRepository.GetAsync(permanentId);
+                if (identity == null)
+                    throw new InvalidOperationException("Animal identity was not found.");
+                string currentOwner = await _ownershipStore.GetCurrentOwnerAsync(permanentId);
+                if (!string.Equals(currentOwner, _farmId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("This farm no longer owns the selected animal.");
+
+                var report = await _growthReportService.BuildLatestAsync(identity, _farmId);
+                if (!string.Equals(_animalId == null ? string.Empty : _animalId.Trim(),
+                    targetAnimalId, StringComparison.Ordinal))
+                {
+                    _growthReportStatus = "Animal selection changed while the report was loading; run it again.";
+                    return;
+                }
+
+                var growth = report.GrowthTrend;
+                string summary = "Observed window " + report.WindowStartHour + "–" + report.WindowEndHour +
+                    " h | measured weight " + growth.PreviousWeightKg.ToString("0.##", CultureInfo.InvariantCulture) +
+                    " → " + growth.CurrentWeightKg.ToString("0.##", CultureInfo.InvariantCulture) + " kg | change " +
+                    growth.WeightChangeKg.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture) + " kg (" +
+                    growth.WeightChangePercent.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture) +
+                    "%) | observed average daily change " +
+                    growth.AverageDailyGainKg.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture) +
+                    " kg/day. Offered feed: " + report.FeedingEventCount + " event(s), " +
+                    report.TotalOfferedKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " kg as-fed; cost " + (report.CurrencyCode ?? _currencyCode) + " " +
+                    report.TotalOfferedFeedCost.ToString("N0", CultureInfo.InvariantCulture) + ".";
+
+                if (report.DisappearanceEventCount > 0 && report.AllDisappearanceLossesMeasured)
+                {
+                    summary += " Measured apparent disappearance: " +
+                        report.TotalApparentDisappearanceKgAsFed.ToString("0.###", CultureInfo.InvariantCulture) +
+                        " kg as-fed (" +
+                        report.TotalApparentDryMatterDisappearanceKg.ToString("0.###", CultureInfo.InvariantCulture) +
+                        " kg dry matter); all losses measured in " +
+                        report.FullyMeasuredDisappearanceEventCount + "/" +
+                        report.DisappearanceEventCount + " event(s). This is not a direct intake or FCR measurement.";
+                }
+                else
+                {
+                    summary += " Apparent disappearance per gain was not calculated because refusal/spillage coverage is incomplete or absent; this report does not claim voluntary intake or FCR.";
+                }
+
+                if (report.OfferedFeedCostPerObservedKgGain.HasValue)
+                    summary += " Offered-feed cost per observed kg gain: " +
+                        (report.CurrencyCode ?? _currencyCode) + " " +
+                        report.OfferedFeedCostPerObservedKgGain.Value.ToString("N0", CultureInfo.InvariantCulture) + ".";
+                _growthReportStatus = summary;
+            }
+            catch (Exception exception)
+            {
+                _growthReportStatus = "Report unavailable: " + exception.Message;
+            }
+            finally
+            {
+                _growthReportInProgress = false;
+            }
         }
 
         private async void FeedAnimal()
