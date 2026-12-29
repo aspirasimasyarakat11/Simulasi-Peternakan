@@ -236,7 +236,7 @@ assert "WorldClockStore.LoadAsync()" in bootstrap
 assert "WorldClockStore.SaveAsync(" in bootstrap
 astra_workbench = (UNITY / "Assets" / "Scripts" / "Prototype" / "AstraCareWorkbench.cs").read_text(encoding="utf-8")
 assert "AstraCareAssessmentBridge" in astra_workbench
-assert "ReadObservationsByAnimalAsync" in astra_workbench
+assert "ReadObservationsByAnimalAndFarmAsync" in astra_workbench
 assert "AppendObservationAsync" in astra_workbench
 assert "Rank and permanently save care queue" in astra_workbench
 assert "does not diagnose animals" in astra_workbench
