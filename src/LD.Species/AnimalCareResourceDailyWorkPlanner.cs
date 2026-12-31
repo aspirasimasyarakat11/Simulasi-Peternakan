@@ -12,9 +12,10 @@ namespace LivestockDynasty.Species
         public string WorkItemId { get; }
         public double RequestedWorkUnits { get; }
         public double BaseWorkUnitsPerHour { get; }
+        public string BuildingId { get; }
 
         public AnimalCareWorkDemandInput(string reasonCode, string workItemId,
-            double requestedWorkUnits, double baseWorkUnitsPerHour)
+            double requestedWorkUnits, double baseWorkUnitsPerHour, string buildingId = null)
         {
             if (string.IsNullOrWhiteSpace(reasonCode)) throw new ArgumentException("Reason code is required.", nameof(reasonCode));
             if (string.IsNullOrWhiteSpace(workItemId)) throw new ArgumentException("Work item ID is required.", nameof(workItemId));
@@ -22,9 +23,9 @@ namespace LivestockDynasty.Species
             WorkItemId = workItemId.Trim();
             RequestedWorkUnits = requestedWorkUnits;
             BaseWorkUnitsPerHour = baseWorkUnitsPerHour;
-            // Reuse the domain demand's complete finite/range validation.
+            BuildingId = string.IsNullOrWhiteSpace(buildingId) ? null : buildingId.Trim();
             _ = new DailyWorkDemand(WorkItemId, "animal_care", requestedWorkUnits,
-                baseWorkUnitsPerHour);
+                baseWorkUnitsPerHour, buildingId: BuildingId);
         }
     }
 
@@ -75,7 +76,7 @@ namespace LivestockDynasty.Species
             var demands = inputs.Select(input =>
                 AnimalCareResourceWorkDemandAdapter.CreateDemand(input.WorkItemId,
                     taskByReason[input.ReasonCode], input.RequestedWorkUnits,
-                    input.BaseWorkUnitsPerHour)).ToList();
+                    input.BaseWorkUnitsPerHour, input.BuildingId)).ToList();
             var allocations = DailyStaffWorkloadPlanner.Plan(demands, staff);
             var scheduledReasons = new HashSet<string>(inputs.Select(x => x.ReasonCode), StringComparer.Ordinal);
             var unscheduled = tasks.Where(x => !scheduledReasons.Contains(x.ReasonCode)).ToList();
