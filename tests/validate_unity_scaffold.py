@@ -240,6 +240,12 @@ assert "ReadObservationsByAnimalAndFarmAsync" in astra_workbench
 assert "AppendObservationAsync" in astra_workbench
 assert "Rank and permanently save care queue" in astra_workbench
 assert "does not diagnose animals" in astra_workbench
+assert "SqliteFarmStaffAssignmentStore" in astra_workbench
+assert "SqliteAnimalCareResourceStaffWorkStore" in astra_workbench
+assert "ReadActiveByFarmAsync(_farmId)" in astra_workbench
+assert "GetByFarmAsync(_farmId)" in astra_workbench
+assert "FARM STAFF & RESOURCE-CARE WORK  |  READ ONLY" in astra_workbench
+assert "does not infer shift hours, workload demand, or completed work from an assignment" in astra_workbench
 assert "InitializePersistent(_databaseBootstrap.Database" in bootstrap
 assert "Open Astra care queue" in bootstrap
 assert "astraCare.IsVisible" in selection_controller

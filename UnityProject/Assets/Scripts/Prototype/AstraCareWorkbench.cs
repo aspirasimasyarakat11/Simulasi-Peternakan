@@ -23,8 +23,12 @@ namespace LivestockDynasty.UnityPrototype
         private SqliteAstraCareAssessmentStore _assessmentStore;
         private SqliteAnimalProductionStore _productionStore;
         private SqliteAnimalFeedConsumptionStore _feedConsumptionStore;
+        private SqliteFarmStaffAssignmentStore _staffAssignmentStore;
+        private SqliteAnimalCareResourceStaffWorkStore _resourceStaffWorkStore;
         private readonly List<PersistedAnimalProductionRecord> _productionHistory = new List<PersistedAnimalProductionRecord>();
         private readonly List<AnimalFeedConsumptionSummary> _feedingHistory = new List<AnimalFeedConsumptionSummary>();
+        private readonly List<PersistedFarmStaffAssignment> _activeStaffAssignments = new List<PersistedFarmStaffAssignment>();
+        private readonly List<PersistedAnimalCareResourceStaffWork> _resourceStaffWorkHistory = new List<PersistedAnimalCareResourceStaffWork>();
         private string _farmId;
         private bool _visible;
         private bool _loading;
@@ -61,6 +65,8 @@ namespace LivestockDynasty.UnityPrototype
             _ownershipStore = new SqliteAnimalOwnershipStore(database);
             _productionStore = new SqliteAnimalProductionStore(database);
             _feedConsumptionStore = new SqliteAnimalFeedConsumptionStore(database);
+            _staffAssignmentStore = new SqliteFarmStaffAssignmentStore(database);
+            _resourceStaffWorkStore = new SqliteAnimalCareResourceStaffWorkStore(database);
             _farmId = farmId.Trim();
             _ready = true;
             _status = "Astra care workbench ready. Operator-entered assessments only.";
@@ -81,6 +87,8 @@ namespace LivestockDynasty.UnityPrototype
             _assessments.Clear();
             _productionHistory.Clear();
             _feedingHistory.Clear();
+            _activeStaffAssignments.Clear();
+            _resourceStaffWorkHistory.Clear();
             _lastQueue = Array.Empty<AstraCarePriority>();
             if (AnimalId.TryParse(animalId, out var parsed))
                 _ = LoadHistoryAsync(parsed);
@@ -114,6 +122,14 @@ namespace LivestockDynasty.UnityPrototype
                 if (generation != _loadGeneration) return;
                 _feedingHistory.Clear();
                 _feedingHistory.AddRange(feeding);
+                var assignments = await _staffAssignmentStore.ReadActiveByFarmAsync(_farmId);
+                if (generation != _loadGeneration) return;
+                _activeStaffAssignments.Clear();
+                _activeStaffAssignments.AddRange(assignments);
+                var resourceWork = await _resourceStaffWorkStore.GetByFarmAsync(_farmId);
+                if (generation != _loadGeneration) return;
+                _resourceStaffWorkHistory.Clear();
+                _resourceStaffWorkHistory.AddRange(resourceWork);
                 _status = "Loaded " + _observations.Count + " health observation(s), " +
                     _productionHistory.Count + " production record(s), and " +
                     _feedingHistory.Count + " feeding event(s) for this farm.";
@@ -187,7 +203,26 @@ namespace LivestockDynasty.UnityPrototype
             GUILayout.Label("These are historical measurements and transaction records only. They do not establish cause, diagnosis, intake, or production forecasts.", GUI.skin.textArea);
 
             GUILayout.Space(8);
-            GUILayout.Label("3. OPERATOR ASSESSMENT INPUT");
+            GUILayout.Label("3. FARM STAFF & RESOURCE-CARE WORK  |  READ ONLY");
+            if (_activeStaffAssignments.Count == 0)
+                GUILayout.Label("No active farm staff assignments are recorded.");
+            foreach (var assignment in _activeStaffAssignments.Take(8))
+                GUILayout.Label(assignment.StaffName + " | " + assignment.TaskCode +
+                    " | " + (string.IsNullOrWhiteSpace(assignment.SpeciesCode) ? "all species" : assignment.SpeciesCode) +
+                    " | skill " + assignment.SkillLevel.ToString("0.#", CultureInfo.InvariantCulture));
+            var speciesWork = _resourceStaffWorkHistory
+                .Where(x => string.Equals(x.SpeciesCode, selected.Species, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => x.SimulationHour).Take(5).ToArray();
+            if (speciesWork.Length == 0)
+                GUILayout.Label("No completed resource-care staff work is recorded for this species on this farm.");
+            foreach (var work in speciesWork)
+                GUILayout.Label("Hour " + work.SimulationHour + " | " + work.ReasonCode +
+                    " | " + work.CompletedWorkUnits.ToString("0.##", CultureInfo.InvariantCulture) +
+                    " units | " + work.HoursUsed.ToString("0.##", CultureInfo.InvariantCulture) + " h");
+            GUILayout.Label("Staff assignments and completed work are farm-scoped history. This view does not infer shift hours, workload demand, or completed work from an assignment.", GUI.skin.textArea);
+
+            GUILayout.Space(8);
+            GUILayout.Label("4. OPERATOR ASSESSMENT INPUT");
             GUILayout.Label("Action code");
             _actionCode = GUILayout.TextField(_actionCode);
             GUILayout.Label("Welfare risk signal (0-1)");
